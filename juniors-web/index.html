@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Juniors San José Obrero · Burjassot</title>
+<meta name="description" content="Centro Juniors de la parroquia San José Obrero de Burjassot: etapas, actividades, campamentos y cómo apuntarte.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23E5383B'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' font-family='Arial' font-weight='900' fill='white'%3EJ%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --rojo:#E5383B; --rojo-osc:#B81D24; --amarillo:#FFC43D; --azul:#1B98E0;
+    --verde:#2EC4B6; --morado:#7B5CFF; --tinta:#1A1A2E; --gris:#5C6070;
+    --fondo:#FFF8F0; --blanco:#fff; --radio:22px;
+    --sombra:0 10px 30px rgba(26,26,46,.10);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+  body{font-family:"Nunito",system-ui,sans-serif;color:var(--tinta);background:var(--fondo);line-height:1.55;overflow-x:hidden}
+  h1,h2,h3{font-family:"Baloo 2",system-ui,sans-serif;line-height:1.1}
+  a{color:inherit}
+  img{max-width:100%;display:block}
+  .wrap{width:min(1120px,92%);margin-inline:auto}
+  section{padding:84px 0}
+  .kicker{display:inline-block;font-weight:800;font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;color:var(--rojo);background:#ffe3e3;padding:6px 12px;border-radius:999px;margin-bottom:14px}
+  .titulo{font-size:clamp(2rem,4.5vw,3rem);margin-bottom:12px}
+  .sub{color:var(--gris);font-size:1.1rem;max-width:640px}
+  .btn{display:inline-flex;align-items:center;gap:8px;font-weight:800;text-decoration:none;padding:14px 24px;border-radius:999px;border:0;cursor:pointer;font-size:1rem;transition:transform .15s, box-shadow .15s}
+  .btn:hover{transform:translateY(-2px)}
+  .btn-rojo{background:var(--rojo);color:#fff;box-shadow:0 8px 20px rgba(229,56,59,.35)}
+  .btn-blanco{background:#fff;color:var(--tinta);box-shadow:var(--sombra)}
+  .btn-verde{background:#25D366;color:#fff}
+
+  /* NAV */
+  nav{position:fixed;inset:0 0 auto;z-index:50;transition:background .25s, box-shadow .25s}
+  nav.solido{background:rgba(255,248,240,.92);backdrop-filter:blur(10px);box-shadow:0 2px 14px rgba(0,0,0,.06)}
+  nav .wrap{display:flex;align-items:center;justify-content:space-between;height:70px}
+  .logo{display:flex;align-items:center;gap:10px;font-family:"Baloo 2";font-weight:800;font-size:1.25rem;text-decoration:none}
+  .logo span.j{width:40px;height:40px;border-radius:12px;background:var(--rojo);color:#fff;display:grid;place-items:center;font-size:1.4rem;transform:rotate(-6deg)}
+  .menu{display:flex;gap:26px;list-style:none;font-weight:700}
+  .menu a{text-decoration:none}
+  .menu a:hover{color:var(--rojo)}
+  .hamb{display:none;background:none;border:0;font-size:1.8rem;cursor:pointer;color:var(--tinta)}
+  @media (max-width:860px){
+    .menu{position:fixed;inset:70px 0 auto;flex-direction:column;background:var(--fondo);padding:20px 6%;gap:16px;box-shadow:0 10px 20px rgba(0,0,0,.08);transform:translateY(-130%);transition:transform .3s}
+    .menu.abierto{transform:none}
+    .hamb{display:block}
+  }
+
+  /* HERO */
+  .hero{position:relative;padding:150px 0 110px;overflow:hidden;background:
+    radial-gradient(circle at 85% 20%, #FFE08A 0 140px, transparent 141px),
+    radial-gradient(circle at 8% 85%, #BDE7FF 0 120px, transparent 121px),
+    var(--fondo)}
+  .hero .wrap{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center}
+  .hero h1{font-size:clamp(2.6rem,6.5vw,4.6rem);margin:6px 0 18px}
+  .hero h1 em{font-style:normal;color:var(--rojo);position:relative;white-space:nowrap}
+  .hero h1 em::after{content:"";position:absolute;left:0;right:0;bottom:6px;height:14px;background:var(--amarillo);z-index:-1;border-radius:6px;transform:rotate(-1.5deg)}
+  .hero p.lead{font-size:1.2rem;color:var(--gris);max-width:520px;margin-bottom:28px}
+  .hero .ctas{display:flex;gap:12px;flex-wrap:wrap}
+  .lema{font-family:"Baloo 2";font-weight:800;color:var(--azul);font-size:1.1rem}
+  .collage{position:relative;height:440px}
+  .foto{position:absolute;border-radius:26px;box-shadow:var(--sombra);border:6px solid #fff;display:grid;place-items:center;font-size:4rem;overflow:hidden;background-size:cover;background-position:center}
+  .foto small{position:absolute;bottom:10px;left:12px;font-size:.8rem;font-weight:800;background:rgba(255,255,255,.9);padding:3px 10px;border-radius:999px}
+  .f1{width:62%;height:60%;top:0;left:4%;background:linear-gradient(135deg,#FF8A5B,#E5383B);transform:rotate(-4deg)}
+  .f2{width:52%;height:52%;top:12%;right:0;background:linear-gradient(135deg,#5EC8FF,#1B98E0);transform:rotate(5deg)}
+  .f3{width:58%;height:48%;bottom:0;left:20%;background:linear-gradient(135deg,#5BE7C4,#2EC4B6);transform:rotate(-2deg)}
+  .sticker{position:absolute;z-index:3;background:var(--amarillo);font-family:"Baloo 2";font-weight:800;padding:10px 16px;border-radius:14px;transform:rotate(8deg);box-shadow:var(--sombra);right:4%;bottom:12%}
+  .flota{animation:flota 5s ease-in-out infinite}
+  @keyframes flota{50%{translate:0 -10px}}
+  @media (max-width:860px){.hero .wrap{grid-template-columns:1fr}.collage{height:320px}}
+
+  /* CUENTA ATRÁS */
+  .proximo{margin-top:-50px;position:relative;z-index:5}
+  .proximo .caja{background:var(--tinta);color:#fff;border-radius:var(--radio);padding:26px 30px;display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap;box-shadow:0 20px 40px rgba(26,26,46,.25)}
+  .proximo .info small{color:var(--amarillo);font-weight:800;letter-spacing:.1em;text-transform:uppercase;font-size:.75rem}
+  .proximo .info h3{font-size:1.6rem}
+  .proximo .info p{color:#c9cbe0}
+  .cuenta{display:flex;gap:10px}
+  .cuenta div{background:rgba(255,255,255,.1);border-radius:14px;padding:10px 14px;min-width:70px;text-align:center}
+  .cuenta b{display:block;font-family:"Baloo 2";font-size:1.9rem;line-height:1}
+  .cuenta span{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:#c9cbe0}
+
+  /* QUIÉNES */
+  .quienes .wrap{display:grid;grid-template-columns:1fr 1fr;gap:50px;align-items:center}
+  .valores{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .valor{background:#fff;border-radius:18px;padding:20px;box-shadow:var(--sombra)}
+  .valor .ico{font-size:2rem}
+  .valor h3{font-size:1.15rem;margin:6px 0 2px}
+  .valor p{color:var(--gris);font-size:.95rem}
+  .cifras{display:flex;gap:28px;margin-top:26px;flex-wrap:wrap}
+  .cifras b{font-family:"Baloo 2";font-size:2.4rem;color:var(--rojo);display:block;line-height:1}
+  .cifras span{color:var(--gris);font-weight:700;font-size:.9rem}
+  @media (max-width:860px){.quienes .wrap{grid-template-columns:1fr}}
+
+  /* ETAPAS */
+  .etapas{background:#fff}
+  .tabs{display:flex;gap:10px;flex-wrap:wrap;margin:30px 0 24px}
+  .tab{border:2px solid #eee;background:#fff;border-radius:999px;padding:10px 18px;font-weight:800;cursor:pointer;font-family:inherit;font-size:.95rem;transition:all .2s}
+  .tab[aria-selected="true"]{color:#fff;border-color:transparent;background:var(--c)}
+  .panel{display:grid;grid-template-columns:.8fr 1.2fr;gap:30px;align-items:center;background:var(--c-suave);border-radius:28px;padding:36px;animation:entra .35s ease}
+  @keyframes entra{from{opacity:0;transform:translateY(8px)}}
+  .panel .grande{aspect-ratio:1;border-radius:24px;background:var(--c);display:grid;place-items:center;font-size:7rem;color:#fff;box-shadow:var(--sombra)}
+  .panel h3{font-size:2.2rem}
+  .panel .edad{display:inline-block;background:#fff;font-weight:800;border-radius:999px;padding:4px 14px;margin:6px 0 14px;color:var(--c)}
+  .panel ul{list-style:none;display:grid;gap:8px;margin-top:14px}
+  .panel li::before{content:"✓";font-weight:900;color:var(--c);margin-right:10px}
+  @media (max-width:760px){.panel{grid-template-columns:1fr;padding:24px}.panel .grande{aspect-ratio:auto;height:160px;font-size:5rem}}
+
+  /* HORARIO */
+  .horario .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px;margin-top:30px}
+  .slot{background:#fff;border-radius:var(--radio);padding:24px;box-shadow:var(--sombra);border-top:6px solid var(--c)}
+  .slot h3{font-size:1.3rem}
+  .slot .hora{font-family:"Baloo 2";font-size:2rem;color:var(--c);font-weight:800}
+  .slot p{color:var(--gris)}
+
+  /* AGENDA */
+  .agenda{background:linear-gradient(180deg,var(--fondo),#FFF0DC)}
+  .filtros{display:flex;gap:8px;flex-wrap:wrap;margin:26px 0}
+  .chip{border:0;background:#fff;border-radius:999px;padding:8px 16px;font-weight:800;font-family:inherit;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+  .chip.on{background:var(--tinta);color:#fff}
+  .eventos{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px}
+  .evento{background:#fff;border-radius:var(--radio);overflow:hidden;box-shadow:var(--sombra);display:flex;transition:transform .2s}
+  .evento:hover{transform:translateY(-4px) rotate(-.4deg)}
+  .evento .fecha{background:var(--c);color:#fff;min-width:88px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px}
+  .evento .fecha b{font-family:"Baloo 2";font-size:2.2rem;line-height:1}
+  .evento .fecha span{text-transform:uppercase;font-weight:800;font-size:.8rem;letter-spacing:.1em}
+  .evento .cuerpo{padding:16px 18px}
+  .evento .tipo{font-size:.72rem;font-weight:900;text-transform:uppercase;letter-spacing:.1em;color:var(--c)}
+  .evento h3{font-size:1.2rem;margin:2px 0 4px}
+  .evento p{color:var(--gris);font-size:.93rem}
+  .evento.pasado{opacity:.5}
+  .vacio{color:var(--gris);font-weight:700}
+
+  /* CAMPAMENTO */
+  .campa{background:var(--tinta);color:#fff;position:relative;overflow:hidden}
+  .campa::before{content:"";position:absolute;inset:auto -10% -40% -10%;height:70%;background:radial-gradient(ellipse at center,#2a2a4a 0 60%,transparent 61%)}
+  .campa .wrap{position:relative;display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center}
+  .campa .kicker{background:rgba(255,196,61,.15);color:var(--amarillo)}
+  .campa .sub{color:#c9cbe0}
+  .estrellas{position:absolute;inset:0;pointer-events:none}
+  .estrellas i{position:absolute;width:3px;height:3px;background:#fff;border-radius:50%;animation:brilla 3s infinite}
+  @keyframes brilla{50%{opacity:.2}}
+  .campa .lista{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:24px 0 28px}
+  .campa .lista div{background:rgba(255,255,255,.07);border-radius:16px;padding:14px 16px;font-weight:700}
+  .fuego{font-size:9rem;text-align:center;filter:drop-shadow(0 0 40px rgba(255,140,0,.6));animation:flota 3s ease-in-out infinite}
+  @media (max-width:860px){.campa .wrap{grid-template-columns:1fr}.fuego{font-size:6rem}}
+
+  /* GALERÍA */
+  .galeria .grid{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:170px;gap:12px;margin-top:30px}
+  .galeria .item{border-radius:18px;position:relative;overflow:hidden;cursor:pointer;display:grid;place-items:center;font-size:3rem;background-size:cover;background-position:center;transition:transform .2s}
+  .galeria .item:hover{transform:scale(1.02)}
+  .galeria .item span{position:absolute;left:10px;bottom:10px;background:rgba(255,255,255,.92);font-size:.8rem;font-weight:800;padding:3px 10px;border-radius:999px}
+  .galeria .item.ancho{grid-column:span 2}
+  .galeria .item.alto{grid-row:span 2}
+  @media (max-width:760px){.galeria .grid{grid-template-columns:1fr 1fr}}
+  .lightbox{position:fixed;inset:0;background:rgba(10,10,20,.88);z-index:100;display:none;place-items:center;padding:20px}
+  .lightbox.on{display:grid}
+  .lightbox .contenido{width:min(800px,100%);aspect-ratio:4/3;border-radius:20px;display:grid;place-items:center;font-size:8rem;background-size:cover;background-position:center}
+  .lightbox button{position:absolute;top:20px;right:24px;background:#fff;border:0;border-radius:50%;width:44px;height:44px;font-size:1.4rem;cursor:pointer}
+
+  /* UNIRSE */
+  .pasos{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;margin:34px 0}
+  .paso{background:#fff;border-radius:var(--radio);padding:26px;box-shadow:var(--sombra);position:relative}
+  .paso .n{position:absolute;top:-16px;left:22px;width:40px;height:40px;border-radius:12px;background:var(--rojo);color:#fff;font-family:"Baloo 2";font-weight:800;font-size:1.3rem;display:grid;place-items:center;transform:rotate(-6deg)}
+  .paso h3{margin-top:10px;font-size:1.2rem}
+  .paso p{color:var(--gris)}
+  .form{background:#fff;border-radius:28px;padding:34px;box-shadow:var(--sombra);display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .form h3{grid-column:1/-1;font-size:1.6rem}
+  .form label{font-weight:800;font-size:.9rem;display:grid;gap:6px}
+  .form input,.form select,.form textarea{font:inherit;padding:12px 14px;border:2px solid #eee;border-radius:14px;background:#fffdfa}
+  .form input:focus,.form select:focus,.form textarea:focus{outline:none;border-color:var(--azul)}
+  .form .full{grid-column:1/-1}
+  .form .acciones{grid-column:1/-1;display:flex;gap:12px;flex-wrap:wrap}
+  .aviso{grid-column:1/-1;font-size:.82rem;color:var(--gris)}
+  @media (max-width:640px){.form{grid-template-columns:1fr;padding:22px}}
+
+  /* FAQ */
+  .faq{background:#fff}
+  details{background:var(--fondo);border-radius:18px;padding:18px 22px;margin-top:12px}
+  summary{font-weight:800;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:14px;font-size:1.05rem}
+  summary::-webkit-details-marker{display:none}
+  summary::after{content:"+";font-size:1.5rem;line-height:1;color:var(--rojo);transition:transform .2s}
+  details[open] summary::after{transform:rotate(45deg)}
+  details p{color:var(--gris);margin-top:10px}
+
+  /* FOOTER */
+  footer{background:var(--rojo);color:#fff;padding:56px 0 30px}
+  footer .wrap{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:30px}
+  footer h4{font-family:"Baloo 2";font-size:1.2rem;margin-bottom:10px}
+  footer a{text-decoration:none;opacity:.92}
+  footer a:hover{opacity:1;text-decoration:underline}
+  footer p, footer li{opacity:.92}
+  footer ul{list-style:none;display:grid;gap:6px}
+  .copy{text-align:center;margin-top:40px;font-size:.85rem;opacity:.8}
+  @media (max-width:760px){footer .wrap{grid-template-columns:1fr}}
+
+  .reveal{opacity:0;transform:translateY(24px);transition:opacity .6s ease, transform .6s ease}
+  .reveal.visto{opacity:1;transform:none}
+  .wa-flot{position:fixed;right:18px;bottom:18px;z-index:60;width:58px;height:58px;border-radius:50%;background:#25D366;display:grid;place-items:center;box-shadow:0 8px 20px rgba(0,0,0,.2);text-decoration:none;font-size:1.7rem}
+</style>
+</head>
+<body>
+
+<script>
+/* =====================================================================
+   ✏️  EDITA AQUÍ LOS DATOS DEL CENTRO
+   Todo lo que ves en la web sale de este bloque. Cambia textos,
+   fechas, horarios y contactos sin tocar el resto del código.
+   Fechas en formato "AAAA-MM-DD" y horas "HH:MM".
+   ===================================================================== */
+const DATOS = {
+  centro: "Juniors San José Obrero",
+  localidad: "Burjassot",
+  lema: "¡Siempre adelante!",             // cámbialo por el lema de vuestro centro
+  descripcion: "Somos un grupo de niños, adolescentes y jóvenes de la parroquia San José Obrero que cada semana nos juntamos para jugar, aprender, compartir la fe y hacer amigos para toda la vida.",
+  direccion: "Parroquia San José Obrero, Burjassot (Valencia)",
+  mapa: "https://www.google.com/maps/search/?api=1&query=Parroquia+San+Jos%C3%A9+Obrero+Burjassot",
+  whatsapp: "34600000000",                // número con prefijo 34, sin espacios
+  email: "juniors.sanjoseobrero@ejemplo.com",
+  instagram: "https://instagram.com/",    // vuestro perfil
+  cifras: [ ["+80","juniors"], ["15","monitores"], ["+20","años de centro"] ],
+
+  // Etapas: pon los nombres y edades que uséis en vuestro centro
+  etapas: [
+    { nombre:"Peques",       edad:"7 – 9 años",   emoji:"🎈", color:"#FF8A3D",
+      texto:"Los primeros pasos en Juniors: juegos, manualidades y mucho descubrir juntos.",
+      cosas:["Juegos y gymkanas","Manualidades","Primeras salidas","Fiestas del centro"] },
+    { nombre:"Juniors",      edad:"10 – 12 años", emoji:"🧭", color:"#1B98E0",
+      texto:"Aprendemos a trabajar en equipo, a cuidar a los demás y a vivir aventuras.",
+      cosas:["Talleres","Excursiones","Campamento de verano","Acción solidaria"] },
+    { nombre:"Preadolescentes", edad:"13 – 14 años", emoji:"⚡", color:"#7B5CFF",
+      texto:"Una etapa para preguntarnos quiénes somos y qué queremos aportar al grupo.",
+      cosas:["Dinámicas de grupo","Convivencias","Retos y debates","Campamento"] },
+    { nombre:"Adolescentes", edad:"15 – 17 años", emoji:"🔥", color:"#E5383B",
+      texto:"Grupo, compromiso y fe: tomamos la iniciativa y organizamos nuestras propias actividades.",
+      cosas:["Proyectos propios","Voluntariado","Encuentros diocesanos","Rutas"] },
+    { nombre:"Jóvenes",      edad:"18+ años",     emoji:"🌱", color:"#2EC4B6",
+      texto:"El paso hacia ser monitor: formación, servicio y acompañar a los más pequeños.",
+      cosas:["Formación de monitores","Acompañamiento","Servicio al centro","Revisión de vida"] }
+  ],
+
+  // Horario semanal
+  horario: [
+    { dia:"Sábado",  hora:"17:00", que:"Reunión de grupos por etapas", color:"#E5383B" },
+    { dia:"Sábado",  hora:"19:00", que:"Merienda y juego de centro",   color:"#FFC43D" },
+    { dia:"Domingo", hora:"12:00", que:"Eucaristía de familias",       color:"#1B98E0" }
+  ],
+
+  // Agenda: tipo = "salida" | "fiesta" | "campamento" | "formación" | "solidario"
+  eventos: [
+    { fecha:"2026-12-19", titulo:"Fiesta de Navidad",        tipo:"fiesta",     texto:"Belén viviente, chocolate y amigo invisible. ¡Trae a tu familia!" },
+    { fecha:"2027-01-05", titulo:"Cabalgata de Reyes",       tipo:"fiesta",     texto:"Acompañamos a los Reyes por el barrio. Quedada a las 17:00." },
+    { fecha:"2027-01-23", titulo:"Recogida de alimentos",    tipo:"solidario",  texto:"Con Cáritas parroquial. Cada etapa se encarga de una calle." },
+    { fecha:"2027-02-13", titulo:"Excursión a la montaña",   tipo:"salida",     texto:"Ruta de un día. Bocadillo, agua y calzado cómodo." },
+    { fecha:"2027-03-20", titulo:"Encuentro de centros",     tipo:"formación",  texto:"Nos juntamos con otros centros Juniors de la zona." },
+    { fecha:"2027-04-02", titulo:"Pascua Juniors",           tipo:"campamento", texto:"Tres días de convivencia para preadolescentes en adelante." },
+    { fecha:"2027-07-10", titulo:"Campamento de verano",     tipo:"campamento", texto:"Diez días de naturaleza, veladas y fuego de campamento." }
+  ],
+
+  campamento: {
+    titulo: "Campamento de verano 2027",
+    texto: "Lo mejor del año: diez días en plena naturaleza con veladas, marchas, juegos nocturnos, talleres y momentos de oración bajo las estrellas.",
+    fecha: "2027-07-10",
+    puntos: ["⛺ 10 días de aventura","🥾 Marchas y rutas","🎭 Veladas y teatro","🌌 Noches de estrellas","🍳 Cocina de campamento","🤝 Monitores titulados"]
+  },
+
+  // Galería: pon la URL de tus fotos en "foto" (o deja vacío y sale el emoji)
+  galeria: [
+    { foto:"", emoji:"🏕️", texto:"Campamento 2026", clase:"ancho alto", color:"linear-gradient(135deg,#2EC4B6,#1B98E0)" },
+    { foto:"", emoji:"🎨", texto:"Talleres",        clase:"",           color:"linear-gradient(135deg,#FFC43D,#FF8A3D)" },
+    { foto:"", emoji:"⚽", texto:"Juego de centro", clase:"",           color:"linear-gradient(135deg,#7B5CFF,#B79CFF)" },
+    { foto:"", emoji:"🎄", texto:"Navidad",         clase:"ancho",      color:"linear-gradient(135deg,#E5383B,#FF8A5B)" },
+    { foto:"", emoji:"🥾", texto:"Excursión",       clase:"",           color:"linear-gradient(135deg,#3DD68C,#2EC4B6)" },
+    { foto:"", emoji:"🙏", texto:"Oración",         clase:"",           color:"linear-gradient(135deg,#1B98E0,#7B5CFF)" },
+    { foto:"", emoji:"🎤", texto:"Velada",          clase:"ancho",      color:"linear-gradient(135deg,#FF5C8A,#E5383B)" }
+  ],
+
+  faq: [
+    ["¿Cuánto cuesta apuntarse?", "Hay una pequeña cuota anual para material y seguro. Las salidas y campamentos se pagan aparte, y nadie se queda fuera por motivos económicos: habla con nosotros."],
+    ["¿Hace falta ser de la parroquia?", "No. Puede venir cualquier niño o joven con ganas de pasarlo bien y conocer gente. Somos un centro de la parroquia y vivimos la fe con naturalidad."],
+    ["¿Quiénes son los monitores?", "Jóvenes del propio centro que se forman como educadores dentro del movimiento Juniors. Muchos empezaron siendo peques aquí."],
+    ["¿Puedo venir a probar?", "¡Claro! Ven un sábado sin compromiso. Escríbenos antes para que te esperemos."],
+    ["¿Cómo me entero de las actividades?", "Por el grupo de WhatsApp de familias de cada etapa y en esta misma web, en la agenda."]
+  ]
+};
+</script>
+
+<nav id="nav">
+  <div class="wrap">
+    <a href="#inicio" class="logo"><span class="j">J</span><span id="nav-nombre"></span></a>
+    <button class="hamb" id="hamb" aria-label="Abrir menú" aria-expanded="false">☰</button>
+    <ul class="menu" id="menu">
+      <li><a href="#quienes">Quiénes somos</a></li>
+      <li><a href="#etapas">Etapas</a></li>
+      <li><a href="#agenda">Agenda</a></li>
+      <li><a href="#campamento">Campamento</a></li>
+      <li><a href="#unete">Únete</a></li>
+    </ul>
+  </div>
+</nav>
+
+<header class="hero" id="inicio">
+  <div class="wrap">
+    <div>
+      <span class="kicker">📍 <span id="hero-loc"></span></span>
+      <h1>Juega, crece<br>y <em>vive la fe</em><br>en grupo</h1>
+      <p class="lead" id="hero-desc"></p>
+      <div class="ctas">
+        <a href="#unete" class="btn btn-rojo">¡Quiero apuntarme! →</a>
+        <a href="#agenda" class="btn btn-blanco">📅 Ver agenda</a>
+      </div>
+      <p class="lema" style="margin-top:22px" id="hero-lema"></p>
+    </div>
+    <div class="collage" aria-hidden="true">
+      <div class="foto f1 flota">🏕️<small>Campamento</small></div>
+      <div class="foto f2 flota" style="animation-delay:-1.5s">🎉<small>Fiestas</small></div>
+      <div class="foto f3 flota" style="animation-delay:-3s">🤝<small>Amigos</small></div>
+      <div class="sticker">¡Ven a probar! ✌️</div>
+    </div>
+  </div>
+</header>
+
+<div class="proximo wrap reveal" id="proximo"></div>
+
+<section class="quienes" id="quienes">
+  <div class="wrap">
+    <div class="reveal">
+      <span class="kicker">Quiénes somos</span>
+      <h2 class="titulo">Un centro Juniors con mucha vida</h2>
+      <p class="sub">Juniors es un movimiento de la Iglesia de Valencia en el que niños y jóvenes crecen como personas y como cristianos a través del juego, el grupo y el servicio. Nuestro centro está en la parroquia San José Obrero.</p>
+      <div class="cifras" id="cifras"></div>
+    </div>
+    <div class="valores reveal">
+      <div class="valor"><div class="ico">🤝</div><h3>Grupo</h3><p>Nadie va solo: aquí se hacen amigos de verdad.</p></div>
+      <div class="valor"><div class="ico">✝️</div><h3>Fe</h3><p>Descubrimos a Jesús con naturalidad y alegría.</p></div>
+      <div class="valor"><div class="ico">🌍</div><h3>Servicio</h3><p>Nos implicamos en el barrio y con quien lo necesita.</p></div>
+      <div class="valor"><div class="ico">🎒</div><h3>Aventura</h3><p>Salidas, campamentos y retos para crecer.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="etapas" id="etapas">
+  <div class="wrap">
+    <div class="reveal">
+      <span class="kicker">Etapas</span>
+      <h2 class="titulo">Un grupo para cada edad</h2>
+      <p class="sub">Cada etapa tiene sus monitores y su manera de vivir Juniors. Pulsa en cada una para verla.</p>
+    </div>
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div id="panel"></div>
+  </div>
+</section>
+
+<section class="horario">
+  <div class="wrap reveal">
+    <span class="kicker">Horario</span>
+    <h2 class="titulo">¿Cuándo nos vemos?</h2>
+    <div class="grid" id="horario"></div>
+  </div>
+</section>
+
+<section class="agenda" id="agenda">
+  <div class="wrap">
+    <div class="reveal">
+      <span class="kicker">Agenda</span>
+      <h2 class="titulo">Lo que se viene</h2>
+      <p class="sub">Salidas, fiestas, campamentos y mucho más. Apúntatelo.</p>
+    </div>
+    <div class="filtros" id="filtros"></div>
+    <div class="eventos" id="eventos"></div>
+  </div>
+</section>
+
+<section class="campa" id="campamento">
+  <div class="estrellas" id="estrellas"></div>
+  <div class="wrap">
+    <div class="reveal">
+      <span class="kicker">🔥 Campamento</span>
+      <h2 class="titulo" id="campa-titulo"></h2>
+      <p class="sub" id="campa-texto"></p>
+      <div class="lista" id="campa-puntos"></div>
+      <a href="#unete" class="btn btn-rojo">Quiero ir al campa →</a>
+    </div>
+    <div class="fuego" aria-hidden="true">🔥</div>
+  </div>
+</section>
+
+<section class="galeria">
+  <div class="wrap reveal">
+    <span class="kicker">Galería</span>
+    <h2 class="titulo">Momentazos</h2>
+    <div class="grid" id="galeria"></div>
+  </div>
+</section>
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true"><button aria-label="Cerrar" id="cerrar">✕</button><div class="contenido" id="lb-contenido"></div></div>
+
+<section id="unete">
+  <div class="wrap">
+    <div class="reveal">
+      <span class="kicker">Únete</span>
+      <h2 class="titulo">Apuntarse es muy fácil</h2>
+    </div>
+    <div class="pasos reveal">
+      <div class="paso"><div class="n">1</div><h3>Escríbenos</h3><p>Rellena el formulario o mándanos un WhatsApp.</p></div>
+      <div class="paso"><div class="n">2</div><h3>Ven a probar</h3><p>Pásate un sábado y conoce a tu grupo y monitores.</p></div>
+      <div class="paso"><div class="n">3</div><h3>Inscripción</h3><p>Las familias rellenan la ficha y la autorización.</p></div>
+      <div class="paso"><div class="n">4</div><h3>¡Ya eres Junior!</h3><p>Bienvenido a la familia. Prepárate para disfrutar.</p></div>
+    </div>
+    <form class="form reveal" id="form">
+      <h3>Quiero información 👋</h3>
+      <label>Nombre del niño/a o joven<input name="nombre" required></label>
+      <label>Edad<input name="edad" type="number" min="5" max="30" required></label>
+      <label>Persona de contacto<input name="contacto" required></label>
+      <label>Teléfono<input name="tel" type="tel" required></label>
+      <label class="full">¿Algo que quieras contarnos?<textarea name="msg" rows="3"></textarea></label>
+      <div class="acciones">
+        <button class="btn btn-verde" type="submit" data-via="wa">💬 Enviar por WhatsApp</button>
+        <button class="btn btn-blanco" type="submit" data-via="mail">✉️ Enviar por email</button>
+      </div>
+      <p class="aviso">Al enviar abrirás WhatsApp o tu correo con el mensaje ya escrito. No guardamos ningún dato en esta web.</p>
+    </form>
+  </div>
+</section>
+
+<section class="faq">
+  <div class="wrap reveal" style="max-width:800px">
+    <span class="kicker">Dudas</span>
+    <h2 class="titulo">Preguntas frecuentes</h2>
+    <div id="faq"></div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <a href="#inicio" class="logo" style="margin-bottom:12px"><span class="j" style="background:#fff;color:var(--rojo)">J</span><span id="foot-nombre"></span></a>
+      <p id="foot-lema"></p>
+    </div>
+    <div>
+      <h4>Dónde estamos</h4>
+      <p id="foot-dir"></p>
+      <p style="margin-top:8px"><a id="foot-mapa" target="_blank" rel="noopener">Ver en el mapa →</a></p>
+    </div>
+    <div>
+      <h4>Contacto</h4>
+      <ul>
+        <li><a id="foot-wa" target="_blank" rel="noopener">💬 WhatsApp</a></li>
+        <li><a id="foot-mail">✉️ Email</a></li>
+        <li><a id="foot-ig" target="_blank" rel="noopener">📸 Instagram</a></li>
+      </ul>
+    </div>
+  </div>
+  <p class="copy">© <span id="anio"></span> <span id="copy-nombre"></span> · Hecho con ❤️ por los monitores</p>
+</footer>
+
+<a class="wa-flot" id="wa-flot" target="_blank" rel="noopener" aria-label="Escríbenos por WhatsApp">💬</a>
+
+<script>
+(() => {
+  const D = DATOS, $ = s => document.querySelector(s);
+  const MESES = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+  const COLOR_TIPO = { salida:"#2EC4B6", fiesta:"#FF8A3D", campamento:"#E5383B", "formación":"#7B5CFF", solidario:"#1B98E0" };
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const fecha = f => new Date(f + "T00:00:00");
+  const hoy = new Date(); hoy.setHours(0,0,0,0);
+  const wa = t => `https://wa.me/${D.whatsapp}?text=${encodeURIComponent(t)}`;
+
+  // Textos generales
+  $("#nav-nombre").textContent = $("#foot-nombre").textContent = $("#copy-nombre").textContent = D.centro;
+  $("#hero-loc").textContent = `Parroquia San José Obrero · ${D.localidad}`;
+  $("#hero-desc").textContent = D.descripcion;
+  $("#hero-lema").textContent = $("#foot-lema").textContent = D.lema;
+  $("#foot-dir").textContent = D.direccion;
+  $("#foot-mapa").href = D.mapa;
+  $("#foot-wa").href = $("#wa-flot").href = wa(`¡Hola! Quería información sobre ${D.centro}.`);
+  $("#foot-mail").href = `mailto:${D.email}`;
+  $("#foot-ig").href = D.instagram;
+  $("#anio").textContent = new Date().getFullYear();
+  $("#cifras").innerHTML = D.cifras.map(([n,t]) => `<div><b>${esc(n)}</b><span>${esc(t)}</span></div>`).join("");
+
+  // Próximo evento + cuenta atrás
+  const futuros = D.eventos.filter(e => fecha(e.fecha) >= hoy).sort((a,b) => fecha(a.fecha) - fecha(b.fecha));
+  if (futuros.length) {
+    const p = futuros[0], f = fecha(p.fecha);
+    $("#proximo").innerHTML = `<div class="caja"><div class="info"><small>Próxima actividad</small><h3>${esc(p.titulo)}</h3><p>${f.toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"})} · ${esc(p.texto)}</p></div><div class="cuenta" id="cuenta"></div></div>`;
+    const tic = () => {
+      let ms = Math.max(0, f - new Date());
+      const u = [["días",864e5],["horas",36e5],["min",6e4],["seg",1e3]].map(([n,v]) => { const x = Math.floor(ms / v); ms -= x * v; return `<div><b>${x}</b><span>${n}</span></div>`; });
+      $("#cuenta").innerHTML = u.join("");
+    };
+    tic(); setInterval(tic, 1000);
+  } else $("#proximo").remove();
+
+  // Etapas (pestañas)
+  const tabs = $("#tabs"), panel = $("#panel");
+  const verEtapa = i => {
+    const e = D.etapas[i];
+    [...tabs.children].forEach((t,j) => t.setAttribute("aria-selected", i === j));
+    panel.innerHTML = `<div class="panel" role="tabpanel" style="--c:${e.color};--c-suave:${e.color}1A">
+      <div class="grande">${e.emoji}</div>
+      <div><h3>${esc(e.nombre)}</h3><span class="edad">${esc(e.edad)}</span><p>${esc(e.texto)}</p>
+      <ul>${e.cosas.map(c => `<li>${esc(c)}</li>`).join("")}</ul></div></div>`;
+  };
+  D.etapas.forEach((e,i) => {
+    const b = document.createElement("button");
+    b.className = "tab"; b.role = "tab"; b.style.setProperty("--c", e.color);
+    b.innerHTML = `${e.emoji} ${esc(e.nombre)}`;
+    b.onclick = () => verEtapa(i);
+    tabs.append(b);
+  });
+  verEtapa(0);
+
+  // Horario
+  $("#horario").innerHTML = D.horario.map(h => `<div class="slot" style="--c:${h.color}"><h3>${esc(h.dia)}</h3><div class="hora">${esc(h.hora)}</div><p>${esc(h.que)}</p></div>`).join("");
+
+  // Agenda con filtros
+  const tipos = ["todo", ...new Set(D.eventos.map(e => e.tipo))];
+  let filtro = "todo";
+  const pintaEventos = () => {
+    const lista = D.eventos.filter(e => filtro === "todo" || e.tipo === filtro).sort((a,b) => fecha(a.fecha) - fecha(b.fecha));
+    $("#eventos").innerHTML = lista.length ? lista.map(e => {
+      const f = fecha(e.fecha), c = COLOR_TIPO[e.tipo] || "#1A1A2E";
+      return `<article class="evento ${f < hoy ? "pasado" : ""}" style="--c:${c}">
+        <div class="fecha"><b>${f.getDate()}</b><span>${MESES[f.getMonth()]}</span></div>
+        <div class="cuerpo"><div class="tipo">${esc(e.tipo)}</div><h3>${esc(e.titulo)}</h3><p>${esc(e.texto)}</p></div></article>`;
+    }).join("") : `<p class="vacio">No hay actividades de este tipo por ahora.</p>`;
+  };
+  $("#filtros").innerHTML = tipos.map(t => `<button class="chip ${t === "todo" ? "on" : ""}" data-t="${esc(t)}">${t === "todo" ? "Todo" : esc(t[0].toUpperCase() + t.slice(1))}</button>`).join("");
+  $("#filtros").onclick = ev => {
+    const b = ev.target.closest(".chip"); if (!b) return;
+    filtro = b.dataset.t;
+    document.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c === b));
+    pintaEventos();
+  };
+  pintaEventos();
+
+  // Campamento
+  $("#campa-titulo").textContent = D.campamento.titulo;
+  $("#campa-texto").textContent = D.campamento.texto;
+  $("#campa-puntos").innerHTML = D.campamento.puntos.map(p => `<div>${esc(p)}</div>`).join("");
+  $("#estrellas").innerHTML = Array.from({length:60}, () => `<i style="left:${Math.random()*100}%;top:${Math.random()*100}%;animation-delay:${Math.random()*3}s"></i>`).join("");
+
+  // Galería + lightbox
+  const fondo = g => g.foto ? `url('${g.foto}')` : g.color;
+  $("#galeria").innerHTML = D.galeria.map((g,i) => `<div class="item ${g.clase}" data-i="${i}" style="background:${fondo(g)};background-size:cover;background-position:center">${g.foto ? "" : g.emoji}<span>${esc(g.texto)}</span></div>`).join("");
+  const lb = $("#lightbox");
+  $("#galeria").onclick = ev => {
+    const it = ev.target.closest(".item"); if (!it) return;
+    const g = D.galeria[it.dataset.i];
+    $("#lb-contenido").style.background = fondo(g);
+    $("#lb-contenido").style.backgroundSize = "cover";
+    $("#lb-contenido").textContent = g.foto ? "" : g.emoji;
+    lb.classList.add("on");
+  };
+  const cerrar = () => lb.classList.remove("on");
+  $("#cerrar").onclick = cerrar;
+  lb.onclick = ev => { if (ev.target === lb) cerrar(); };
+  addEventListener("keydown", ev => { if (ev.key === "Escape") cerrar(); });
+
+  // FAQ
+  $("#faq").innerHTML = D.faq.map(([q,a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("");
+
+  // Formulario → WhatsApp o email
+  let via = "wa";
+  document.querySelectorAll("#form [data-via]").forEach(b => b.addEventListener("click", () => via = b.dataset.via));
+  $("#form").onsubmit = ev => {
+    ev.preventDefault();
+    const d = Object.fromEntries(new FormData(ev.target));
+    const texto = `¡Hola! Quiero información sobre ${D.centro}.\n\nNombre: ${d.nombre}\nEdad: ${d.edad}\nContacto: ${d.contacto}\nTeléfono: ${d.tel}${d.msg ? "\n\n" + d.msg : ""}`;
+    if (via === "wa") window.open(wa(texto), "_blank", "noopener");
+    else location.href = `mailto:${D.email}?subject=${encodeURIComponent("Información " + D.centro)}&body=${encodeURIComponent(texto)}`;
+  };
+
+  // Menú móvil y nav
+  const menu = $("#menu"), hamb = $("#hamb");
+  hamb.onclick = () => { const a = menu.classList.toggle("abierto"); hamb.setAttribute("aria-expanded", a); };
+  menu.onclick = ev => { if (ev.target.tagName === "A") { menu.classList.remove("abierto"); hamb.setAttribute("aria-expanded", false); } };
+  const nav = $("#nav");
+  addEventListener("scroll", () => nav.classList.toggle("solido", scrollY > 20), { passive:true });
+
+  // Animaciones al hacer scroll
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("visto"); io.unobserve(e.target); } }), { threshold:.12 });
+  document.querySelectorAll(".reveal").forEach(el => io.observe(el));
+})();
+</script>
+</body>
+</html>

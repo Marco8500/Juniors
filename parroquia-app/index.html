@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Juniors San José Obrero · Plano del centro</title>
+<meta name="claude:search" content="Plano interactivo de una parroquia visto desde arriba en el que cada sala corresponde a un grupo juvenil, con sus monitores y chavales dibujados alrededor de la mesa. Al pulsar una sala se ven los integrantes y el historial de actividades de los sábados, y un chat con IA propone ideas nuevas de juegos y dinámicas. Parecido a un mapa de planta o a un panel de gestión de grupos scout.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#FFF6EC,#17121A);--card:light-dark(#fff,#241D27);--ink:light-dark(#1F1A24,#F6EFE8);
+  --muted:light-dark(#6B6370,#B6ACB8);--line:light-dark(#EADFD3,#3A303D);--rojo:#E5383B;--rojo2:#B81D24;
+  --amar:#FFC43D;--suelo:light-dark(#F3E6D6,#2C2430);--muro:light-dark(#4A3B35,#0E0A10);--pasillo:light-dark(#E8D7C3,#362C3A)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Nunito",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Baloo 2",system-ui,sans-serif;line-height:1.05;margin:0}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--amar);outline-offset:2px}
+header{background:var(--rojo);color:#fff;padding:14px clamp(16px,3vw,32px);display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.j{width:44px;height:44px;border-radius:13px;background:#fff;color:var(--rojo);display:grid;place-items:center;font:800 1.6rem "Baloo 2";transform:rotate(-6deg);flex:none}
+header h1{font-size:clamp(1.4rem,3vw,2rem)}
+header p{margin:0;opacity:.9;font-size:.95rem}
+.estado{margin-left:auto;font-size:.85rem;background:rgba(255,255,255,.18);padding:6px 12px;border-radius:999px}
+main{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:20px;padding:20px clamp(16px,3vw,32px);max-width:1500px;margin:auto}
+@media(max-width:980px){main{grid-template-columns:minmax(0,1fr)}}
+.plano{background:var(--card);border-radius:22px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.08)}
+.plano-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:4px 6px 10px}
+.plano-top h2{font-size:1.4rem}
+.leyenda{display:flex;gap:14px;font-size:.85rem;color:var(--muted);flex-wrap:wrap}
+.leyenda span{display:inline-flex;align-items:center;gap:6px}
+.dot{width:14px;height:14px;border-radius:50%;display:inline-block}
+svg{width:100%;height:auto;display:block;border-radius:14px}
+.sala{cursor:pointer}
+.sala .suelo{transition:filter .15s}
+.sala:hover .suelo{filter:brightness(1.06)}
+.sala.sel .marco{stroke:var(--amar);stroke-width:8}
+.sala:focus{outline:none}.sala:focus-visible .marco{stroke:var(--amar);stroke-width:8}
+.persona{transition:transform .2s}
+.persona:hover{transform:scale(1.25)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.resumen{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-top:14px}
+.resumen div{background:var(--bg);border-radius:16px;padding:14px 16px}
+.resumen b{display:block;font:800 2.2rem/1 "Baloo 2";color:var(--rojo)}
+.resumen span{color:var(--muted);font-weight:700;font-size:.9rem}
+.barras{grid-column:1/-1;display:grid;gap:6px}
+.barra{display:grid;grid-template-columns:120px minmax(0,1fr) 28px;gap:10px;align-items:center;font-weight:700;font-size:.9rem}
+.barra i{display:block;height:12px;border-radius:6px;background:var(--c)}
+.tip{position:fixed;pointer-events:none;background:#1F1A24;color:#fff;padding:5px 10px;border-radius:8px;font-size:.85rem;font-weight:700;opacity:0;transition:opacity .1s;z-index:20}
+aside{display:flex;flex-direction:column;gap:0;background:var(--card);border-radius:22px;box-shadow:0 10px 30px rgba(0,0,0,.08);overflow:hidden;min-height:620px}
+.tabs{display:flex;border-bottom:2px solid var(--line)}
+.tabs button{flex:1;background:none;border:0;padding:14px;font-weight:800;font-size:1rem;min-height:52px;color:var(--muted);border-bottom:4px solid transparent;margin-bottom:-2px}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--rojo)}
+.vista{padding:20px;display:none;flex:1;flex-direction:column;gap:16px;overflow:auto}
+.vista.on{display:flex}
+.cab{display:flex;gap:14px;align-items:center}
+.cab .ico{width:58px;height:58px;border-radius:16px;display:grid;place-items:center;color:#fff;font:800 1.6rem "Baloo 2";flex:none}
+.cab h2{font-size:1.8rem}
+.cab small{color:var(--muted);font-weight:700}
+h3{font-size:1.15rem;display:flex;justify-content:space-between;align-items:center;gap:8px}
+h3 .n{font:700 .85rem "Nunito";color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--line);padding:6px 6px 6px 12px;border-radius:999px;font-weight:700;font-size:.95rem}
+.chip.mon{border-color:var(--c);background:color-mix(in srgb,var(--c) 14%,var(--card))}
+.chip button{border:0;background:none;width:26px;height:26px;border-radius:50%;color:var(--muted);font-size:1rem;line-height:1}
+.chip button:hover{background:var(--line);color:var(--ink)}
+.add{display:flex;gap:8px}
+.add input,.form input,.form textarea,.chat-in textarea{flex:1;border:2px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 12px;font-size:16px;min-height:44px}
+.btn{border:0;border-radius:12px;padding:10px 16px;font-weight:800;min-height:44px;background:var(--ink);color:var(--bg)}
+.btn.rojo{background:var(--rojo);color:#fff}
+.btn.suave{background:var(--bg);color:var(--ink);border:2px solid var(--line)}
+.btn:disabled{opacity:.5;cursor:default}
+.hist{display:grid;gap:10px}
+.act{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:12px;align-items:start;background:var(--bg);border-radius:14px;padding:10px}
+.act .f{background:var(--c);color:#fff;border-radius:10px;text-align:center;padding:6px 0;line-height:1.05}
+.act .f b{display:block;font:800 1.5rem "Baloo 2"}
+.act .f span{font-size:.72rem;font-weight:800;text-transform:uppercase}
+.act h4{margin:2px 0;font-size:1rem}
+.act p{margin:0;color:var(--muted);font-size:.92rem}
+.act button{border:0;background:none;color:var(--muted);width:32px;height:32px;border-radius:8px}
+.act button:hover{background:var(--line)}
+.form{display:grid;gap:8px;background:var(--bg);border-radius:14px;padding:12px}
+.form .fila{display:flex;gap:8px;flex-wrap:wrap}
+.form .fila input[type=date]{flex:0 0 160px}
+.vacio{color:var(--muted);font-style:italic;margin:0}
+.info{color:var(--muted);font-size:.85rem;margin:0}
+/* chat */
+#v-chat{padding:0;gap:0}
+.contexto{padding:12px 20px;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.9rem}
+.contexto b{color:var(--c)}
+.msgs{flex:1;overflow:auto;padding:16px 20px;display:flex;flex-direction:column;gap:12px;min-height:300px;max-height:62vh}
+.m{max-width:92%;padding:12px 14px;border-radius:16px;overflow-wrap:anywhere}
+.m.yo{align-self:flex-end;background:var(--rojo);color:#fff;border-bottom-right-radius:4px}
+.m.ia{align-self:flex-start;background:var(--bg);border-bottom-left-radius:4px}
+.m.ia ul{margin:6px 0;padding-left:20px}
+.m.ia p{margin:6px 0}
+.m.ia strong{color:light-dark(var(--rojo2),#FF8F8F)}
+.m.ia h5{margin:10px 0 4px;font:800 1.05rem "Baloo 2"}
+.m .acc{display:flex;gap:6px;margin-top:8px}
+.m .acc button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:4px 12px;font-size:.85rem;font-weight:700;min-height:34px}
+.rapidas{display:flex;gap:8px;overflow-x:auto;padding:10px 20px 4px}
+.rapidas button{flex:none;border:2px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;font-weight:700;font-size:.9rem;min-height:40px}
+.rapidas button:hover{border-color:var(--rojo)}
+.chat-in{display:flex;gap:8px;padding:10px 20px 18px}
+.chat-in textarea{resize:none;height:48px}
+.aviso{margin:0;padding:0 20px 14px}
+</style>
+</head>
+<body>
+<header>
+  <div class="j">J</div>
+  <div><h1>Juniors San José Obrero</h1><p>El centro visto desde arriba · Burjassot</p></div>
+  <span class="estado" id="estado">Cargando…</span>
+</header>
+
+<main>
+  <section class="plano">
+    <div class="plano-top">
+      <h2>Plano de la parroquia</h2>
+      <div class="leyenda">
+        <span><svg width="22" height="22" viewBox="-11 -11 22 22"><ellipse rx="10" ry="6" fill="#888"/><circle r="5.5" fill="#888" stroke="#FFC43D" stroke-width="2.5"/></svg>Monitor</span>
+        <span><svg width="18" height="18" viewBox="-9 -9 18 18"><ellipse rx="8" ry="5" fill="#888"/><circle r="4.2" fill="#bbb"/></svg>Chaval</span>
+        <span>Pulsa una sala</span>
+      </div>
+    </div>
+    <svg id="mapa" viewBox="0 0 1000 660" role="img" aria-label="Plano de la parroquia visto desde arriba"></svg>
+    <div class="resumen" id="resumen"></div>
+  </section>
+
+  <aside>
+    <div class="tabs" role="tablist">
+      <button role="tab" id="t-grupo" aria-selected="true">Grupo</button>
+      <button role="tab" id="t-chat" aria-selected="false">Ideas con IA</button>
+    </div>
+    <div class="vista on" id="v-grupo"></div>
+    <div class="vista" id="v-chat">
+      <div class="contexto" id="ctx"></div>
+      <div class="msgs" id="msgs" aria-live="polite"></div>
+      <div class="rapidas" id="rapidas"></div>
+      <form class="chat-in" id="chat-f">
+        <textarea id="chat-t" placeholder="Pide ideas: un juego para 12 chavales con lluvia…" aria-label="Mensaje"></textarea>
+        <button class="btn rojo" id="chat-b">Enviar</button>
+      </form>
+      <p class="info aviso" id="chat-aviso">La IA tiene en cuenta la edad del grupo y lo que ya habéis hecho los sábados anteriores para no repetir.</p>
+    </div>
+  </aside>
+</main>
+<div class="tip" id="tip"></div>
+
+<script>
+{
+// ---------- Datos de ejemplo (nombres inventados) ----------
+const SALAS = [
+  {id:"s1",x:420,y:30, w:180,h:270,puerta:"abajo"},
+  {id:"s2",x:600,y:30, w:180,h:270,puerta:"abajo"},
+  {id:"s3",x:780,y:30, w:190,h:270,puerta:"abajo"},
+  {id:"s4",x:420,y:360,w:180,h:270,puerta:"arriba"},
+  {id:"s5",x:600,y:360,w:180,h:270,puerta:"arriba"},
+  {id:"s6",x:780,y:360,w:190,h:270,puerta:"arriba"}
+];
+const EJ_GRUPOS = [
+  {id:"peques",nombre:"Peques",edad:"7–9 años",color:"#FF8A3D",sala:"s1",monitores:["Lucía","Pablo"],ninos:["Álex","Marta","Hugo","Sara","Leo","Vega","Nico","Alba"]},
+  {id:"juniors",nombre:"Juniors",edad:"10–12 años",color:"#1B98E0",sala:"s2",monitores:["Andrea","Javi"],ninos:["Iván","Carla","Mario","Noa","Dani","Irene","Lucas","Paula","Gael"]},
+  {id:"prea",nombre:"Preadolescentes",edad:"13–14 años",color:"#7B5CFF",sala:"s3",monitores:["Marina","Sergio"],ninos:["Óscar","Lola","Adrián","Elena","Rubén","Claudia","Teo"]},
+  {id:"adol",nombre:"Adolescentes",edad:"15–17 años",color:"#E5383B",sala:"s4",monitores:["Carmen","Víctor"],ninos:["Raúl","Julia","Marcos","Aitana","Pau","Laia"]},
+  {id:"jovenes",nombre:"Jóvenes",edad:"18+ años",color:"#2EC4B6",sala:"s5",monitores:["Rocío"],ninos:["Héctor","Nerea","Jorge","Silvia","Álvaro"]},
+  {id:"monis",nombre:"Monitores",edad:"Equipo",color:"#C2185B",sala:"s6",monitores:["Coordinador/a"],ninos:[]}
+];
+const hoy = new Date(); hoy.setHours(0,0,0,0);
+const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const sabado = n => { const d = new Date(hoy); d.setDate(d.getDate() - ((d.getDay()+1)%7) - 7*n); return iso(d); };
+const EJ_ACT = [
+  ["peques",0,"Gymkana de los colores","Por equipos, pruebas en el patio. Les encantó la de globos de agua."],
+  ["peques",1,"Taller de belenes","Con material reciclado. Faltó pegamento."],
+  ["peques",2,"Cuentacuentos: el buen samaritano","Lo representaron con marionetas."],
+  ["juniors",0,"Búsqueda del tesoro por el barrio","Pistas en comercios amigos."],
+  ["juniors",1,"Debate: ¿qué es ser buen amigo?","Muy participativos, sobre todo Noa e Iván."],
+  ["juniors",2,"Torneo de pichi","En el patio. Hay que comprar pelota nueva."],
+  ["prea",0,"Escape room bíblico","Montado en la sala. Duró 50 min."],
+  ["prea",1,"Dinámica: la ventana de Johari","Algo serios al principio, luego se abrieron."],
+  ["adol",0,"Preparar la recogida de alimentos","Reparto de calles y carteles."],
+  ["adol",1,"Cine-fórum","Peli y debate sobre el perdón."],
+  ["jovenes",0,"Formación: cómo preparar una reunión","Primeros pasos para ser monitores."],
+  ["monis",0,"Reunión de programación del trimestre","Fechas de Pascua y campamento cerradas."]
+].map(([g,n,t,nota],i) => ({id:"ej"+i,grupo:g,fecha:sabado(n),titulo:t,nota}));
+
+// ---------- Estado ----------
+let grupos = [], acts = [], sel = "juniors", db = null, modo = "ejemplo", enNube = false;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const G = id => grupos.find(g => g.id === id);
+const MES = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+const NS = "http://www.w3.org/2000/svg";
+const estado = t => $("#estado").textContent = t;
+
+// ---------- Plano ----------
+const persona = (x,y,color,mon,nombre,ang) => {
+  const s = mon ? 1.15 : 1;
+  return `<g class="persona" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${ang.toFixed(0)}) scale(${s})" style="transform-box:fill-box;transform-origin:center">
+    <title>${esc(nombre)}${mon ? " · monitor" : ""}</title>
+    <ellipse rx="13" ry="7.5" fill="${color}" ${mon ? "" : 'opacity=".75"'}/>
+    <circle r="6.8" fill="${mon ? "#FFE3C4" : "#F6D2B0"}" stroke="${mon ? "#FFC43D" : "rgba(0,0,0,.25)"}" stroke-width="${mon ? 3 : 1}"/>
+  </g>`;
+};
+function dibujar(){
+  let h = `
+  <defs>
+    <pattern id="baldosa" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="24" height="24" fill="var(--suelo)"/><path d="M0 0H24V24" fill="none" stroke="rgba(0,0,0,.05)"/></pattern>
+    <pattern id="cesped" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="#7CC36B"/><path d="M3 5l2-3M11 12l2-3" stroke="#5FA650" stroke-width="2"/></pattern>
+    <pattern id="madera" width="40" height="10" patternUnits="userSpaceOnUse"><rect width="40" height="10" fill="#D9B48A"/><path d="M0 10H40M20 0V10" stroke="#C49A6C"/></pattern>
+  </defs>
+  <rect x="0" y="0" width="1000" height="660" fill="var(--muro)"/>
+  <rect x="410" y="300" width="570" height="60" fill="var(--pasillo)"/>
+  <text x="695" y="336" text-anchor="middle" font-family="Nunito" font-weight="800" font-size="15" fill="var(--muted)" letter-spacing="3">PASILLO</text>`;
+  // Templo
+  h += `<g><rect x="20" y="20" width="370" height="400" rx="6" fill="url(#baldosa)"/>
+    <rect x="135" y="38" width="140" height="56" rx="28" fill="#E9D9B8"/><rect x="180" y="52" width="50" height="26" rx="4" fill="#fff" stroke="#C9A96E" stroke-width="2"/>
+    <text x="205" y="112" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="16" fill="var(--ink)">Altar</text>`;
+  for (let r=0;r<8;r++) for (const x of [60,225]) h += `<rect x="${x}" y="${140+r*30}" width="125" height="14" rx="4" fill="url(#madera)"/>`;
+  h += `<text x="205" y="405" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="24" fill="var(--ink)">Templo</text></g>`;
+  // Patio
+  h += `<g><rect x="20" y="440" width="370" height="190" rx="6" fill="url(#cesped)"/>
+    <rect x="70" y="470" width="200" height="130" fill="none" stroke="#fff" stroke-width="3" opacity=".85"/><line x1="170" y1="470" x2="170" y2="600" stroke="#fff" stroke-width="3" opacity=".85"/><circle cx="170" cy="535" r="22" fill="none" stroke="#fff" stroke-width="3" opacity=".85"/>
+    ${[[320,480],[345,560],[300,605]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="24" fill="#3E8E41"/><circle cx="${x-6}" cy="${y-6}" r="12" fill="#57A85A"/>`).join("")}
+    <text x="40" y="465" font-family="Baloo 2" font-weight="800" font-size="20" fill="#1F3D1F">Patio</text></g>`;
+  // Entrada
+  h += `<rect x="390" y="300" width="20" height="60" fill="var(--pasillo)"/><text x="400" y="652" text-anchor="middle" font-size="0">.</text>`;
+  // Salas
+  for (const s of SALAS){
+    const g = grupos.find(x => x.sala === s.id);
+    const color = g ? g.color : "#999";
+    const cx = s.x + s.w/2, cy = s.y + s.h/2 + 18;
+    const puertaY = s.puerta === "abajo" ? s.y + s.h - 4 : s.y - 4;
+    h += `<g class="sala ${g && g.id === sel ? "sel" : ""}" data-g="${g ? esc(g.id) : ""}" tabindex="0" role="button" aria-label="${g ? esc(g.nombre) : "Sala libre"}">
+      <rect class="suelo" x="${s.x+6}" y="${s.y+6}" width="${s.w-12}" height="${s.h-12}" rx="6" fill="color-mix(in srgb, ${color} 22%, var(--suelo))"/>
+      <rect class="marco" x="${s.x+6}" y="${s.y+6}" width="${s.w-12}" height="${s.h-12}" rx="6" fill="none" stroke="${color}" stroke-width="3"/>
+      <rect x="${cx-36}" y="${puertaY}" width="72" height="8" fill="var(--pasillo)"/>
+      <text x="${s.x+18}" y="${s.y+36}" font-family="Baloo 2" font-weight="800" font-size="${g && g.nombre.length > 12 ? 17 : 21}" fill="var(--ink)">${g ? esc(g.nombre) : "Sala libre"}</text>
+      <text x="${s.x+18}" y="${s.y+56}" font-family="Nunito" font-weight="700" font-size="13" fill="var(--muted)">${g ? esc(g.edad) : ""}</text>`;
+    if (g){
+      const gente = [...g.monitores.map(n => [n,true]), ...g.ninos.map(n => [n,false])];
+      const n = gente.length;
+      const tw = s.w - 92, th = Math.min(s.h - 160, 40 + n*4);
+      h += `<rect x="${cx-tw/2}" y="${cy-th/2}" width="${tw}" height="${th}" rx="12" fill="url(#madera)" stroke="#B88A5A" stroke-width="2"/>`;
+      const rx = tw/2 + 22, ry = th/2 + 22;
+      gente.forEach(([nom,mon],i) => {
+        const a = -Math.PI/2 + i * 2*Math.PI / Math.max(n,1);
+        const x = cx + rx * Math.cos(a), y = cy + ry * Math.sin(a);
+        h += persona(x, y, color, mon, nom, a*180/Math.PI + 90);
+      });
+      if (!n) h += `<text x="${cx}" y="${cy+5}" text-anchor="middle" font-size="13" fill="var(--muted)">Sin gente</text>`;
+    }
+    h += `</g>`;
+  }
+  $("#mapa").innerHTML = h;
+  resumen();
+}
+$("#mapa").addEventListener("click", e => { const s = e.target.closest(".sala"); if (s && s.dataset.g) elegir(s.dataset.g); });
+$("#mapa").addEventListener("keydown", e => { const s = e.target.closest(".sala"); if (s && s.dataset.g && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); elegir(s.dataset.g); } });
+const tip = $("#tip");
+$("#mapa").addEventListener("pointermove", e => {
+  const p = e.target.closest(".persona");
+  if (p){ tip.textContent = p.querySelector("title").textContent; tip.style.left = e.clientX + 12 + "px"; tip.style.top = e.clientY - 30 + "px"; tip.style.opacity = 1; }
+  else tip.style.opacity = 0;
+});
+$("#mapa").addEventListener("pointerleave", () => tip.style.opacity = 0);
+
+function resumen(){
+  const ninos = grupos.reduce((t,g) => t + g.ninos.length, 0), mons = grupos.reduce((t,g) => t + g.monitores.length, 0);
+  const mes = iso(hoy).slice(0,7), esteMes = acts.filter(a => a.fecha.startsWith(mes)).length;
+  const max = Math.max(1, ...grupos.map(g => g.ninos.length));
+  $("#resumen").innerHTML = `<div><b>${ninos}</b><span>chavales</span></div><div><b>${mons}</b><span>monitores</span></div><div><b>${esteMes}</b><span>actividades este mes</span></div><div><b>${acts.length}</b><span>sábados apuntados</span></div>
+  <div class="barras">${grupos.filter(g => g.ninos.length).map(g => `<div class="barra" style="--c:${g.color}"><span>${esc(g.nombre)}</span><i style="width:${g.ninos.length/max*100}%"></i><span>${g.ninos.length}</span></div>`).join("")}</div>`;
+}
+function elegir(id){ sel = id; dibujar(); panel(); ctx(); tab("grupo"); if (innerWidth < 980) document.querySelector("aside").scrollIntoView({behavior:"smooth"}); }
+
+// ---------- Panel del grupo ----------
+const actsDe = id => acts.filter(a => a.grupo === id).sort((a,b) => b.fecha.localeCompare(a.fecha));
+function chips(lista, tipo, g){
+  if (!lista.length) return `<p class="vacio">Nadie todavía.</p>`;
+  return `<div class="chips">${lista.map((n,i) => `<span class="chip ${tipo === "monitores" ? "mon" : ""}" style="--c:${g.color}">${tipo === "monitores" ? "⭐ " : ""}${esc(n)}<button data-quitar="${tipo}" data-i="${i}" aria-label="Quitar ${esc(n)}">✕</button></span>`).join("")}</div>`;
+}
+function panel(){
+  const g = G(sel); if (!g) return;
+  const lista = actsDe(g.id);
+  $("#v-grupo").innerHTML = `
+    <div class="cab"><div class="ico" style="background:${g.color}">${esc(g.nombre[0])}</div><div><h2>${esc(g.nombre)}</h2><small>${esc(g.edad)}</small></div></div>
+    <div><h3>Monitores <span class="n">${g.monitores.length}</span></h3>${chips(g.monitores,"monitores",g)}
+      <form class="add" data-add="monitores" style="margin-top:8px"><input placeholder="Añadir monitor" aria-label="Nombre del monitor" maxlength="40"><button class="btn suave">Añadir</button></form></div>
+    <div><h3>Chavales <span class="n">${g.ninos.length}</span></h3>${chips(g.ninos,"ninos",g)}
+      <form class="add" data-add="ninos" style="margin-top:8px"><input placeholder="Añadir chaval (solo nombre)" aria-label="Nombre del chaval" maxlength="40"><button class="btn suave">Añadir</button></form></div>
+    <div><h3>Sábados anteriores <span class="n">${lista.length}</span></h3>
+      <form class="form" id="f-act">
+        <div class="fila"><input type="date" name="fecha" value="${sabado(0)}" required aria-label="Fecha"><input name="titulo" placeholder="¿Qué hicisteis?" required maxlength="80" aria-label="Actividad"></div>
+        <textarea name="nota" rows="2" placeholder="Notas: qué funcionó, qué cambiar…" maxlength="400" aria-label="Notas"></textarea>
+        <button class="btn rojo">Guardar actividad</button>
+      </form>
+      <div class="hist" style="margin-top:12px">${lista.length ? lista.map(a => { const [y,m,d] = a.fecha.split("-"); return `
+        <div class="act" style="--c:${g.color}"><div class="f"><b>${+d}</b><span>${MES[m-1]} ${y.slice(2)}</span></div>
+        <div><h4>${esc(a.titulo)}</h4>${a.nota ? `<p>${esc(a.nota)}</p>` : ""}</div>
+        <button data-borrar="${esc(a.id)}" aria-label="Borrar actividad">🗑</button></div>`; }).join("") : `<p class="vacio">Aún no hay actividades apuntadas.</p>`}</div>
+    </div>
+    <p class="info">${modo === "ejemplo" ? "Datos de ejemplo con nombres inventados. Los cambios no se guardan en esta vista." : "Se guarda automáticamente. Usa solo nombres de pila: es información de menores."}</p>`;
+}
+$("#v-grupo").addEventListener("submit", e => {
+  e.preventDefault();
+  const g = G(sel); const f = e.target;
+  if (f.dataset.add){
+    const v = f.querySelector("input").value.trim(); if (!v) return;
+    const nuevo = {...g, [f.dataset.add]: [...g[f.dataset.add], v]};
+    guardarGrupo(nuevo);
+  } else if (f.id === "f-act"){
+    const d = Object.fromEntries(new FormData(f));
+    const a = {id:"a"+Date.now().toString(36)+Math.random().toString(36).slice(2,6), grupo:g.id, fecha:d.fecha, titulo:d.titulo.trim(), nota:d.nota.trim(), creado:new Date().toISOString()};
+    if (!a.titulo) return;
+    guardarAct(a);
+  }
+});
+$("#v-grupo").addEventListener("click", e => {
+  const q = e.target.closest("[data-quitar]"), b = e.target.closest("[data-borrar]");
+  if (q){ const g = G(sel); const k = q.dataset.quitar; guardarGrupo({...g, [k]: g[k].filter((_,i) => i !== +q.dataset.i)}); }
+  if (b) borrarAct(b.dataset.borrar);
+});
+
+// ---------- Guardado ----------
+async function guardarGrupo(g){
+  grupos = grupos.map(x => x.id === g.id ? g : x); dibujar(); panel();
+  if (db) try { for (const x of (enNube ? [g] : grupos)) await db.doc("grupos/"+x.id).set(x); enNube = true; } catch(err){ estado("No se pudo guardar"); }
+}
+async function guardarAct(a){
+  acts = [...acts, a]; panel(); resumen();
+  if (db) try { await db.doc("actividades/"+a.id).set(a); } catch(err){ estado("No se pudo guardar"); }
+}
+async function borrarAct(id){
+  acts = acts.filter(a => a.id !== id); panel(); resumen();
+  if (db) try { await db.doc("actividades/"+id).delete(); } catch(err){ estado("No se pudo borrar"); }
+}
+
+// ---------- Pestañas ----------
+function tab(t){
+  for (const n of ["grupo","chat"]){ $("#t-"+n).setAttribute("aria-selected", n === t); $("#v-"+n).classList.toggle("on", n === t); }
+}
+$("#t-grupo").onclick = () => tab("grupo");
+$("#t-chat").onclick = () => tab("chat");
+
+// ---------- Chat de ideas ----------
+let sample = null, hilo = [], ocupado = false, ctrl = null;
+const RAPIDAS = ["Propónme 3 ideas para el próximo sábado","Juego para un día de lluvia","Dinámica para hablar de la fe","Actividad solidaria en el barrio","Algo distinto a lo que ya hemos hecho","Idea para la velada del campamento"];
+$("#rapidas").innerHTML = RAPIDAS.map(r => `<button type="button">${esc(r)}</button>`).join("");
+$("#rapidas").onclick = e => { const b = e.target.closest("button"); if (b) enviar(b.textContent); };
+function ctx(){
+  const g = G(sel); if (!g) return;
+  $("#ctx").innerHTML = `Pensando para: <b style="--c:${g.color}">${esc(g.nombre)}</b> (${esc(g.edad)}, ${g.ninos.length} chavales) <span class="info">· cambia de grupo pulsando otra sala</span>`;
+}
+function md(t){
+  const lineas = esc(t).split("\n"); let out = "", ul = false;
+  for (let l of lineas){
+    l = l.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+    const li = l.match(/^\s*(?:[-*•]|\d+[.)])\s+(.*)/);
+    if (li){ if (!ul){ out += "<ul>"; ul = true; } out += `<li>${li[1]}</li>`; continue; }
+    if (ul){ out += "</ul>"; ul = false; }
+    const hd = l.match(/^#{1,4}\s+(.*)/);
+    if (hd) out += `<h5>${hd[1]}</h5>`; else if (l.trim()) out += `<p>${l}</p>`;
+  }
+  return out + (ul ? "</ul>" : "");
+}
+function pintarChat(){
+  $("#msgs").innerHTML = hilo.length ? hilo.map((m,i) => m.role === "user"
+    ? `<div class="m yo">${esc(m.content)}</div>`
+    : `<div class="m ia">${md(m.content) || "Pensando…"}${m.fin ? `<div class="acc"><button data-copiar="${i}">Copiar</button><button data-apuntar="${i}">Apuntar en el grupo</button></div>` : ""}</div>`).join("")
+    : `<div class="m ia"><p>¡Hola, monitor! 👋 Soy tu ayudante de ideas. Conozco los grupos del centro y lo que habéis hecho los últimos sábados.</p><p>Pulsa una sugerencia de abajo o pregúntame lo que quieras.</p></div>`;
+  $("#msgs").scrollTop = 1e6;
+}
+function instrucciones(){
+  const g = G(sel);
+  const hist = actsDe(g.id).slice(0,10).map(a => `- ${a.fecha}: ${a.titulo}${a.nota ? " (" + a.nota + ")" : ""}`).join("\n") || "- (sin actividades apuntadas)";
+  return `Eres un monitor veterano de Juniors M.D. (movimiento juvenil católico diocesano de Valencia) que ayuda a otros monitores a preparar las reuniones de los sábados del centro Juniors San José Obrero de Burjassot. Respondes en español, con tono cercano y práctico.
+Grupo para el que se piensa: ${g.nombre}, ${g.edad}, ${g.ninos.length} chavales y ${g.monitores.length} monitores.
+Lugares disponibles: su sala con mesa, el patio con pista y árboles, el pasillo y el templo.
+Actividades que este grupo ya ha hecho (no las repitas, puedes construir sobre ellas):
+${hist}
+Al proponer ideas da para cada una: **título**, duración, material, desarrollo en 3-5 pasos y un momento breve de reflexión o fe adaptado a la edad. Sé concreto y realista con poco presupuesto. No uses nombres reales de los chavales. Usa listas con guiones y títulos en negrita.`;
+}
+async function enviar(texto){
+  texto = texto.trim(); if (!texto || ocupado) return;
+  if (!sample){ hilo.push({role:"user",content:texto},{role:"assistant",content:"El chat de ideas solo funciona abriendo esta página en claude.ai.",fin:false}); pintarChat(); return; }
+  tab("chat");
+  hilo.push({role:"user",content:texto}); const r = {role:"assistant",content:"",fin:false}; hilo.push(r);
+  ocupado = true; $("#chat-b").disabled = true; pintarChat();
+  const msgs = hilo.slice(0,-1).map(m => ({role:m.role, content:m.content}));
+  msgs[0] = {role:"user", content: instrucciones() + "\n\nPetición del monitor: " + msgs[0].content};
+  if (msgs.length > 1) msgs[msgs.length-1] = {role:"user", content: "(Grupo actual: " + G(sel).nombre + ")\n" + msgs[msgs.length-1].content};
+  ctrl = new AbortController();
+  try {
+    const res = await sample(msgs, {cache:false, signal:ctrl.signal, onText:({text}) => { r.content = text; pintarChat(); }});
+    r.content = res.text;
+  } catch(err){
+    r.content = err && err.code === "rate_limited" ? "Muchas peticiones seguidas. Espera un momento y vuelve a probar." : err && err.code === "not_granted" ? "No hay permiso para usar la IA en esta página." : (err && err.text) || "Algo ha fallado. Prueba otra vez.";
+  }
+  r.fin = true; ocupado = false; $("#chat-b").disabled = false; pintarChat();
+}
+$("#chat-f").onsubmit = e => { e.preventDefault(); const t = $("#chat-t"); enviar(t.value); t.value = ""; };
+$("#chat-t").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey){ e.preventDefault(); $("#chat-f").requestSubmit(); } });
+$("#msgs").addEventListener("click", async e => {
+  const c = e.target.closest("[data-copiar]"), a = e.target.closest("[data-apuntar]");
+  if (c){ try { await navigator.clipboard.writeText(hilo[c.dataset.copiar].content); c.textContent = "¡Copiado!"; } catch(_){ c.textContent = "No se pudo copiar"; } }
+  if (a){
+    const t = hilo[a.dataset.apuntar].content;
+    const tit = (t.match(/\*\*(.+?)\*\*/) || [,"Idea del chat"])[1].replace(/[*#:]/g,"").trim().slice(0,80);
+    tab("grupo");
+    const f = $("#f-act"); if (!f) return;
+    const d = new Date(hoy); d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7 || 7));
+    f.fecha.value = iso(d); f.titulo.value = tit; f.nota.value = "Idea propuesta por la IA. Revisar material."; f.titulo.focus();
+  }
+});
+
+// ---------- Arranque ----------
+grupos = EJ_GRUPOS.map(g => ({...g})); acts = [...EJ_ACT];
+dibujar(); panel(); ctx(); pintarChat(); estado("Vista de ejemplo");
+
+(async () => {
+  if (!window.claude || !claude.use) return;
+  claude.use("sample").then(s => { sample = s; if (!s) $("#chat-aviso").textContent = "El chat de ideas no está disponible en esta vista."; });
+  db = await claude.use("db");
+  if (!db){ estado("Vista de ejemplo"); return; }
+  const timer = setTimeout(() => estado("Sin conexión: mostrando ejemplo"), 10000);
+  let gOk = false, aOk = false;
+  db.collection("grupos").onSnapshot(snap => {
+    clearTimeout(timer);
+    if (snap.docs.length){ grupos = snap.docs.map(d => ({...d.data()})); modo = "real"; gOk = enNube = true; }
+    else if (!snap.metadata || !snap.metadata.fromCache){ modo = "real"; }
+    if (!G(sel)) sel = grupos[0] && grupos[0].id;
+    estado(gOk ? "Guardado en la nube ✓" : "Sin grupos guardados: ejemplo");
+    dibujar(); if (!document.activeElement || !$("#v-grupo").contains(document.activeElement)) panel(); ctx();
+  }, () => estado("No se pudo cargar"));
+  db.collection("actividades").onSnapshot(snap => {
+    if (snap.docs.length || gOk){ acts = snap.docs.map(d => ({...d.data()})); aOk = true; resumen(); }
+    if (!document.activeElement || !$("#v-grupo").contains(document.activeElement)) panel();
+  }, () => {});
+})();
+}
+</script>
+</body>
+</html>
