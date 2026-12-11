@@ -126,7 +126,7 @@ h3 .n{font:700 .85rem "Nunito";color:var(--muted)}
         <span>Pulsa una sala</span>
       </div>
     </div>
-    <svg id="mapa" viewBox="0 0 1000 660" role="img" aria-label="Plano de la parroquia visto desde arriba"></svg>
+    <svg id="mapa" viewBox="0 0 1000 920" role="img" aria-label="Plano de la parroquia visto desde arriba"></svg>
     <div class="resumen" id="resumen"></div>
   </section>
 
@@ -153,42 +153,42 @@ h3 .n{font:700 .85rem "Nunito";color:var(--muted)}
 <script>
 {
 // ---------- Datos de ejemplo (nombres inventados) ----------
+// Plano: coordenadas sacadas del dibujo del monitor (visto con la entrada abajo)
 const SALAS = [
-  {id:"s1",x:420,y:30, w:180,h:270,puerta:"abajo"},
-  {id:"s2",x:600,y:30, w:180,h:270,puerta:"abajo"},
-  {id:"s3",x:780,y:30, w:190,h:270,puerta:"abajo"},
-  {id:"s4",x:420,y:360,w:180,h:270,puerta:"arriba"},
-  {id:"s5",x:600,y:360,w:180,h:270,puerta:"arriba"},
-  {id:"s6",x:780,y:360,w:190,h:270,puerta:"arriba"}
+  {id:"es", nombre:"Sala Estilo",       x:185,y:70, w:160,h:285,puerta:"abajo"},
+  {id:"s",  nombre:"Sala S",            x:345,y:70, w:135,h:285,puerta:"abajo"},
+  {id:"ex", nombre:"Sala Experiencia",  x:480,y:70, w:240,h:285,puerta:"abajo"},
+  {id:"sm", nombre:"Sala de monitores", x:775,y:70, w:185,h:375,puerta:"izq"},
+  {id:"bib",nombre:"Biblioteca",        x:310,y:420,w:155,h:335,puerta:"arriba"},
+  {id:"cos",nombre:"Costura",           x:730,y:445,w:230,h:345,puerta:"izq"}
 ];
+const nombreSala = id => (SALAS.find(s => s.id === id) || {}).nombre || "";
 const EJ_GRUPOS = [
-  {id:"peques",nombre:"Peques",edad:"7–9 años",color:"#FF8A3D",sala:"s1",monitores:["Lucía","Pablo"],ninos:["Álex","Marta","Hugo","Sara","Leo","Vega","Nico","Alba"]},
-  {id:"juniors",nombre:"Juniors",edad:"10–12 años",color:"#1B98E0",sala:"s2",monitores:["Andrea","Javi"],ninos:["Iván","Carla","Mario","Noa","Dani","Irene","Lucas","Paula","Gael"]},
-  {id:"prea",nombre:"Preadolescentes",edad:"13–14 años",color:"#7B5CFF",sala:"s3",monitores:["Marina","Sergio"],ninos:["Óscar","Lola","Adrián","Elena","Rubén","Claudia","Teo"]},
-  {id:"adol",nombre:"Adolescentes",edad:"15–17 años",color:"#E5383B",sala:"s4",monitores:["Carmen","Víctor"],ninos:["Raúl","Julia","Marcos","Aitana","Pau","Laia"]},
-  {id:"jovenes",nombre:"Jóvenes",edad:"18+ años",color:"#2EC4B6",sala:"s5",monitores:["Rocío"],ninos:["Héctor","Nerea","Jorge","Silvia","Álvaro"]},
-  {id:"monis",nombre:"Monitores",edad:"Equipo",color:"#C2185B",sala:"s6",monitores:["Coordinador/a"],ninos:[]}
+  {id:"experiencia",nombre:"Experiencia",edad:"",color:"#FF8A3D",sala:"ex",monitores:["Lucía","Pablo"],ninos:["Álex","Marta","Hugo","Sara","Leo","Vega","Nico","Alba"]},
+  {id:"pacto",nombre:"Pacto",edad:"",color:"#1B98E0",sala:"cos",monitores:["Andrea","Javi"],ninos:["Iván","Carla","Mario","Noa","Dani","Irene","Lucas","Paula","Gael"]},
+  {id:"identidad",nombre:"Identidad",edad:"",color:"#7B5CFF",sala:"bib",monitores:["Marina","Sergio"],ninos:["Óscar","Lola","Adrián","Elena","Rubén","Claudia","Teo"]},
+  {id:"estilo3",nombre:"Estilo 3",edad:"",color:"#E5383B",sala:"es",monitores:["Carmen","Víctor"],ninos:["Raúl","Julia","Marcos","Aitana","Pau","Laia"]},
+  {id:"monis",nombre:"Monitores",edad:"",color:"#2EC4B6",sala:"sm",monitores:["Coordinador/a"],ninos:[]}
 ];
 const hoy = new Date(); hoy.setHours(0,0,0,0);
 const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 const sabado = n => { const d = new Date(hoy); d.setDate(d.getDate() - ((d.getDay()+1)%7) - 7*n); return iso(d); };
 const EJ_ACT = [
-  ["peques",0,"Gymkana de los colores","Por equipos, pruebas en el patio. Les encantó la de globos de agua."],
-  ["peques",1,"Taller de belenes","Con material reciclado. Faltó pegamento."],
-  ["peques",2,"Cuentacuentos: el buen samaritano","Lo representaron con marionetas."],
-  ["juniors",0,"Búsqueda del tesoro por el barrio","Pistas en comercios amigos."],
-  ["juniors",1,"Debate: ¿qué es ser buen amigo?","Muy participativos, sobre todo Noa e Iván."],
-  ["juniors",2,"Torneo de pichi","En el patio. Hay que comprar pelota nueva."],
-  ["prea",0,"Escape room bíblico","Montado en la sala. Duró 50 min."],
-  ["prea",1,"Dinámica: la ventana de Johari","Algo serios al principio, luego se abrieron."],
-  ["adol",0,"Preparar la recogida de alimentos","Reparto de calles y carteles."],
-  ["adol",1,"Cine-fórum","Peli y debate sobre el perdón."],
-  ["jovenes",0,"Formación: cómo preparar una reunión","Primeros pasos para ser monitores."],
+  ["experiencia",0,"Gymkana de los colores","Por equipos, pruebas en el centro. Les encantó la de globos."],
+  ["experiencia",1,"Taller de belenes","Con material reciclado. Faltó pegamento."],
+  ["experiencia",2,"Cuentacuentos: el buen samaritano","Lo representaron con marionetas."],
+  ["pacto",0,"Búsqueda del tesoro por el barrio","Pistas en comercios amigos."],
+  ["pacto",1,"Debate: ¿qué es ser buen amigo?","Muy participativos, sobre todo Noa e Iván."],
+  ["pacto",2,"Torneo de pichi","Hay que comprar pelota nueva."],
+  ["identidad",0,"Escape room bíblico","Montado en la biblioteca. Duró 50 min."],
+  ["identidad",1,"Dinámica: la ventana de Johari","Algo serios al principio, luego se abrieron."],
+  ["estilo3",0,"Preparar la recogida de alimentos","Reparto de calles y carteles."],
+  ["estilo3",1,"Cine-fórum","Peli y debate sobre el perdón."],
   ["monis",0,"Reunión de programación del trimestre","Fechas de Pascua y campamento cerradas."]
 ].map(([g,n,t,nota],i) => ({id:"ej"+i,grupo:g,fecha:sabado(n),titulo:t,nota}));
 
 // ---------- Estado ----------
-let grupos = [], acts = [], sel = "juniors", db = null, modo = "ejemplo", enNube = false;
+let grupos = [], acts = [], sel = "pacto", db = null, modo = "ejemplo", enNube = false;
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const G = id => grupos.find(g => g.id === id);
@@ -206,50 +206,72 @@ const persona = (x,y,color,mon,nombre,ang) => {
   </g>`;
 };
 function dibujar(){
+  const txt = (x,y,t,size,extra="") => `<text x="${x}" y="${y}" font-family="Baloo 2" font-weight="800" font-size="${size}" fill="var(--ink)" ${extra}>${t}</text>`;
+  const puerta = (s,lado) => lado === "abajo" ? `<rect x="${s.x+s.w/2-30}" y="${s.y+s.h-8}" width="60" height="12" fill="var(--pasillo)"/>`
+    : lado === "arriba" ? `<rect x="${s.x+s.w/2-30}" y="${s.y-4}" width="60" height="12" fill="var(--pasillo)"/>`
+    : lado === "izq" ? `<rect x="${s.x-4}" y="${s.y+s.h/2-30}" width="12" height="60" fill="var(--pasillo)"/>`
+    : `<rect x="${s.x+s.w-8}" y="${s.y+s.h/2-30}" width="12" height="60" fill="var(--pasillo)"/>`;
+  const suelo = (x,y,w,h,fill="url(#baldosa)",rx=6) => `<rect x="${x+6}" y="${y+6}" width="${w-12}" height="${h-12}" rx="${rx}" fill="${fill}"/>`;
   let h = `
   <defs>
     <pattern id="baldosa" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="24" height="24" fill="var(--suelo)"/><path d="M0 0H24V24" fill="none" stroke="rgba(0,0,0,.05)"/></pattern>
-    <pattern id="cesped" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="#7CC36B"/><path d="M3 5l2-3M11 12l2-3" stroke="#5FA650" stroke-width="2"/></pattern>
+    <pattern id="azulejo" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="light-dark(#E3F1F7,#22323A)"/><path d="M0 0H14V14" fill="none" stroke="rgba(0,0,0,.08)"/></pattern>
     <pattern id="madera" width="40" height="10" patternUnits="userSpaceOnUse"><rect width="40" height="10" fill="#D9B48A"/><path d="M0 10H40M20 0V10" stroke="#C49A6C"/></pattern>
   </defs>
-  <rect x="0" y="0" width="1000" height="660" fill="var(--muro)"/>
-  <rect x="410" y="300" width="570" height="60" fill="var(--pasillo)"/>
-  <text x="695" y="336" text-anchor="middle" font-family="Nunito" font-weight="800" font-size="15" fill="var(--muted)" letter-spacing="3">PASILLO</text>`;
-  // Templo
-  h += `<g><rect x="20" y="20" width="370" height="400" rx="6" fill="url(#baldosa)"/>
-    <rect x="135" y="38" width="140" height="56" rx="28" fill="#E9D9B8"/><rect x="180" y="52" width="50" height="26" rx="4" fill="#fff" stroke="#C9A96E" stroke-width="2"/>
-    <text x="205" y="112" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="16" fill="var(--ink)">Altar</text>`;
-  for (let r=0;r<8;r++) for (const x of [60,225]) h += `<rect x="${x}" y="${140+r*30}" width="125" height="14" rx="4" fill="url(#madera)"/>`;
-  h += `<text x="205" y="405" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="24" fill="var(--ink)">Templo</text></g>`;
-  // Patio
-  h += `<g><rect x="20" y="440" width="370" height="190" rx="6" fill="url(#cesped)"/>
-    <rect x="70" y="470" width="200" height="130" fill="none" stroke="#fff" stroke-width="3" opacity=".85"/><line x1="170" y1="470" x2="170" y2="600" stroke="#fff" stroke-width="3" opacity=".85"/><circle cx="170" cy="535" r="22" fill="none" stroke="#fff" stroke-width="3" opacity=".85"/>
-    ${[[320,480],[345,560],[300,605]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="24" fill="#3E8E41"/><circle cx="${x-6}" cy="${y-6}" r="12" fill="#57A85A"/>`).join("")}
-    <text x="40" y="465" font-family="Baloo 2" font-weight="800" font-size="20" fill="#1F3D1F">Patio</text></g>`;
-  // Entrada
-  h += `<rect x="390" y="300" width="20" height="60" fill="var(--pasillo)"/><text x="400" y="652" text-anchor="middle" font-size="0">.</text>`;
-  // Salas
+  <rect x="0" y="0" width="1000" height="920" fill="var(--bg)"/>
+  <path d="M179 64H966V796H724V771H569V900H696V771" fill="none"/>
+  <rect x="179" y="64" width="787" height="400" rx="4" fill="var(--muro)"/>
+  <rect x="34" y="374" width="932" height="422" rx="4" fill="var(--muro)"/>
+  <rect x="185" y="355" width="590" height="65" fill="var(--pasillo)"/>
+  <rect x="720" y="70" width="55" height="385" fill="var(--pasillo)"/>
+  <rect x="230" y="420" width="80" height="170" fill="var(--pasillo)"/>
+  ${txt(470,395,"PASILLO",14,'text-anchor="middle" fill="var(--muted)" letter-spacing="3" font-family="Nunito"')}`;
+  // Centro (sala común con entrada)
+  h += `<g><path d="M471 426H724V759H545Q471 759 471 685Z" fill="url(#baldosa)"/>
+    <rect x="565" y="418" width="70" height="12" fill="var(--pasillo)"/>
+    <rect x="718" y="480" width="18" height="60" fill="var(--pasillo)"/>
+    <circle cx="600" cy="610" r="78" fill="color-mix(in srgb, var(--rojo) 14%, var(--suelo))" stroke="color-mix(in srgb, var(--rojo) 40%, transparent)" stroke-width="3" stroke-dasharray="8 8"/>
+    ${txt(600,602,"Centro",30,'text-anchor="middle"')}
+    <text x="600" y="628" text-anchor="middle" font-family="Nunito" font-weight="700" font-size="14" fill="var(--muted)">sala común</text>
+    <rect x="575" y="753" width="115" height="16" fill="var(--pasillo)"/>
+    <rect x="575" y="769" width="115" height="120" fill="var(--pasillo)"/>
+    ${[0,1,2,3,4,5].map(i => `<line x1="575" x2="690" y1="${782+i*18}" y2="${782+i*18}" stroke="var(--muted)" stroke-width="2" opacity=".5"/>`).join("")}
+    ${txt(632,912,"Entrada ↑",18,'text-anchor="middle"')}</g>`;
+  // Trastos, baños y cocina
+  h += `<g>${suelo(60,380,170,120)}${puerta({x:60,y:380,w:170,h:120},"der")}
+    ${[[80,420,40,34],[126,410,34,44],[86,456,56,30],[168,444,30,36]].map(([x,y,w,hh]) => `<rect x="${x}" y="${y}" width="${w}" height="${hh}" rx="3" fill="#C9A06B" stroke="#9C7447" stroke-width="2"/><path d="M${x} ${y+hh/2}H${x+w}" stroke="#9C7447"/>`).join("")}
+    ${txt(72,406,"Trastos",18)}</g>`;
+  h += `<g>${suelo(60,494,170,102,"url(#azulejo)")}${puerta({x:60,y:494,w:170,h:102},"der")}
+    ${[86,130].map(x => `<rect x="${x}" y="540" width="26" height="12" rx="3" fill="#fff" stroke="#9AA" stroke-width="1.5"/><ellipse cx="${x+13}" cy="565" rx="11" ry="14" fill="#fff" stroke="#9AA" stroke-width="1.5"/>`).join("")}
+    <rect x="166" y="548" width="34" height="24" rx="8" fill="#fff" stroke="#9AA" stroke-width="1.5"/>
+    ${txt(72,522,"Baños",18)}</g>`;
+  h += `<g>${suelo(40,590,270,166,"url(#azulejo)")}
+    <rect x="250" y="586" width="54" height="12" fill="var(--pasillo)"/>
+    <rect x="52" y="602" width="34" height="140" fill="#B8BEC6"/><rect x="86" y="708" width="150" height="34" fill="#B8BEC6"/>
+    ${[[69,628],[69,656]].map(([x,y]) => `<circle cx="${x}" cy="${y}" r="9" fill="#555" stroke="#333"/>`).join("")}
+    <rect x="248" y="700" width="46" height="44" rx="4" fill="#fff" stroke="#9AA" stroke-width="2"/>
+    <rect x="130" y="640" width="90" height="44" rx="6" fill="url(#madera)" stroke="#B88A5A" stroke-width="2"/>
+    ${txt(140,628,"Cocina",20)}</g>`;
+  // Salas de grupo
   for (const s of SALAS){
     const g = grupos.find(x => x.sala === s.id);
-    const color = g ? g.color : "#999";
-    const cx = s.x + s.w/2, cy = s.y + s.h/2 + 18;
-    const puertaY = s.puerta === "abajo" ? s.y + s.h - 4 : s.y - 4;
-    h += `<g class="sala ${g && g.id === sel ? "sel" : ""}" data-g="${g ? esc(g.id) : ""}" tabindex="0" role="button" aria-label="${g ? esc(g.nombre) : "Sala libre"}">
+    const color = g ? g.color : "#9A9AA0";
+    const cx = s.x + s.w/2, top = s.y + 76, cy = top + (s.y + s.h - top)/2;
+    h += `<g class="sala ${g && g.id === sel ? "sel" : ""}" ${g ? `data-g="${esc(g.id)}" tabindex="0" role="button"` : ""} aria-label="${esc(g ? g.nombre + ", " + s.nombre : s.nombre)}">
       <rect class="suelo" x="${s.x+6}" y="${s.y+6}" width="${s.w-12}" height="${s.h-12}" rx="6" fill="color-mix(in srgb, ${color} 22%, var(--suelo))"/>
       <rect class="marco" x="${s.x+6}" y="${s.y+6}" width="${s.w-12}" height="${s.h-12}" rx="6" fill="none" stroke="${color}" stroke-width="3"/>
-      <rect x="${cx-36}" y="${puertaY}" width="72" height="8" fill="var(--pasillo)"/>
-      <text x="${s.x+18}" y="${s.y+36}" font-family="Baloo 2" font-weight="800" font-size="${g && g.nombre.length > 12 ? 17 : 21}" fill="var(--ink)">${g ? esc(g.nombre) : "Sala libre"}</text>
-      <text x="${s.x+18}" y="${s.y+56}" font-family="Nunito" font-weight="700" font-size="13" fill="var(--muted)">${g ? esc(g.edad) : ""}</text>`;
+      ${puerta(s, s.puerta)}
+      ${txt(s.x+18, s.y+38, g ? esc(g.nombre) : esc(s.nombre), g && g.nombre.length > 10 ? 19 : 22)}
+      <text x="${s.x+18}" y="${s.y+58}" font-family="Nunito" font-weight="700" font-size="13" fill="var(--muted)">${g ? esc(s.nombre) + (g.edad ? " · " + esc(g.edad) : "") : "Sala libre"}</text>`;
     if (g){
       const gente = [...g.monitores.map(n => [n,true]), ...g.ninos.map(n => [n,false])];
       const n = gente.length;
-      const tw = s.w - 92, th = Math.min(s.h - 160, 40 + n*4);
+      const tw = Math.max(44, s.w - 104), th = Math.max(44, Math.min(s.h - 190, 40 + n*7));
       h += `<rect x="${cx-tw/2}" y="${cy-th/2}" width="${tw}" height="${th}" rx="12" fill="url(#madera)" stroke="#B88A5A" stroke-width="2"/>`;
       const rx = tw/2 + 22, ry = th/2 + 22;
       gente.forEach(([nom,mon],i) => {
         const a = -Math.PI/2 + i * 2*Math.PI / Math.max(n,1);
-        const x = cx + rx * Math.cos(a), y = cy + ry * Math.sin(a);
-        h += persona(x, y, color, mon, nom, a*180/Math.PI + 90);
+        h += persona(cx + rx*Math.cos(a), cy + ry*Math.sin(a), color, mon, nom, a*180/Math.PI + 90);
       });
       if (!n) h += `<text x="${cx}" y="${cy+5}" text-anchor="middle" font-size="13" fill="var(--muted)">Sin gente</text>`;
     }
@@ -287,7 +309,8 @@ function panel(){
   const g = G(sel); if (!g) return;
   const lista = actsDe(g.id);
   $("#v-grupo").innerHTML = `
-    <div class="cab"><div class="ico" style="background:${g.color}">${esc(g.nombre[0])}</div><div><h2>${esc(g.nombre)}</h2><small>${esc(g.edad)}</small></div></div>
+    <div class="cab"><div class="ico" style="background:${g.color}">${esc(g.nombre[0])}</div><div><h2>${esc(g.nombre)}</h2><small>${esc(nombreSala(g.sala))}${g.edad ? " · " + esc(g.edad) : ""}</small></div></div>
+    <form class="add" data-edad="1"><input value="${esc(g.edad)}" placeholder="Edad del grupo (ej. 12–13 años)" aria-label="Edad del grupo" maxlength="30"><button class="btn suave">Guardar edad</button></form>
     <div><h3>Monitores <span class="n">${g.monitores.length}</span></h3>${chips(g.monitores,"monitores",g)}
       <form class="add" data-add="monitores" style="margin-top:8px"><input placeholder="Añadir monitor" aria-label="Nombre del monitor" maxlength="40"><button class="btn suave">Añadir</button></form></div>
     <div><h3>Chavales <span class="n">${g.ninos.length}</span></h3>${chips(g.ninos,"ninos",g)}
@@ -308,7 +331,9 @@ function panel(){
 $("#v-grupo").addEventListener("submit", e => {
   e.preventDefault();
   const g = G(sel); const f = e.target;
-  if (f.dataset.add){
+  if (f.dataset.edad){
+    guardarGrupo({...g, edad: f.querySelector("input").value.trim()});
+  } else if (f.dataset.add){
     const v = f.querySelector("input").value.trim(); if (!v) return;
     const nuevo = {...g, [f.dataset.add]: [...g[f.dataset.add], v]};
     guardarGrupo(nuevo);
@@ -353,7 +378,7 @@ $("#rapidas").innerHTML = RAPIDAS.map(r => `<button type="button">${esc(r)}</but
 $("#rapidas").onclick = e => { const b = e.target.closest("button"); if (b) enviar(b.textContent); };
 function ctx(){
   const g = G(sel); if (!g) return;
-  $("#ctx").innerHTML = `Pensando para: <b style="--c:${g.color}">${esc(g.nombre)}</b> (${esc(g.edad)}, ${g.ninos.length} chavales) <span class="info">· cambia de grupo pulsando otra sala</span>`;
+  $("#ctx").innerHTML = `Pensando para: <b style="--c:${g.color}">${esc(g.nombre)}</b> (${g.edad ? esc(g.edad) + ", " : ""}${g.ninos.length} chavales) <span class="info">· cambia de grupo pulsando otra sala</span>`;
 }
 function md(t){
   const lineas = esc(t).split("\n"); let out = "", ul = false;
@@ -378,8 +403,8 @@ function instrucciones(){
   const g = G(sel);
   const hist = actsDe(g.id).slice(0,10).map(a => `- ${a.fecha}: ${a.titulo}${a.nota ? " (" + a.nota + ")" : ""}`).join("\n") || "- (sin actividades apuntadas)";
   return `Eres un monitor veterano de Juniors M.D. (movimiento juvenil católico diocesano de Valencia) que ayuda a otros monitores a preparar las reuniones de los sábados del centro Juniors San José Obrero de Burjassot. Respondes en español, con tono cercano y práctico.
-Grupo para el que se piensa: ${g.nombre}, ${g.edad}, ${g.ninos.length} chavales y ${g.monitores.length} monitores.
-Lugares disponibles: su sala con mesa, el patio con pista y árboles, el pasillo y el templo.
+Grupo para el que se piensa: la etapa ${g.nombre} (${g.edad || "edad sin indicar: deduce la edad típica de esta etapa de Juniors"}), ${g.ninos.length} chavales y ${g.monitores.length} monitores.
+Lugares disponibles: su sala (${nombreSala(g.sala)}) con una mesa, el Centro (sala común grande junto a la entrada), la cocina, los pasillos y la calle o el barrio si se sale.
 Actividades que este grupo ya ha hecho (no las repitas, puedes construir sobre ellas):
 ${hist}
 Al proponer ideas da para cada una: **título**, duración, material, desarrollo en 3-5 pasos y un momento breve de reflexión o fe adaptado a la edad. Sé concreto y realista con poco presupuesto. No uses nombres reales de los chavales. Usa listas con guiones y títulos en negrita.`;
