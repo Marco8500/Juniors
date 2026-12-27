@@ -1,0 +1,81 @@
+import * as THREE from 'three';
+// Todas las texturas se generan en el navegador: no hay imágenes externas que puedan romperse.
+export function rng(seed) { let s = (seed >>> 0) || 1; return () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+export const hash = (str) => { let h = 2166136261; for (const c of String(str)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
+
+function tileNoise(n, cells, r) {
+  const g = Float32Array.from({ length: cells * cells }, r), out = new Float32Array(n * n), sm = (t) => t * t * (3 - 2 * t);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const u = (x / n) * cells, v = (y / n) * cells, i = u | 0, j = v | 0, a = sm(u - i), b = sm(v - j);
+    const G = (p, q) => g[(p % cells) + cells * (q % cells)];
+    out[y * n + x] = (G(i, j) * (1 - a) + G(i + 1, j) * a) * (1 - b) + (G(i, j + 1) * (1 - a) + G(i + 1, j + 1) * a) * b;
+  }
+  return out;
+}
+export function fbm(n, base, oct, seed, gain = 0.5) {
+  const r = rng(seed), o = new Float32Array(n * n); let amp = 1, tot = 0;
+  for (let k = 0; k < oct; k++) { const t = tileNoise(n, Math.min(n, base << k), r); for (let i = 0; i < o.length; i++) o[i] += t[i] * amp; tot += amp; amp *= gain; }
+  for (let i = 0; i < o.length; i++) o[i] /= tot;
+  return o;
+}
+function tex(data, n, aniso = 8, srgb = false) {
+  const t = new THREE.DataTexture(data, n, n, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true;
+  t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = aniso; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t;
+}
+const cache = new Map();
+const memo = (k, f) => { if (!cache.has(k)) cache.set(k, f()); return cache.get(k); };
+
+// Mapa RGBA de ruidos: R bajo, G medio, B fino, A grano
+export const noiseTex = () => memo('noise', () => {
+  const n = 512, a = fbm(n, 4, 4, 11), b = fbm(n, 16, 4, 12), c = fbm(n, 64, 3, 13, 0.7), d = new Uint8Array(n * n * 4), r = rng(5);
+  for (let i = 0; i < n * n; i++) d.set([a[i] * 255, b[i] * 255, c[i] * 255, r() * 255], i * 4);
+  return tex(d, n);
+});
+const grad = (h, n, k, d, c) => { for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = y * n + x; d[i * 4 + c] = Math.max(0, Math.min(255, 127.5 + k * (h[y * n + ((x + 1) % n)] - h[y * n + ((x + n - 1) % n)]))); d[i * 4 + c + 1] = Math.max(0, Math.min(255, 127.5 + k * (h[((y + 1) % n) * n + x] - h[((y + n - 1) % n) * n + x]))); } };
+// Gradientes: RG ruido fino, BA ruido medio
+export const noiseGrad = () => memo('ngrad', () => { const n = 512, d = new Uint8Array(n * n * 4); grad(fbm(n, 64, 3, 13, 0.7), n, 420, d, 0); grad(fbm(n, 16, 4, 12), n, 700, d, 2); return tex(d, n); });
+// Arena: normal en RGB + altura en A
+export const sandTex = (n = 1024) => memo('sand' + n, () => {
+  const f = fbm(n, 24, 6, 21, 0.72), g = fbm(n, 8, 3, 22), r = rng(9), h = new Float32Array(n * n);
+  for (let i = 0; i < h.length; i++) h[i] = f[i] * 0.7 + g[i] * 0.5;
+  for (let k = 0; k < n * 1.6; k++) { // chinas y huellas pequeñas
+    const cx = r() * n, cy = r() * n, R = 1.5 + r() * 3.5, s = r() < 0.6 ? 0.09 : -0.11;
+    for (let y = -6; y <= 6; y++) for (let x = -6; x <= 6; x++) { const q = Math.hypot(x, y) / R; if (q < 1.3) h[(((cy + y) | 0) + n) % n * n + (((cx + x) | 0) + n) % n] += s * Math.max(0, 1 - q * q * 0.6); }
+  }
+  const d = new Uint8Array(n * n * 4);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const i = y * n + x, dx = h[y * n + ((x + 1) % n)] - h[y * n + ((x + n - 1) % n)], dy = h[((y + 1) % n) * n + x] - h[((y + n - 1) % n) * n + x];
+    const k = 5.5, l = Math.hypot(dx * k, dy * k, 1);
+    d.set([(-dx * k / l * 0.5 + 0.5) * 255, (-dy * k / l * 0.5 + 0.5) * 255, (1 / l) * 255, Math.min(255, Math.max(0, h[i] * 215))], i * 4);
+  }
+  return tex(d, n, 16);
+});
+// Bordados del traje: R = hilo metálico, G = altura, B = lentejuelas
+export const embroidery = (style) => memo('emb' + style, () => {
+  const n = 512, mk = () => { const c = document.createElement('canvas'); c.width = c.height = n; return c; };
+  const c = mk(), x = c.getContext('2d'), r = rng(hash(style)); x.fillStyle = '#000'; x.fillRect(0, 0, n, n); x.strokeStyle = x.fillStyle = '#fff'; x.lineCap = 'round';
+  const wrap = (cx, cy, R, fn) => { for (const ox of [-n, 0, n]) for (const oy of [-n, 0, n]) { if (cx + ox + R < 0 || cx + ox - R > n || cy + oy + R < 0 || cy + oy - R > n) continue; x.save(); x.translate(cx + ox, cy + oy); fn(); x.restore(); } };
+  const spiral = (R, dir, w) => { x.lineWidth = w; x.beginPath(); for (let t = 0; t <= 1; t += 0.03) { const a = dir * t * 9, q = R * (1 - t * 0.86); x.lineTo(Math.cos(a) * q, Math.sin(a) * q); } x.stroke(); };
+  const flower = (R, k) => { for (let i = 0; i < k; i++) { x.save(); x.rotate((i / k) * 6.283); x.beginPath(); x.ellipse(R * 0.58, 0, R * 0.42, R * 0.2, 0, 0, 7); x.fill(); x.restore(); } x.fillStyle = '#000'; x.beginPath(); x.arc(0, 0, R * 0.27, 0, 7); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(0, 0, R * 0.17, 0, 7); x.fill(); };
+  const leaf = (L) => { x.beginPath(); x.moveTo(0, 0); x.quadraticCurveTo(L * 0.5, -L * 0.34, L, 0); x.quadraticCurveTo(L * 0.5, L * 0.34, 0, 0); x.fill(); };
+  const G = { clasico: 4, floral: 3, barroco: 5, goyesco: 4, minimal: 4 }[style] || 4, s = n / G;
+  for (let i = 0; i < G; i++) for (let j = 0; j < G; j++) {
+    const cx = (i + (j % 2) * 0.5 + 0.5) * s, cy = (j + 0.5) * s, sg = (i + j) % 2 ? 1 : -1;
+    wrap(cx, cy, s, () => {
+      if (style === 'floral') { flower(s * 0.34, 7); for (let q = 0; q < 6; q++) { x.save(); x.rotate(q * 1.047 + 0.3); x.translate(s * 0.36, 0); leaf(s * 0.24); x.restore(); } }
+      else if (style === 'goyesco') { x.lineWidth = 5; x.rotate(0.785); x.strokeRect(-s * 0.3, -s * 0.3, s * 0.6, s * 0.6); flower(s * 0.2, 4); }
+      else if (style === 'minimal') { x.lineWidth = 4; x.beginPath(); x.arc(0, 0, s * 0.22, 0, 7); x.stroke(); flower(s * 0.13, 5); }
+      else { spiral(s * 0.33, sg, style === 'barroco' ? 9 : 7); for (let q = 0; q < (style === 'barroco' ? 6 : 4); q++) { x.save(); x.rotate(q * 1.4 + r()); x.translate(s * 0.34, 0); leaf(s * (0.16 + r() * 0.1)); x.restore(); } }
+    });
+  }
+  const seq = Array.from({ length: 1500 }, () => [r() * n, r() * n]);
+  const b = mk(), bx = b.getContext('2d'); bx.filter = 'blur(2.5px)'; bx.drawImage(c, 0, 0);
+  const A = x.getImageData(0, 0, n, n).data, B = bx.getImageData(0, 0, n, n).data, d = new Uint8Array(n * n * 4);
+  for (let i = 0; i < n * n; i++) { const xx = i % n, yy = (i / n) | 0, th = 0.72 + 0.28 * Math.sin((xx + yy) * 1.7); d.set([A[i * 4], B[i * 4] * th, 0, 255], i * 4); }
+  for (const [u, v] of seq) for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (dx * dx + dy * dy < 6) d[((((v | 0) + dy + n) % n) * n + (((u | 0) + dx + n) % n)) * 4 + 2] = 255;
+  const H = new Float32Array(n * n); for (let i = 0; i < n * n; i++) H[i] = B[i * 4] / 255; const gd = new Uint8Array(n * n * 4); grad(H, n, 260, gd, 0); const t = tex(d, n, 8); t.userData.grad = tex(gd, n, 8); return t;
+});
+export function canvasTex(w, h, draw, rep) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
