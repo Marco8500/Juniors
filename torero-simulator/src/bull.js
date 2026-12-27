@@ -22,7 +22,7 @@ export class BullModel {
     this.rig = new Rig(BULL); this.group = this.rig.group; this.mat = bullMaterial(); this.mesh = this.rig.mesh(models.body, this.mat);
     this.hornMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.32 }); this.horns = [];
     const em = new THREE.MeshStandardMaterial({ color: '#0a0605', roughness: 0.06 }); for (const s of [1, -1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.027, 16, 12), em); e.position.set(s * 0.111, 1.283, 1.297); this.rig.attach('head', e); }
-    this.sticks = []; this.stickGeo = new THREE.CylinderGeometry(0.009, 0.009, 0.68, 6); const r = rng(4), pal = ['#e8e4da', '#c9202c', '#e6b32a', '#2a7a3c', '#2c55a8', '#e8e4da'];
+    this.steps = []; this.sticks = []; this.stickGeo = new THREE.CylinderGeometry(0.009, 0.009, 0.68, 6); const r = rng(4), pal = ['#e8e4da', '#c9202c', '#e6b32a', '#2a7a3c', '#2c55a8', '#e8e4da'];
     for (let i = 0; i < 6; i++) { const s = new THREE.Group(), m = new THREE.Mesh(this.stickGeo, new THREE.MeshStandardMaterial({ color: pal[i >> 1], roughness: 0.9 })); m.position.y = 0.34; m.castShadow = true; const n = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.05, 0.03), new THREE.MeshStandardMaterial({ color: pal[(i >> 1) + 1], roughness: 1, side: 2 }), 46); const M = new THREE.Matrix4(); for (let q = 0; q < 46; q++) { M.makeRotationFromEuler(new THREE.Euler(r(), r() * 6, r())); M.setPosition((r() - 0.5) * 0.03, 0.06 + q * 0.0125, (r() - 0.5) * 0.03); n.setMatrixAt(q, M); } s.add(m, n); s.position.set((i % 2 ? 1 : -1) * (0.05 + (i >> 1) * 0.02), 1.5, 0.52 - (i >> 1) * 0.06); s.rotation.set(-0.7, 0, (i % 2 ? -1 : 1) * 0.55); s.visible = false; this.rig.attach('chest', s); this.sticks.push(s); }
     this.s = { ph: 0, v: 0, low: 0, yaw: 0, turn: 0, toss: 0, down: 0, breath: 0, t: 0, w: [1, 0, 0], tail: 0, tailV: 0 };
     if (scene) scene.add(this.group);
@@ -35,7 +35,7 @@ export class BullModel {
   setSticks(n) { this.sticks.forEach((s, i) => { s.visible = i < n; }); }
   // st: {x,z,h,v,turn,low,yaw,toss,down,lie}
   update(st, dt) {
-    const s = this.s, r = this.rig, b = r.b; s.t += dt;
+    this.steps.length = 0; const s = this.s, r = this.rig, b = r.b; s.t += dt;
     s.v = damp(s.v, st.v, 9, dt); s.low = damp(s.low, st.low, 7, dt); s.yaw = damp(s.yaw, clamp(st.yaw || 0, -0.9, 0.9), 8, dt); s.turn = damp(s.turn, clamp(st.turn || 0, -2.2, 2.2), 5, dt); s.toss = damp(s.toss, st.toss || 0, 12, dt); s.down = damp(s.down, st.down || 0, 2.4, dt); s.kneel = damp(s.kneel || 0, st.kneel || 0, 5, dt);
     const V0 = s.v / this.scale, f = V0 < 0.05 ? 0 : clamp(0.72 + 0.27 * V0, 0.7, 2.25), g = smooth(3.6, 5.2, V0), tr = smooth(1.8, 2.8, V0) * (1 - g), wk = 1 - g - tr; s.ph = (s.ph + f * dt) % 1;
     const mv = smooth(0.05, 0.6, V0), duty = lerp(lerp(0.62, 0.5, tr), 0.33, g), S = f ? Math.min((V0 / f) * duty, lerp(0.72, 0.86, g)) : 0;
@@ -51,7 +51,7 @@ export class BullModel {
     const want = -s.turn * 0.25 + Math.sin(s.t * 1.9) * 0.28 * (0.4 + 0.6 * idle); s.tailV += ((want - s.tail) * 40 - s.tailV * 5) * dt; s.tail += s.tailV * dt; const lift = g * 0.55 + tr * 0.15;
     r.fk(b.tail1, lift * 0.7 + 0.03, 0, s.tail * 0.5); r.fk(b.tail2, lift * 0.45 + Math.sin(ph) * 0.12 * g, 0, s.tail * 0.8); r.fk(b.tail3, lift * 0.2 + Math.sin(ph - 1) * 0.15 * g, 0, s.tail); r.fk(b.tail4, Math.sin(ph - 2) * 0.2 * g, 0, s.tail * 1.1);
     for (const [k, up, mid, low, hoof] of LEGS) {
-      const F = k[0] === 'F', U = b[up], M = b[mid], C = b[low], H = b[hoof], o = OFF[k], off = o[0] * wk + o[1] * tr + o[2] * g, u = (s.ph + off + 1) % 1; let z, y = 0, sw = 0;
+      const F = k[0] === 'F', U = b[up], M = b[mid], C = b[low], H = b[hoof], o = OFF[k], off = o[0] * wk + o[1] * tr + o[2] * g, u = (s.ph + off + 1) % 1; let z, y = 0, sw = 0; if (u < (s['u' + k] ?? 0) - 0.4 && mv > 0.3) this.steps.push(k); s['u' + k] = u;
       if (u < duty) z = S * (0.5 - u / duty); else { sw = (u - duty) / (1 - duty); const e = sw * sw * (3 - 2 * sw); z = S * (e - 0.5); y = Math.sin(sw * Math.PI) * lerp(0.11, 0.24, g) * mv; }
       if (idle > 0.5 && st.paw && k === 'FR') { const q = (s.t * 1.1) % 1; z = Math.sin(q * TAU) * -0.16; y = Math.max(0, Math.cos(q * TAU)) * 0.13; }
       const bias = F ? 0.03 + g * 0.1 : g * 0.12; const tgt = _t.copy(H.rest); tgt.z += z + bias * mv; tgt.y += y; tgt.x += Math.sin(s.turn * 0.3) * 0.05; if (s.kneel > 0.05 && F) { tgt.z -= 0.25 * s.kneel; }

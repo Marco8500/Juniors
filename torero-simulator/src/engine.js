@@ -1,0 +1,86 @@
+import * as THREE from 'three';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { buildPlaza, skyDome, HORAS, stamp } from './plaza.js';
+import { damp, clamp, lerp, wrapPi } from './rig.js';
+const V = THREE.Vector3, v = (x, y, z) => new V(x, y, z);
+
+export const QUALITY = [
+  { level: 0, name: 'Bajo', dpr: 1, shadow: 1024, crowd: 0.35, near: 0, post: false, ao: false, bloom: false, msaa: 0 },
+  { level: 1, name: 'Medio', dpr: 1.5, shadow: 2048, crowd: 0.6, near: 2, post: false, ao: false, bloom: false, msaa: 0 },
+  { level: 2, name: 'Alto', dpr: 1.75, shadow: 4096, crowd: 0.88, near: 4, post: true, ao: false, bloom: true, msaa: 4 },
+  { level: 3, name: 'Ultra', dpr: 2, shadow: 4096, crowd: 1, near: 7, post: true, ao: true, bloom: true, msaa: 4 },
+];
+export const esMovil = () => matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad/i.test(navigator.userAgent);
+export function detectQuality(gl) {
+  let name = ''; try { const e = gl.getExtension('WEBGL_debug_renderer_info'); name = String(gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); } catch { /* sin información */ }
+  if (/swiftshader|llvmpipe|software/i.test(name)) return 0; if (esMovil()) return /Adreno.*(7[3-9]|8)\d|Apple|Mali-G7[1-9]\d|Immortalis/i.test(name) && (navigator.deviceMemory || 4) >= 6 ? 1 : (navigator.deviceMemory || 4) >= 4 ? 1 : 0;
+  if (/RTX|RX [6-9]\d{3}|M[1-9]( |$)|Arc/i.test(name)) return 3; if (/Intel|UHD|Iris|HD Graphics/i.test(name)) return 1; return 2;
+}
+const GRADE = { uniforms: { tDiffuse: { value: null }, uT: { value: 0 }, uV: { value: 0.32 }, uS: { value: 0 } }, vertexShader: 'varying vec2 u; void main(){u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec2 u; uniform sampler2D tDiffuse; uniform float uT,uV,uS; void main(){ vec3 c=texture2D(tDiffuse,u).rgb; vec2 q=u-.5; float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,1.08-uS*.35); c=mix(c,c*c*(3.-2.*c),.22); c+=mix(vec3(-.008,0.,.014),vec3(.014,.006,-.01),l); c*=1.-uV*smoothstep(.22,.95,dot(q,q)*2.2); c+=(fract(sin(dot(u*917.+uT,vec2(12.9898,78.233)))*43758.5453)-.5)*.014; gl_FragColor=vec4(c,1.); }` };
+
+export class Engine {
+  constructor(canvas) {
+    const R = this.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); R.toneMapping = THREE.ACESFilmicToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.info.autoReset = false;
+    this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(42, 1, 0.08, 1200); this.pm = new THREE.PMREMGenerator(R); this.sun = new THREE.DirectionalLight('#fff', 3); this.sun.castShadow = true; this.scene.add(this.sun, this.sun.target); this.hemi = new THREE.HemisphereLight('#dbe8f5', '#b98a52', 0.5); this.scene.add(this.hemi);
+    this.camPos = v(0, 6, 20); this.camAt = v(0, 1, 0); this.fov = 42; this.shake = 0; this.orbit = { yaw: 0, pitch: 0, idle: 9 }; this.modo = 'tercera'; this.time = 0; this.scaleDyn = 1; this.fps = 60; this.dust(); addEventListener('resize', () => this.resize());
+  }
+  setQuality(i) { this.q = QUALITY[i]; this.scaleDyn = 1; this.sun.shadow.mapSize.set(this.q.shadow, this.q.shadow); this.sun.shadow.map?.dispose(); this.sun.shadow.map = null; this.makePost(); this.resize(); if (this.plazaD) this.setPlaza(this.plazaD, this.hora, true); }
+  makePost() {
+    this.comp?.dispose(); this.comp = null; if (!this.q.post) return; const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: this.q.msaa }); const c = this.comp = new EffectComposer(this.r, rt); c.addPass(new RenderPass(this.scene, this.cam));
+    if (this.q.ao) { const g = this.ao = new GTAOPass(this.scene, this.cam, 4, 4); g.updateGtaoMaterial({ radius: 0.55, distanceExponent: 1.4, thickness: 1.2, scale: 1.25, samples: 12 }); g.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 }); c.addPass(g); }
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.16, 0.7, 0.92); c.addPass(this.bloom); c.addPass(new OutputPass()); this.grade = new ShaderPass(GRADE); c.addPass(this.grade);
+  }
+  resize() { const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio || 1, this.q.dpr) * this.scaleDyn; this.r.setPixelRatio(d); this.r.setSize(w, h); if (this.comp) { this.comp.setPixelRatio(d); this.comp.setSize(w, h); } this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
+  setPlaza(d, hora, force) {
+    hora = hora || d.hora; if (!force && this.plazaD === d && this.hora === hora) return; const same = this.plazaD === d && !force; this.plazaD = d; this.hora = hora;
+    if (!same) { if (this.plaza) { this.scene.remove(this.plaza); this.plaza.traverse((o) => { o.geometry?.dispose(); if (o.material) { o.material.map?.dispose(); o.material.dispose(); } if (o.isInstancedMesh) o.dispose(); }); this.plaza.userData.sand.userData.tr.dispose(); } this.plaza = buildPlaza(d, this.q); this.scene.add(this.plaza); }
+    const h = this.h = HORAS[hora] || HORAS.tarde, pu = this.plaza.userData; if (this.sky) { this.scene.remove(this.sky); this.sky.material.dispose(); } this.sky = skyDome(h); this.scene.add(this.sky); const s = this.sky.userData.sun;
+    const es = new THREE.Scene(); es.add(skyDome(h)); const gr = new THREE.Mesh(new THREE.CircleGeometry(500, 24), new THREE.MeshBasicMaterial({ color: new THREE.Color(d.albero).multiplyScalar(h.night ? 0.25 : 0.62) })); gr.rotation.x = -Math.PI / 2; gr.position.y = -6; es.add(gr); if (h.night) for (let i = 0; i < 8; i++) { const l = new THREE.Mesh(new THREE.BoxGeometry(16, 6, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(7, 6.4, 5) })); l.position.set(Math.sin(i / 8 * 6.283) * 60, 34, Math.cos(i / 8 * 6.283) * 60); l.lookAt(0, 0, 0); es.add(l); } this.env?.dispose(); this.env = this.pm.fromScene(es, 0, 0.1, 1000); this.scene.environment = this.env.texture; this.scene.environmentIntensity = h.amb;
+    this.sun.color.set(h.sc); this.sun.intensity = h.si; const E = pu.R + 9; this.sun.position.copy(s).multiplyScalar(150); const c = this.sun.shadow.camera; c.left = c.bottom = -E; c.right = c.top = E; c.near = 40; c.far = 260; c.updateProjectionMatrix(); this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.035; this.sun.shadow.radius = 1.6; if (pu.roof) pu.roof.castShadow = false;
+    this.hemi.intensity = h.night ? 0.12 : 0.28; this.scene.fog = new THREE.Fog(h.fog, 70, h.night ? 420 : 620); this.r.toneMappingExposure = h.exp; pu.lamps.visible = !!h.night || hora === 'cubierta'; pu.arch.userData.U.lamp.value = h.night ? 1 : 0; if (this.bloom) this.bloom.strength = h.night ? 0.32 : 0.16; this.dustM.uniforms.col.value.set(d.albero).lerp(new THREE.Color('#fff'), 0.28).multiplyScalar(h.night ? 0.75 : 1);
+  }
+  // Polvo
+  dust() { const N = this.dN = 360, g = new THREE.BufferGeometry(); this.dP = new Float32Array(N * 3); this.dA = new Float32Array(N * 2); this.dV = new Float32Array(N * 4); g.setAttribute('position', new THREE.BufferAttribute(this.dP, 3)); g.setAttribute('a', new THREE.BufferAttribute(this.dA, 2)); this.dustM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { col: { value: new THREE.Color('#d8b080') }, h: { value: 700 } }, vertexShader: 'attribute vec2 a; varying float o; uniform float h; void main(){ o=a.x; vec4 p=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*p; gl_PointSize=min(a.y*h/-p.z,260.); }', fragmentShader: 'varying float o; uniform vec3 col; void main(){ float d=length(gl_PointCoord-.5)*2.; float k=smoothstep(1.,.1,d); if(o*k<.004) discard; gl_FragColor=vec4(col,o*k*k);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' }); this.dustPts = new THREE.Points(g, this.dustM); this.dustPts.frustumCulled = false; this.scene.add(this.dustPts); this.dI = 0; }
+  puff(x, z, k = 1, n = 3) { for (let i = 0; i < n; i++) { const j = this.dI = (this.dI + 1) % this.dN; this.dP.set([x + (Math.random() - 0.5) * 0.3, 0.05 + Math.random() * 0.1, z + (Math.random() - 0.5) * 0.3], j * 3); this.dA.set([0.2 * k, 0.16 + Math.random() * 0.2], j * 2); this.dV.set([(Math.random() - 0.5) * 0.9, 0.35 + Math.random() * 0.7 * k, (Math.random() - 0.5) * 0.9, 0.5 + Math.random() * 0.9], j * 4); } }
+  stamp(x, z, size, dark, ang, len) { stamp(this.plaza, x, z, size, dark, ang, len); }
+  // ---- Cámara ----  T: torero, B: toro (posiciones 2D)
+  camera(dt, T, B, o = {}) {
+    const p = this.plazaD, R = p.r, m = o.modo || this.modo, dx = B.x - T.x, dz = B.z - T.z, d = Math.hypot(dx, dz) || 1; this.orbit.idle += dt; if (this.orbit.idle > 3.5) { this.orbit.yaw = damp(this.orbit.yaw, 0, 0.9, dt); this.orbit.pitch = damp(this.orbit.pitch, 0, 0.9, dt); }
+    let a = Math.atan2(dx, dz); if (this.aBase === undefined) this.aBase = a; this.aBase += wrapPi(a - this.aBase) * (1 - Math.exp(-(o.quieto ? 0.5 : d < 2.5 ? 0.7 : 2.2) * dt)); const y = this.aBase + this.orbit.yaw, port = innerWidth < innerHeight; const P = _a, L = _b; let f = 42, k = 4.5;
+    const back = (D, h, s) => P.set(T.x - Math.sin(y) * D + Math.cos(y) * s, Math.max(0.5, h + this.orbit.pitch * D * 0.8), T.z - Math.cos(y) * D - Math.sin(y) * s);
+    switch (m) {
+      case 'lateral': back(1.5, 1.7, port ? 9 : 7.2); P.x += dx * 0.35; P.z += dz * 0.35; L.set(T.x + dx * 0.35, 0.95, T.z + dz * 0.35); f = clamp(30 + d * 1.6, 34, 62); break;
+      case 'cercana': back(3.1, 1.65, 1.1); L.set(T.x + dx / d * Math.min(d, 3), 1.05, T.z + dz / d * Math.min(d, 3)); f = 48; break;
+      case 'panoramica': P.set(Math.sin(y + 2.4) * (R + 13), 14 + this.orbit.pitch * 10, Math.cos(y + 2.4) * (R + 13)); L.set((T.x + B.x) / 2 * 0.8, 0.5, (T.z + B.z) / 2 * 0.8); f = port ? 62 : 44; k = 1.5; break;
+      case 'primer': P.set(T.x + Math.sin(y + 0.65) * 1.9, 1.62 + this.orbit.pitch, T.z + Math.cos(y + 0.65) * 1.9); L.set(T.x, 1.42, T.z); f = 34; break;
+      case 'toro': { const h = B.h; P.set(B.x - Math.sin(h) * 4.4 + Math.cos(h) * 0.9, 2.25 + this.orbit.pitch * 2, B.z - Math.cos(h) * 4.4 - Math.sin(h) * 0.9); L.set(B.x + Math.sin(h) * 3, 0.9, B.z + Math.cos(h) * 3); f = 52; k = 3; break; }
+      case 'libre': P.copy(o.pos); L.copy(o.at); f = o.fov || 40; k = o.k ?? 2.2; break;
+      default: back((port ? 7.2 : 5.6) + Math.min(d * 0.07, 1.4), 2.25, port ? 0.35 : 1.25); { const q = Math.min(0.5, 2.6 / d + 0.12); L.set(T.x + dx * q, 0.95, T.z + dz * q); } f = port ? 58 : 46;
+    }
+    const e = Math.hypot(P.x / p.ex, P.z), lim = P.y > 2.1 ? 1e9 : R - 0.5; if (e > lim) { P.x *= lim / e; P.z *= lim / e; } if (m !== 'panoramica' && m !== 'libre' && e > R - 0.5) P.y = Math.max(P.y, 1.9 + (e - R + 0.5) * 0.62);
+    if (o.corte) { this.camPos.copy(P); this.camAt.copy(L); this.fov = f; } else { const q = 1 - Math.exp(-k * dt), q2 = 1 - Math.exp(-k * 1.5 * dt); this.camPos.lerp(P, q); this.camAt.lerp(L, q2); this.fov = damp(this.fov, f, 3, dt); }
+    this.shake = damp(this.shake, 0, 5, dt); const s = this.shake * 0.12, t = this.time; this.cam.position.copy(this.camPos); this.cam.position.x += Math.sin(t * 41) * s + Math.sin(t * 0.7) * 0.012; this.cam.position.y += Math.sin(t * 53) * s + Math.sin(t * 0.9) * 0.009; this.cam.lookAt(this.camAt); if (Math.abs(this.cam.fov - this.fov) > 0.01) { this.cam.fov = this.fov; this.cam.updateProjectionMatrix(); }
+  }
+  render(dt, real) {
+    this.time += dt; const C = this.plaza.userData.crowd; C.uT.value += dt; const D = this.dP, A = this.dA, W = this.dV; for (let i = 0; i < this.dN; i++) { if (A[i * 2] <= 0) continue; const l = W[i * 4 + 3]; A[i * 2] = Math.max(0, A[i * 2] - dt * 0.2 / l); A[i * 2 + 1] += dt * 0.75; const f = Math.exp(-2.2 * dt); D[i * 3] += W[i * 4] * dt; D[i * 3 + 1] += W[i * 4 + 1] * dt; D[i * 3 + 2] += W[i * 4 + 2] * dt; W[i * 4] *= f; W[i * 4 + 1] *= f; W[i * 4 + 2] *= f; } this.dustPts.geometry.attributes.position.needsUpdate = true; this.dustPts.geometry.attributes.a.needsUpdate = true; this.dustM.uniforms.h.value = this.r.domElement.height * 0.9;
+    const tr = this.plaza.userData.sand.userData.tr; this.trT = (this.trT || 0) + dt; if (tr.userData.dirty && this.trT > 0.45) { tr.needsUpdate = true; tr.userData.dirty = false; this.trT = 0; }
+    this.r.info.reset(); if (this.comp) { this.grade.uniforms.uT.value = this.time % 10; this.comp.render(dt); } else this.r.render(this.scene, this.cam);
+    // Resolución dinámica según los FPS reales
+    if (real > 0 && real < 0.5) { this.fps = lerp(this.fps, 1 / real, 0.04); this.fT = (this.fT || 0) + real; if (this.fT > 2.5 && this.auto !== false && document.visibilityState === 'visible') { this.fT = 0; if (this.fps < 38 && this.scaleDyn > 0.6) { this.scaleDyn = Math.max(0.6, this.scaleDyn - 0.12); this.resize(); } else if (this.fps > 57 && this.scaleDyn < 1) { this.scaleDyn = Math.min(1, this.scaleDyn + 0.06); this.resize(); } } }
+  }
+}
+const _a = v(0, 0, 0), _b = v(0, 0, 0);
+
+// ---- Repeticiones: guarda huesos y tela a 30 Hz y los interpola ----
+export class Replay {
+  constructor(bull, tor, secs = 22) { this.bull = bull; this.tor = tor; this.max = secs * 30; this.fr = []; this.acc = 0; }
+  clear() { this.fr.length = 0; }
+  rec(dt, info) { this.acc += dt; if (this.acc < 1 / 30) return; this.acc %= 1 / 30; const a = new Float32Array(this.bull.rig.size + this.tor.rig.size + 14), t = this.tor; let o = this.bull.rig.save(a, 0); o = t.rig.save(a, o); for (const m of [t.stick, t.sword]) { m.position.toArray(a, o); m.quaternion.toArray(a, o + 3); o += 7; } const c = t.tool === 'capote' ? t.capote : t.tool === 'muleta' ? t.muleta : null; this.fr.push({ a, tool: t.tool, c: c ? c.p.slice() : null, info }); if (this.fr.length > this.max) this.fr.shift(); }
+  get len() { return this.fr.length / 30; }
+  show(t) { const f = clamp(t * 30, 0, this.fr.length - 1.001), i = Math.floor(f), k = f - i, A = this.fr[i], B = this.fr[i + 1]; if (!B) return null; let o = this.bull.rig.load(A.a, B.a, k, 0); const q = this.tor; o = q.rig.load(A.a, B.a, k, o); for (const m of [q.stick, q.sword]) { m.position.fromArray(A.a, o).lerp(_a.fromArray(B.a, o), k); m.quaternion.fromArray(A.a, o + 3).slerp(new THREE.Quaternion().fromArray(B.a, o + 3), k); o += 7; } q.setTool(A.tool); const c = A.tool === 'capote' ? q.capote : A.tool === 'muleta' ? q.muleta : null; if (c && A.c && B.c && A.c.length === B.c.length) { for (let n = 0; n < c.p.length; n++) c.p[n] = lerp(A.c[n], B.c[n], k); c.o.set(c.p); c.sync(); } return A.info; }
+}

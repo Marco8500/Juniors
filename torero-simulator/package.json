@@ -13,7 +13,7 @@
   "dependencies": {
     "@fontsource-variable/bodoni-moda": "^6.0.0",
     "@fontsource/barlow-condensed": "^6.0.1",
-    "three": "^0.188.0"
+    "three": "^0.172.0"
   },
   "devDependencies": {
     "vite": "^8.4.6"
