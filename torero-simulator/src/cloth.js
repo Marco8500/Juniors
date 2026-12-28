@@ -12,7 +12,7 @@ export class Cloth {
     const c = []; const add = (a, b, s) => { const l = Math.hypot(rest[a * 3] - rest[b * 3], rest[a * 3 + 1] - rest[b * 3 + 1]); c.push(a, b, l, s); };
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const k = j * nx + i; if (i < nx - 1) add(k, k + 1, 1); if (j < ny - 1) add(k, k + nx, 1); if (i < nx - 1 && j < ny - 1) { add(k, k + nx + 1, 0.5); add(k + 1, k + nx, 0.5); } if (i < nx - 2) add(k, k + 2, 0.18); if (j < ny - 2) add(k, k + nx * 2, 0.18); if (i % 2 === 0 && i < nx - 4) add(k, k + 4, 0.17); if (j < ny - 4 && i % 2 === 0) add(k, k + nx * 4, 0.17); } // las largas dan el apresto: sin pliegues más cerrados que la propia tela
     this.gr = cap ? 0.078 : 0.066; this.cab = new Int16Array(TB); this.sig = new Int16Array(n); this.par = new Uint16Array(n * 48); this.libre = new Uint8Array(n); this.nPar = 0;
-    this.c = new Float32Array(c); this.w = new Float32Array(n).fill(1);
+    const m = c.length / 4; this.ci = new Uint16Array(m * 2); this.cl = new Float32Array(m); this.cs = new Float32Array(m); for (let q = 0; q < m; q++) { this.ci[q * 2] = c[q * 4] * 3; this.ci[q * 2 + 1] = c[q * 4 + 1] * 3; this.cl[q] = c[q * 4 + 2]; this.cs[q] = c[q * 4 + 3]; } this.w = new Float32Array(n).fill(1);
     this.pins = cap ? [[1 * nx + 7, 0], [1 * nx + 8, 0], [0 * nx + 7, 0], [1 * nx + nx - 8, 1], [1 * nx + nx - 9, 1], [0 * nx + nx - 8, 1]] : Array.from({ length: nx }, (_, i) => [i, i / (nx - 1)]);
     for (const [i] of this.pins) this.w[i] = 0;
     const g = this.geo = new THREE.BufferGeometry(); const idx = []; for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) { const k = j * nx + i; idx.push(k, k + nx, k + 1, k + 1, k + nx, k + nx + 1); }
@@ -25,9 +25,9 @@ export class Cloth {
   colors(f, b) { this.front.color.set(f); this.front.sheenColor.set(f).lerp(new THREE.Color('#fff'), 0.3); this.back.color.set(b); this.back.sheenColor.set(b).lerp(new THREE.Color('#fff'), 0.3); }
   // A y B: extremos de agarre en el mundo. bodies: [{a:Vector3,b:Vector3,r}]
   update(dt, A, B, bodies, wind = 0.4, time = 0) {
-    this.arrastra(bodies); if (this.first || this.A.distanceTo(A) > 1.2) { this.reset(A, B, bodies); this.first = false; for (let i = 0; i < 40; i++) this.step(1 / 120, A, B, bodies, wind, time); }
+    this.arrastra(bodies); if (this.first || this.A.distanceTo(A) > 1.2) { this.reset(A, B, bodies); this.first = false; for (let i = 0; i < (this.lejos ? 30 : 110); i++) this.step(1 / 120, A, B, bodies, wind, time); }
     const n = this.pasos(dt), h = this.h; _A0.copy(this.A); _B0.copy(this.B); for (let s = 1; s <= n; s++) this.step(h, _A.lerpVectors(_A0, A, s / n), _B.lerpVectors(_B0, B, s / n), bodies, wind, time + s * h);
-    if (n) { this.A.copy(A); this.B.copy(B); } if (((this.nd = (this.nd || 0) + 1) & 1) === 0) this.desenreda(); this.sync();
+    if (n) { this.A.copy(A); this.B.copy(B); } if (!this.lejos && (this.nd = (this.nd || 0) + 1) % 3 === 0) this.desenreda(); this.sync();
   }
   // Cambio de mano: se intercambian los bordes sin mover un solo punto en el aire
   voltea() { const { nx, ny } = this; for (const q of [this.p, this.o]) for (let j = 0; j < ny; j++) for (let i = 0; i < nx >> 1; i++) { const a = (j * nx + i) * 3, b = (j * nx + nx - 1 - i) * 3; for (let d = 0; d < 3; d++) { const t = q[a + d]; q[a + d] = q[b + d]; q[b + d] = t; } } _A.copy(this.A); this.A.copy(this.B); this.B.copy(_A); }
@@ -39,7 +39,7 @@ export class Cloth {
     for (const q of [this.A, this.B]) { const x = q.x - x0, z = q.z - z0; q.x = tx + x * c + z * s; q.z = tz - x * s + z * c; }
   }
   // El paso acompaña a la pantalla (120 Hz: uno por fotograma), sin saltos entre fotogramas
-  pasos(dt) { dt = Math.min(dt, 1 / 20); if (dt < 1e-4) return 0; const n = Math.max(1, Math.min(5, Math.round(dt * (this.lejos ? 60 : 120)))); this.h = dt / n; return n; }
+  pasos(dt) { dt = Math.min(dt, 1 / 20); if (dt < 1e-4) return 0; const n = Math.max(1, Math.min(5, Math.round(dt * (this.lejos || Cloth.ahorro ? 60 : 120)))); this.h = dt / n; return n; }
   // Tela suelta: cae al suelo sin manos que la sujeten
 suelta(dt, bodies, wind, time) { const n = this.pasos(dt), W = this.w; if (!this.w1) this.w1 = new Float32Array(W.length).fill(1); this.w = this.w1; const P = this.pins; this.pins = []; for (let s = 0; s < n; s++) this.step(this.h, this.A, this.B, bodies, wind, time + s * this.h); this.pins = P; this.w = W; this.sync(); }
   borde(A, B) { const p = this.p, k = (this.nx - 1) * 3; A.set(p[0], p[1], p[2]); B.set(p[k], p[k + 1], p[k + 2]); }
@@ -53,13 +53,13 @@ suelta(dt, bodies, wind, time) { const n = this.pasos(dt), W = this.w; if (!this
     for (let k = 0; k < p.length; k += 3) { const q = e * Math.min(1, -rest[k + 1] * 1.6); p[k] = m.x + ax.x * rest[k] + f.x * q; p[k + 1] = Math.max(0.03, m.y + rest[k + 1] + (this.kind === 'capote' ? 0.35 : 0)); p[k + 2] = m.z + ax.z * rest[k] + f.z * q + Math.sin(k) * 0.002; } o.set(p); this.A.copy(A); this.B.copy(B); this.hp = 0;
   }
   step(h, A, B, bodies, wind, t) {
-    const { p, o, c, w } = this, n = w.length, tope = this.gr * 0.42; let ux = 0, uy = 0, uz = 0; for (let i = 0, k = 0; i < n; i++, k += 3) { if (!w[i]) continue; ux += p[k] - o[k]; uy += p[k + 1] - o[k + 1]; uz += p[k + 2] - o[k + 2]; } ux /= n; uy /= n; uz /= n; const g = -9.8 * h * h, dr = Math.pow(0.982, h * 90) * (this.hp ? Math.min(1.6, h / this.hp) : 1); this.hp = h; const wx = Math.sin(t * 1.3) * wind * h * h * 2, wz = Math.cos(t * 0.9 + 1) * wind * h * h * 2;
+    const { p, o, ci, cl, cs, w } = this, n = w.length, M = cl.length, its = this.lejos || Cloth.ahorro ? 4 : 6, tope = this.gr * 0.42; let ux = 0, uy = 0, uz = 0; for (let i = 0, k = 0; i < n; i++, k += 3) { if (!w[i]) continue; ux += p[k] - o[k]; uy += p[k + 1] - o[k + 1]; uz += p[k + 2] - o[k + 2]; } ux /= n; uy /= n; uz /= n; const g = -9.8 * h * h, dr = Math.pow(0.982, h * 90) * (this.hp ? Math.min(1.6, h / this.hp) : 1); this.hp = h; const wx = Math.sin(t * 1.3) * wind * h * h * 2, wz = Math.cos(t * 0.9 + 1) * wind * h * h * 2;
     for (let i = 0, k = 0; i < n; i++, k += 3) { if (!w[i]) continue; const f = 1 + 0.6 * Math.sin(i * 0.7 + t * 5), x = p[k], y = p[k + 1], z = p[k + 2]; let vx = x - o[k] - ux, vy = y - o[k + 1] - uy, vz = z - o[k + 2] - uz; const V = Math.sqrt(vx * vx + vy * vy + vz * vz); if (V > tope) { const q = tope / V; vx *= q; vy *= q; vz *= q; } p[k] += (vx + ux) * dr + wx * f; p[k + 1] += (vy + uy) * dr + g; p[k + 2] += (vz + uz) * dr + wz * f; o[k] = x; o[k + 1] = y; o[k + 2] = z; }
     for (const [i, s] of this.pins) { this.pinPos(s, A, B, i, _t); p[i * 3] = _t[0]; p[i * 3 + 1] = _t[1]; p[i * 3 + 2] = _t[2]; }
-    this.vecinos();
-    for (let it = 0; it < 6; it++) {
-      for (let q = 0; q < c.length; q += 4) { const a = c[q], b = c[q + 1], W = w[a] + w[b]; if (!W) continue; const i = a * 3, j = b * 3, dx = p[j] - p[i], dy = p[j + 1] - p[i + 1], dz = p[j + 2] - p[i + 2], l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6; if (c[q + 3] < 0.2 && l > c[q + 2]) continue; const f = ((l - c[q + 2]) / l) * c[q + 3] / W, wa = f * w[a], wb = f * w[b]; p[i] += dx * wa; p[i + 1] += dy * wa; p[i + 2] += dz * wa; p[j] -= dx * wb; p[j + 1] -= dy * wb; p[j + 2] -= dz * wb; }
-      this.propia(); if (it > 2) this.choca(bodies);
+    this.vecinos(); if (this.wt !== w) { this.wt = w; const W = this.cw = new Float32Array(M * 2); for (let q = 0; q < M; q++) { const a = w[ci[q * 2] / 3], b = w[ci[q * 2 + 1] / 3], t = a + b; W[q * 2] = t ? a / t * cs[q] : 0; W[q * 2 + 1] = t ? b / t * cs[q] : 0; } } const cw = this.cw;
+    for (let it = 0; it < its; it++) {
+      for (let q = 0; q < M; q++) { const i = ci[q * 2], j = ci[q * 2 + 1], dx = p[j] - p[i], dy = p[j + 1] - p[i + 1], dz = p[j + 2] - p[i + 2], L = cl[q], l2 = dx * dx + dy * dy + dz * dz; if (cs[q] < 0.2 && l2 > L * L) continue; const l = Math.sqrt(l2) || 1e-6, f = (l - L) / l, a = f * cw[q * 2], b = f * cw[q * 2 + 1]; p[i] += dx * a; p[i + 1] += dy * a; p[i + 2] += dz * a; p[j] -= dx * b; p[j + 1] -= dy * b; p[j + 2] -= dz * b; }
+      this.propia(); if (it > its - 4) this.choca(bodies);
     }
     for (let i = 0, k = 0; i < n; i++, k += 3) if (w[i] && p[k + 1] < 0.015) { p[k + 1] = 0.015; o[k] += (p[k] - o[k]) * 0.25; o[k + 2] += (p[k + 2] - o[k + 2]) * 0.25; }
   }

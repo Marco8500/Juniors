@@ -5,22 +5,26 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { Cloth } from './cloth.js';
 import { Sombras } from './sombra.js';
 import { buildPlaza, skyDome, HORAS, stamp, AMBIENTE } from './plaza.js';
 import { aligera } from './materials.js';
 import { damp, clamp, lerp, wrapPi } from './rig.js';
+const ESC = [1, 0.88, 0.88, 0.78, 0.68, 0.58]; // escalones de resolución
 const V = THREE.Vector3, v = (x, y, z) => new V(x, y, z);
 
 export const QUALITY = [
-  { level: 0, name: 'Bajo', dpr: 1.15, lig: true, shadow: 1024, fija: 2048, crowd: 0.72, near: 0, medio: 1, post: false, ao: false, bloom: false, msaa: 0 },
+  { level: 0, name: 'Bajo', dpr: 1.35, lig: true, shadow: 1024, fija: 2048, crowd: 0.72, near: 0, medio: 1, post: false, ao: false, bloom: false, msaa: 0 },
   { level: 1, name: 'Medio', dpr: 1.75, lig: true, shadow: 1024, fija: 2048, crowd: 0.82, near: 0, medio: 3, post: false, ao: false, bloom: false, msaa: 0 },
   { level: 2, name: 'Alto', dpr: 1.75, shadow: 2048, fija: 4096, crowd: 0.93, near: 3, medio: 9, post: true, ao: false, bloom: true, msaa: 4 },
   { level: 3, name: 'Ultra', dpr: 2, shadow: 4096, fija: 4096, crowd: 1, near: 7, medio: 99, post: true, ao: true, bloom: true, msaa: 4 },
 ];
 export const esMovil = () => matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad/i.test(navigator.userAgent);
+// Frecuencia real de la pantalla: se cuenta con la página en reposo, así un juego lento no la confunde
+export function mideHz(n = 22) { return new Promise((ok) => { const L = []; let u = 0; const f = (t) => { if (u) L.push(t - u); u = t; if (L.length < n) return requestAnimationFrame(f); L.sort((a, b) => a - b); const r = 1000 / L[L.length >> 1]; ok([60, 72, 90, 120, 144, 165].reduce((a, h) => (Math.abs(h - r) < Math.abs(a - r) ? h : a), 60)); }; requestAnimationFrame(f); setTimeout(() => ok(60), 1500); }); }
 export function detectQuality(gl) {
   let name = ''; try { const e = gl.getExtension('WEBGL_debug_renderer_info'); name = String(gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); } catch { /* sin información */ }
-  if (/swiftshader|llvmpipe|software/i.test(name)) return 0; if (esMovil()) return /Adreno.*(7[3-9]|8)\d|Apple|Mali-G7[1-9]\d|Immortalis/i.test(name) && (navigator.deviceMemory || 4) >= 6 ? 1 : (navigator.deviceMemory || 4) >= 4 ? 1 : 0;
+  if (/swiftshader|llvmpipe|software/i.test(name)) return 0; if (esMovil()) return /Adreno.*(7[4-9]|8)\d|Apple|Immortalis/i.test(name) && (navigator.deviceMemory || 8) >= 6 ? 1 : 0; // en el móvil manda la fluidez
   if (/RTX|RX [6-9]\d{3}|M[1-9]( |$)|Arc/i.test(name)) return 3; if (/Intel|UHD|Iris|HD Graphics/i.test(name)) return 1; return 2;
 }
 // Revelado de cámara de televisión: contraste suave, sombras algo frías, luces cálidas, viñeta leve y grano mínimo
@@ -44,7 +48,7 @@ export class Engine {
     this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(42, 1, 0.08, 1200); this.pm = new THREE.PMREMGenerator(R); this.sun = new THREE.DirectionalLight('#fff', 3); this.sun.castShadow = true; this.scene.add(this.sun, this.sun.target); this.hemi = new THREE.HemisphereLight('#dbe8f5', '#b98a52', 0.5); this.scene.add(this.hemi); this.som = new Sombras(R, this.sun);
     this.camPos = v(0, 6, 20); this.camAt = v(0, 1, 0); this.fov = 42; this.shake = 0; this.foco = [2, 9]; this.orbit = { yaw: 0, pitch: 0, idle: 9 }; this.modo = 'tercera'; this.time = 0; this.scaleDyn = 1; this.fps = 60; this.dust(); addEventListener('resize', () => this.resize());
   }
-  setQuality(i) { this.q = QUALITY[i]; this.r.shadowMap.type = this.q.lig ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; aligera(!!this.q.lig); this.scene.traverse((o) => { if (o.material) o.material.needsUpdate = true; }); this.onQ?.(i); this.scaleDyn = 1; this.esc = 0; this.somAlt = this.sobra = false; this.techo = null; this.sun.shadow.mapSize.set(this.q.shadow, this.q.shadow); this.sun.shadow.map?.dispose(); this.sun.shadow.map = null; this.makePost(); this.resize(); if (this.plazaD) this.setPlaza(this.plazaD, this.hora, true); }
+  setQuality(i) { this.q = QUALITY[i]; this.r.shadowMap.type = this.q.lig ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; aligera(!!this.q.lig); this.scene.traverse((o) => { if (o.material) o.material.needsUpdate = true; }); this.onQ?.(i); this.scaleDyn = 1; this.esc = 0; this.somAlt = this.sobra = false; this.techo = null; this.med0 = this.tope = undefined; this.mal = 0; this.calma = 3; Cloth.ahorro = false; this.sun.shadow.mapSize.set(this.q.shadow, this.q.shadow); this.sun.shadow.map?.dispose(); this.sun.shadow.map = null; this.makePost(); this.resize(); if (this.plazaD) this.setPlaza(this.plazaD, this.hora, true); }
   makePost() {
     this.comp?.dispose(); this.comp = null; this.r.toneMapping = this.q.post ? THREE.AgXToneMapping : THREE.CustomToneMapping; if (!this.q.post) return; const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: this.q.msaa }); const c = this.comp = new EffectComposer(this.r, rt); const rp = new RenderPass(this.scene, this.cam), f0 = rp.render.bind(rp); rp.render = (r, w, b, ...x) => { this.rtZ = b; f0(r, w, b, ...x); }; c.renderTarget1.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType); c.renderTarget2.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType); c.addPass(rp);
     if (this.q.ao) { const g = this.ao = new GTAOPass(this.scene, this.cam, 4, 4); g.updateGtaoMaterial({ radius: 0.55, distanceExponent: 1.4, thickness: 1.2, scale: 1.25, samples: 12 }); g.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 }); c.addPass(g); }
@@ -86,14 +90,21 @@ export class Engine {
     { const D = (q) => Math.hypot(this.camPos.x - q.x, this.camPos.y - 1, this.camPos.z - q.z), a = D(T), b = D(B), c = this.camPos.distanceTo(this.camAt); let n = Math.min(a, c) - 0.9, l = Math.max(a, c) + 1.3; if (m !== 'primer' && b < 40) { n = Math.min(n, b - 1.6); l = Math.max(l, b + 2.2); } n = Math.max(0.25, n); if (o.corte) this.foco[0] = n, this.foco[1] = l; else { this.foco[0] = damp(this.foco[0], n, 3.5, dt); this.foco[1] = damp(this.foco[1], l, 3.5, dt); } }
     this.shake = damp(this.shake, 0, 5, dt); const s = this.shake * 0.12, t = this.time; this.cam.position.copy(this.camPos); this.cam.position.x += Math.sin(t * 41) * s + Math.sin(t * 0.7) * 0.012; this.cam.position.y += Math.sin(t * 53) * s + Math.sin(t * 0.9) * 0.009; { const d = this.camPos.distanceTo(this.camAt) * 0.0011; _c.set(this.camAt.x + d * (Math.sin(t * 1.13) + Math.sin(t * 2.31 + 1) * 0.6), this.camAt.y + d * (Math.sin(t * 0.83 + 2) + Math.sin(t * 1.9) * 0.5), this.camAt.z + d * Math.sin(t * 0.97 + 4)); this.cam.lookAt(_c); } if (Math.abs(this.cam.fov - this.fov) > 0.01) { this.cam.fov = this.fov; this.cam.updateProjectionMatrix(); }
   }
-  // Fluidez: mide los intervalos reales, averigua la frecuencia de la pantalla (60, 90, 120…) y ajusta hasta alcanzarla.
-  // Orden: algo menos de resolución, sombras en fotogramas alternos, menos resolución y, por último, un nivel de calidad menos (en el siguiente cambio de escena).
+  // Fluidez: la frecuencia de la pantalla se mide al arrancar, antes de dibujar nada (hz), y el juego se ajusta hasta alcanzarla.
+  // Orden: menos resolución, sombras en fotogramas alternos, menos resolución y, si aún falta, un nivel de calidad menos.
+  // Si bajar la resolución no gana nada, el límite es el procesador: se recupera la nitidez y se aligeran las telas.
   ritmo(real) {
-    if (!(real > 0 && real < 0.5) || document.visibilityState !== 'visible') { this.iv = []; return; } this.fps = lerp(this.fps, 1 / real, 0.05); const L = this.iv = this.iv || []; L.push(real); if (L.length < 40 || (this.sIv = L.reduce((a, b) => a + b, 0)) < 1) return; L.sort((a, b) => a - b); const rap = 1 / L[(L.length * 0.15) | 0], med = L.reduce((a, b) => a + b, 0) / L.length; this.iv = [];
-    this.hz = Math.max(this.hz || 60, ...[60, 72, 90, 120, 144, 165].filter((h) => rap > h * 0.93)); if (this.auto === false) return; const meta = 1 / Math.min(this.hz, 120), w = this.time, S = [1, 0.88, 0.88, 0.76, 0.66]; let e = this.esc | 0;
-    if (med > meta * 1.18) { this.bien = 0; if (e < 4) { e++; this.techo = [e, w]; } else if (med > 1 / 45 && (this.mal = (this.mal || 0) + 1) > 3) this.sobra = true; } else { this.mal = 0; if (med < meta * 1.06 && e > 0 && ++this.bien > 6 && !(this.techo && e <= this.techo[0] && w - this.techo[1] < 60)) { e--; this.bien = 0; } }
-    if (e !== (this.esc | 0)) { this.esc = e; this.somAlt = e >= 2; if (this.scaleDyn !== S[e]) { this.scaleDyn = S[e]; this.resize(); } }
+    if (!(real > 0 && real < 0.4) || document.visibilityState !== 'visible') { this.iv = []; return; } this.fps = lerp(this.fps, 1 / real, 0.08); const L = this.iv = this.iv || []; L.push(real); this.sIv = L.length === 1 ? real : this.sIv + real; if (this.sIv < 0.5 || L.length < 8) return;
+    L.sort((a, b) => a - b); const n = Math.ceil(L.length * 0.92); let med = 0; for (let i = 0; i < n; i++) med += L[i] / n; this.hz = Math.max(this.hz || 60, ...[60, 72, 90, 120, 144, 165].filter((h) => 1 / L[(L.length * 0.15) | 0] > h * 0.93)); this.iv = []; this.med = med; if (this.auto === false) return;
+    const meta = 1 / Math.min(this.hz, 120), w = this.time; let e = this.esc | 0;
+    if (med > meta * 1.15) {
+      this.bien = 0; if (this.calma > 0) { this.calma--; return; } if (this.med0 === undefined) this.med0 = med; const fin = this.tope ?? ESC.length - 1;
+      if (e >= 3 && med > this.med0 * 0.93 && this.tope === undefined) { this.tope = e = 1; Cloth.ahorro = true; this.calma = 2; } // manda el procesador
+      else if (e < fin) { e = Math.min(fin, e + (med > meta * 1.6 ? 2 : 1)); this.techo = [e, w]; } else if ((this.mal = (this.mal || 0) + 1) > 3) this.sobra = true;
+    } else { this.mal = 0; if (e > 0 && ++this.bien > 8 && !(this.techo && e <= this.techo[0] && w - this.techo[1] < 60)) { e--; this.bien = 0; } }
+    if (e !== (this.esc | 0)) { this.escala(e); this.onRitmo?.(); }
   }
+  escala(e) { this.esc = e; this.somAlt = e >= 2; if (this.scaleDyn !== ESC[e]) { this.scaleDyn = ESC[e]; this.resize(); } }
   render(dt, real) {
     this.ritmo(real); if (this.somAlt) { this.r.shadowMap.autoUpdate = false; this.r.shadowMap.needsUpdate = (this.nf = (this.nf || 0) + 1) % 2 === 0; } else this.r.shadowMap.autoUpdate = true;
     this.time += dt; const C = this.plaza.userData.crowd; C.uT.value += dt; const D = this.dP, A = this.dA, W = this.dV; for (let i = 0; i < this.dN; i++) { if (A[i * 2] <= 0) continue; const l = W[i * 4 + 3]; A[i * 2] = Math.max(0, A[i * 2] - dt * 0.2 / l); A[i * 2 + 1] += dt * 0.75; const f = Math.exp(-2.2 * dt); D[i * 3] += W[i * 4] * dt; D[i * 3 + 1] += W[i * 4 + 1] * dt; D[i * 3 + 2] += W[i * 4 + 2] * dt; W[i * 4] *= f; W[i * 4 + 1] *= f; W[i * 4 + 2] *= f; } this.dustPts.geometry.attributes.position.needsUpdate = true; this.dustPts.geometry.attributes.a.needsUpdate = true; this.dustM.uniforms.h.value = this.r.domElement.height * 0.9;

@@ -47,7 +47,7 @@ Parámetros de URL: `?calidad=0..3`, `?plaza=ventas`.
 
 ## Pendiente de comprobar
 
-- Fotogramas por segundo en teléfonos reales: el juego se adapta a pantallas de 60, 90 y 120 Hz, pero aquí solo se ha medido con gráficos por software.
+- Fotogramas por segundo en teléfonos reales: el juego mide la frecuencia de la pantalla al arrancar y ajusta resolución, sombras, telas y nivel hasta alcanzarla (tope 120), pero aquí solo se ha medido con gráficos por software y móviles simulados. Ajustes → «Mostrar fotogramas por segundo» enseña el dato real.
 - Estatura, complexión y rasgos de los toreros son aproximaciones de diseño: no se han encontrado medidas publicadas.
 
 Fluidez en tarjetas gráficas y móviles reales, y escucha del sonido: el desarrollo se probó en un navegador sin tarjeta gráfica ni altavoces.
