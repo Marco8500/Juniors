@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { noiseTex, sandTex, rng, hash, canvasTex } from './textures.js';
+import { LIG } from './materials.js';
+import { materialGentio, sector } from './gentio.js';
 const TAU = Math.PI * 2, { sin, cos, max, min, abs } = Math;
 const col = (c) => (c.isColor ? c : new THREE.Color(c));
 const shade = (c, k) => col(c).clone().multiplyScalar(k);
@@ -33,9 +35,13 @@ class Builder {
   }
   geo() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.setAttribute('kind', new THREE.Float32BufferAttribute(this.k, 1)); return g; }
 }
+// En la versión ligera la plaza, la arena y el público usan sombreado difuso con la luz del cielo ya resumida en dos colores
+export const AMBIENTE = { aCie: { value: new THREE.Color('#9fb4c8') }, aSue: { value: new THREE.Color('#8a7050') } };
+const mate = (o) => { if (!LIG.on) return new THREE.MeshStandardMaterial(o); const { roughness, ...x } = o, m = new THREE.MeshLambertMaterial(x); m.defines = { LIGERO: 1 }; return m; };
+const luzCielo = (s) => { if (!LIG.on) return; Object.assign(s.uniforms, AMBIENTE); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 aCie,aSue;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*mix(aSue,aCie,.5+.5*dot(normal,(viewMatrix*vec4(0.,1.,0.,0.)).xyz));'); };
 export function archMaterial() {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide }), U = { nt: { value: noiseTex() }, lamp: { value: 0 } }; m.userData.U = U;
-  m.onBeforeCompile = (s) => {
+  const m = mate({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide }), U = { nt: { value: noiseTex() }, lamp: { value: 0 } }; m.userData.U = U;
+  m.onBeforeCompile = (s) => { luzCielo(s);
     Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float kind; varying float vK; varying vec3 vW; varying vec3 vWN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvK=kind; vW=(modelMatrix*vec4(position,1.)).xyz; vWN=normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vK; varying vec3 vW; varying vec3 vWN; uniform sampler2D nt; uniform float lamp;')
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -50,13 +56,18 @@ export function archMaterial() {
   return m;
 }
 function sandMaterial(albero, r, ex, hi) {
-  const m = new THREE.MeshStandardMaterial({ color: new THREE.Color(albero).lerp(new THREE.Color('#b59a78'), 0.38), roughness: 0.96 }), cv = document.createElement('canvas'); cv.width = cv.height = hi ? 2048 : 1024; const cx = cv.getContext('2d'); cx.fillStyle = '#808080'; cx.fillRect(0, 0, cv.width, cv.width);
+  const m = mate({ color: new THREE.Color(albero).lerp(new THREE.Color('#b59a78'), 0.38), roughness: 0.96 }), cv = document.createElement('canvas'); cv.width = cv.height = hi ? 2048 : 1024; const cx = cv.getContext('2d'); cx.fillStyle = '#808080'; cx.fillRect(0, 0, cv.width, cv.width);
   const tr = new THREE.CanvasTexture(cv); tr.anisotropy = 4; const U = { st: { value: sandTex(1024) }, nt: { value: noiseTex() }, tr: { value: tr }, R: { value: r }, ex: { value: ex }, wet: { value: 0 } }; m.userData = { U, cx, cv, tr, r: r + 1 };
-  m.onBeforeCompile = (s) => {
+  m.onBeforeCompile = (s) => { luzCielo(s);
     Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xyz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; uniform sampler2D st,nt,tr; uniform float R,ex; vec3 sN;')
       .replace('#include <color_fragment>', `#include <color_fragment>
-        vec2 p=vW.xz; float d=length(vViewPosition); vec4 a=texture2D(st,p*.42), b=texture2D(st,p.yx*.117+.3), c=texture2D(st,p*1.7); vec4 n=texture2D(nt,p*.021), n2=texture2D(nt,p*.09);
+        vec2 p=vW.xz; float d=length(vViewPosition); vec4 a=texture2D(st,p*.42), n=texture2D(nt,p*.021);
+        #ifdef LIGERO
+          vec4 b=texture2D(st,p.yx*.117+.3), c=a, n2=n.gbra;
+        #else
+          vec4 b=texture2D(st,p.yx*.117+.3), c=texture2D(st,p*1.7), n2=texture2D(nt,p*.09);
+        #endif
         vec2 tuv=vec2(p.x/ex,p.y)/(2.*(R+1.))+.5; float t0=texture2D(tr,tuv).r, e=1./1400.; vec2 tg=vec2(texture2D(tr,tuv+vec2(e,0.)).r-t0,texture2D(tr,tuv+vec2(0.,e)).r-t0);
         float h=a.a*.55+b.a*.25+c.a*.2; diffuseColor.rgb*=.62+.62*h; diffuseColor.rgb*=.86+.3*n.r+.1*(n2.g-.5); diffuseColor.rgb*=mix(1.,clamp(t0*2.,.45,1.25),.85);
         float rr=length(vec2(p.x/ex,p.y)); float w=max(.055+.02*n2.b,fwidth(rr)*.9); float l=smoothstep(w,w*.55,abs(rr-(R-7.)))+smoothstep(w,w*.55,abs(rr-(R-10.))); l*=smoothstep(.2,.45,a.a+n2.b*.4)*(t0>.55||t0<.45?.35:1.); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.83,.77),clamp(l,0.,1.)*.8);
@@ -73,8 +84,8 @@ let GENTE = null; export const setPublico = (g) => { GENTE = g; };
 function personGeo(k) { const o = GENTE[k], g = new THREE.BufferGeometry(); for (const n of ['position', 'normal', 'color', 'uv']) g.setAttribute(n, o.attributes[n]); g.setAttribute('palm', o.morphAttributes.position[0]); g.setAttribute('alto', o.morphAttributes.position[1]); g.setIndex(o.index); return g; }
 const CROWD = { uT: { value: 0 }, uEx: { value: 0 }, uPan: { value: 0 }, uClap: { value: 0 }, uOle: { value: 0 } };
 function crowdMaterial() {
-  const m = new THREE.MeshStandardMaterial({ roughness: 0.82, side: THREE.DoubleSide });
-  m.onBeforeCompile = (s) => { Object.assign(s.uniforms, CROWD);
+  const m = mate({ roughness: 0.82, side: THREE.DoubleSide });
+  m.onBeforeCompile = (s) => { luzCielo(s); Object.assign(s.uniforms, CROWD);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
       attribute vec4 color; attribute vec3 palm,alto; attribute vec4 inf; attribute vec3 cl; uniform float uT,uEx,uPan,uClap,uOle; varying vec3 vC;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -92,7 +103,7 @@ function crowdMaterial() {
 }
 const PAL = { mixto: ['#e9e6df', '#dfe6ee', '#9fb7cf', '#2e4a6e', '#8c2f2f', '#c9b38a', '#3e5b45', '#d8c2c6', '#1d1f25', '#e3d27a', '#b7674a'], sevilla: ['#f2efe8', '#e4e0d2', '#c9d6e2', '#22304a', '#1b1c22', '#d8c7a4', '#a63a3a', '#f0dcd8'], pamplona: ['#f4f3ef', '#f1efea', '#eeece6', '#f6f5f2', '#e8e5de', '#c4202a'] };
 
-export function buildPlaza(d, q) {
+export function buildPlaza(d, q, rend) {
   const root = new THREE.Group(), r = d.r, ex = d.ex, b = new Builder(ex), rnd = rng(hash(d.id)), F = (f) => d.feats.includes(f), wall = col(d.wall), trim = col(d.trim), bar = shade(col(d.barrera), 0.8), fr = col(d.franja), door = col(d.puerta), seat = col(d.seat), CA = 2.1, seg = 160;
   // Barrera con estribo y burladeros
   const doors = [[Math.PI, 3.4, 'toriles'], [0, 4, 'cuadrillas'], [Math.PI * 0.5, 3.6, 'arrastre']], isDoor = (a) => doors.find(([o, w]) => abs(Math.atan2(sin(a - o), cos(a - o))) * r < w / 2);
@@ -143,7 +154,7 @@ export function buildPlaza(d, q) {
   // Arena
   const sand = sandMaterial(d.albero, r, ex, q.level >= 2), sg = new THREE.CircleGeometry(r + CA, 96); const sm = new THREE.Mesh(sg, sand); sm.rotation.x = -Math.PI / 2; sm.scale.set(ex, 1, 1); sm.receiveShadow = true; root.add(sm);
   // Público
-  const pal = PAL[d.publico] || PAL.mixto, fill = q.crowd, S = [], Nr = []; for (const s of seats) { if (rnd() > (s[3] >= 40 ? 0.7 : 0.95) * fill) continue; (s[3] < q.near ? Nr : S).push(s); }
+  const pal = PAL[d.publico] || PAL.mixto, fill = q.crowd, S = [], Nr = [], Lj = []; for (const s of seats) { if (rnd() > (s[3] >= 40 ? 0.7 : 0.95) * fill) continue; (s[3] < q.near ? Nr : s[3] < q.medio ? S : Lj).push(s); }
   for (let i = 0; i < 26; i++) { const a = rnd() * TAU; if (!isDoor(a)) Nr.push([a, r + 1.55, 0.62, -1]); }
   const cm = crowdMaterial(), mk = (list, k) => {
     if (!list.length) return; const g = personGeo(k), im = new THREE.InstancedMesh(g, cm, list.length), inf = new Float32Array(list.length * 4), cl = new Float32Array(list.length * 3), M = new THREE.Object3D(), c = new THREE.Color(), traje = /[057]$/.test(k), pam = d.publico === 'pamplona';
@@ -151,7 +162,9 @@ export function buildPlaza(d, q) {
     g.setAttribute('inf', new THREE.InstancedBufferAttribute(inf, 4)); g.setAttribute('cl', new THREE.InstancedBufferAttribute(cl, 3)); im.receiveShadow = true; im.computeBoundingSphere(); im.boundingSphere.radius += 1.2; im.userData.publico = 1; root.add(im); };
   const NS = 8, sect = (L, niv) => { const c = Array.from({ length: NS * 8 }, () => []); for (const x of L) c[(Math.floor((((x[0] % TAU) + TAU) % TAU) / TAU * NS) % NS) * 8 + ((rnd() * 8) | 0)].push(x); c.forEach((l, i) => mk(l, niv + (i % 8))); }; // por sectores, para no dibujar lo que queda fuera de cámara
   sect(Nr, 'c'); sect(S, 'l');
-  root.userData = { ...root.userData, sand, arch, r, ex, R, outer, top, palco, count: Nr.length + S.length, crowd: CROWD };
+  if (Lj.length) { const gm = materialGentio(rend, Array.from({ length: 8 }, (_, i) => personGeo('c' + i)), CROWD, luzCielo, mate), c = Array.from({ length: 12 }, () => []), t = new THREE.Color(), pam = d.publico === 'pamplona'; for (const x of Lj) c[Math.floor((((x[0] % TAU) + TAU) % TAU) / TAU * 12) % 12].push(x);
+    for (const l of c) if (l.length) root.add(sector(l.map(([a, rr, yy]) => b.at(a + (rnd() - 0.5) * 0.004, rr - 0.1, yy + 0.01)), gm, () => { t.set(pal[(rnd() * pal.length) | 0]).offsetHSL((rnd() - 0.5) * 0.03, -0.12, (rnd() - 0.5) * 0.12).multiplyScalar(0.8); return { v: (rnd() * 8) | 0, inf: [rnd(), rnd(), rnd(), 0], cl: [t.r, t.g, t.b] }; })); }
+  root.userData = { ...root.userData, sand, arch, r, ex, R, outer, top, palco, count: Nr.length + S.length + Lj.length, crowd: CROWD };
   return root;
 }
 // Huellas y surcos sobre la arena

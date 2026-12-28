@@ -5,15 +5,17 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
-import { buildPlaza, skyDome, HORAS, stamp } from './plaza.js';
+import { Sombras } from './sombra.js';
+import { buildPlaza, skyDome, HORAS, stamp, AMBIENTE } from './plaza.js';
+import { aligera } from './materials.js';
 import { damp, clamp, lerp, wrapPi } from './rig.js';
 const V = THREE.Vector3, v = (x, y, z) => new V(x, y, z);
 
 export const QUALITY = [
-  { level: 0, name: 'Bajo', dpr: 1, shadow: 1024, crowd: 0.72, near: 0, post: false, ao: false, bloom: false, msaa: 0 },
-  { level: 1, name: 'Medio', dpr: 1.5, shadow: 2048, crowd: 0.8, near: 2, post: false, ao: false, bloom: false, msaa: 0 },
-  { level: 2, name: 'Alto', dpr: 1.75, shadow: 4096, crowd: 0.93, near: 4, post: true, ao: false, bloom: true, msaa: 4 },
-  { level: 3, name: 'Ultra', dpr: 2, shadow: 4096, crowd: 1, near: 7, post: true, ao: true, bloom: true, msaa: 4 },
+  { level: 0, name: 'Bajo', dpr: 1.15, lig: true, shadow: 1024, fija: 2048, crowd: 0.72, near: 0, medio: 1, post: false, ao: false, bloom: false, msaa: 0 },
+  { level: 1, name: 'Medio', dpr: 1.75, lig: true, shadow: 1024, fija: 2048, crowd: 0.82, near: 0, medio: 3, post: false, ao: false, bloom: false, msaa: 0 },
+  { level: 2, name: 'Alto', dpr: 1.75, shadow: 2048, fija: 4096, crowd: 0.93, near: 3, medio: 9, post: true, ao: false, bloom: true, msaa: 4 },
+  { level: 3, name: 'Ultra', dpr: 2, shadow: 4096, fija: 4096, crowd: 1, near: 7, medio: 99, post: true, ao: true, bloom: true, msaa: 4 },
 ];
 export const esMovil = () => matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad/i.test(navigator.userAgent);
 export function detectQuality(gl) {
@@ -39,10 +41,10 @@ THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars
 export class Engine {
   constructor(canvas) {
     const R = this.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); R.toneMapping = THREE.AgXToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.info.autoReset = false;
-    this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(42, 1, 0.08, 1200); this.pm = new THREE.PMREMGenerator(R); this.sun = new THREE.DirectionalLight('#fff', 3); this.sun.castShadow = true; this.scene.add(this.sun, this.sun.target); this.hemi = new THREE.HemisphereLight('#dbe8f5', '#b98a52', 0.5); this.scene.add(this.hemi);
+    this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(42, 1, 0.08, 1200); this.pm = new THREE.PMREMGenerator(R); this.sun = new THREE.DirectionalLight('#fff', 3); this.sun.castShadow = true; this.scene.add(this.sun, this.sun.target); this.hemi = new THREE.HemisphereLight('#dbe8f5', '#b98a52', 0.5); this.scene.add(this.hemi); this.som = new Sombras(R, this.sun);
     this.camPos = v(0, 6, 20); this.camAt = v(0, 1, 0); this.fov = 42; this.shake = 0; this.foco = [2, 9]; this.orbit = { yaw: 0, pitch: 0, idle: 9 }; this.modo = 'tercera'; this.time = 0; this.scaleDyn = 1; this.fps = 60; this.dust(); addEventListener('resize', () => this.resize());
   }
-  setQuality(i) { this.q = QUALITY[i]; this.onQ?.(i); this.scaleDyn = 1; this.sun.shadow.mapSize.set(this.q.shadow, this.q.shadow); this.sun.shadow.map?.dispose(); this.sun.shadow.map = null; this.makePost(); this.resize(); if (this.plazaD) this.setPlaza(this.plazaD, this.hora, true); }
+  setQuality(i) { this.q = QUALITY[i]; this.r.shadowMap.type = this.q.lig ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; aligera(!!this.q.lig); this.scene.traverse((o) => { if (o.material) o.material.needsUpdate = true; }); this.onQ?.(i); this.scaleDyn = 1; this.esc = 0; this.somAlt = this.sobra = false; this.techo = null; this.sun.shadow.mapSize.set(this.q.shadow, this.q.shadow); this.sun.shadow.map?.dispose(); this.sun.shadow.map = null; this.makePost(); this.resize(); if (this.plazaD) this.setPlaza(this.plazaD, this.hora, true); }
   makePost() {
     this.comp?.dispose(); this.comp = null; this.r.toneMapping = this.q.post ? THREE.AgXToneMapping : THREE.CustomToneMapping; if (!this.q.post) return; const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: this.q.msaa }); const c = this.comp = new EffectComposer(this.r, rt); const rp = new RenderPass(this.scene, this.cam), f0 = rp.render.bind(rp); rp.render = (r, w, b, ...x) => { this.rtZ = b; f0(r, w, b, ...x); }; c.renderTarget1.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType); c.renderTarget2.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType); c.addPass(rp);
     if (this.q.ao) { const g = this.ao = new GTAOPass(this.scene, this.cam, 4, 4); g.updateGtaoMaterial({ radius: 0.55, distanceExponent: 1.4, thickness: 1.2, scale: 1.25, samples: 12 }); g.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 }); c.addPass(g); }
@@ -52,10 +54,10 @@ export class Engine {
   resize() { const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio || 1, this.q.dpr) * this.scaleDyn; this.r.setPixelRatio(d); this.r.setSize(w, h); if (this.comp) { this.comp.setPixelRatio(d); this.comp.setSize(w, h); } this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
   setPlaza(d, hora, force) {
     hora = hora || d.hora; if (!force && this.plazaD === d && this.hora === hora) return; const same = this.plazaD === d && !force; this.plazaD = d; this.hora = hora;
-    if (!same) { if (this.plaza) { this.scene.remove(this.plaza); this.plaza.traverse((o) => { o.geometry?.dispose(); if (o.material) { o.material.map?.dispose(); o.material.dispose(); } if (o.isInstancedMesh) o.dispose(); }); this.plaza.userData.sand.userData.tr.dispose(); } this.plaza = buildPlaza(d, this.q); this.scene.add(this.plaza); }
+    if (!same) { if (this.plaza) { this.scene.remove(this.plaza); this.plaza.traverse((o) => { o.geometry?.dispose(); if (o.material) { o.material.map?.dispose(); o.material.dispose(); } if (o.isInstancedMesh) o.dispose(); }); this.plaza.userData.sand.userData.tr.dispose(); } this.plaza = buildPlaza(d, this.q, this.r); this.scene.add(this.plaza); }
     const h = this.h = HORAS[hora] || HORAS.tarde, pu = this.plaza.userData; if (this.sky) { this.scene.remove(this.sky); this.sky.material.dispose(); this.sky.geometry.dispose(); } this.sky = skyDome(h); this.scene.add(this.sky); const s = this.sky.userData.sun;
     const es = new THREE.Scene(); es.add(skyDome(h)); const gr = new THREE.Mesh(new THREE.CircleGeometry(500, 24), new THREE.MeshBasicMaterial({ color: new THREE.Color(d.albero).multiplyScalar(h.night ? 0.25 : 0.62) })); gr.rotation.x = -Math.PI / 2; gr.position.y = -6; es.add(gr); if (h.night) for (let i = 0; i < 8; i++) { const l = new THREE.Mesh(new THREE.BoxGeometry(16, 6, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(7, 6.4, 5) })); l.position.set(Math.sin(i / 8 * 6.283) * 60, 34, Math.cos(i / 8 * 6.283) * 60); l.lookAt(0, 0, 0); es.add(l); } this.env?.dispose(); this.env = this.pm.fromScene(es, 0, 0.1, 1000); es.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); }); this.scene.environment = this.env.texture; this.scene.environmentIntensity = h.amb;
-    this.sun.color.set(h.sc); this.sun.intensity = h.si; const E = pu.R + 9; this.sun.position.copy(s).multiplyScalar(150); const c = this.sun.shadow.camera; c.left = c.bottom = -E; c.right = c.top = E; c.near = 40; c.far = 260; c.updateProjectionMatrix(); this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.035; this.sun.shadow.radius = 1.6; if (pu.roof) pu.roof.castShadow = false;
+    this.sun.color.set(h.sc); this.sun.intensity = h.si; this.sun.shadow.radius = 1.6; this.som.fija(this.plaza, s, pu.R + 9, this.q.fija); { const c = new THREE.Color(h.hor).lerp(new THREE.Color(h.top), 0.45), g = new THREE.Color(d.albero); AMBIENTE.aCie.value.copy(c).multiplyScalar(h.amb * 0.95); AMBIENTE.aSue.value.copy(g).multiplyScalar(h.amb * (h.night ? 0.25 : 0.55)); }
     this.hemi.intensity = h.night ? 0.12 : 0.28; this.scene.fog = new THREE.Fog(h.fog, 70, h.night ? 420 : 620); this.r.toneMappingExposure = h.exp * (this.q.post ? 1.45 : 1.52); pu.lamps.visible = !!h.night || hora === 'cubierta'; pu.arch.userData.U.lamp.value = h.night ? 1 : 0; if (this.bloom) this.bloom.strength = h.night ? 0.32 : 0.16; this.dustM.uniforms.col.value.set(d.albero).lerp(new THREE.Color('#fff'), 0.28).multiplyScalar(h.night ? 0.75 : 1);
   }
   // Polvo
@@ -78,14 +80,22 @@ export class Engine {
       case 'libre': P.copy(o.pos); L.copy(o.at); f = o.fov || 40; k = o.k ?? 2.2; break;
       default: back((port ? 6.4 : 4.9) + Math.min(d * 0.07, 1.4), 2.25, port ? 0.35 : 1.25); { const q = Math.min(0.5, 2.6 / d + 0.12); L.set(T.x + dx * q, 0.95, T.z + dz * q); } f = port ? 58 : 46;
     }
+    this.som.sigue((T.x + B.x) / 2, (T.z + B.z) / 2, Math.max(4.5, Math.min(d / 2 + 3.4, R + 2), o.sombra || 0));
     const e = Math.hypot(P.x / p.ex, P.z), lim = P.y > 2.1 ? 1e9 : R - 0.5; if (e > lim) { P.x *= lim / e; P.z *= lim / e; } if (m !== 'panoramica' && m !== 'libre' && m !== 'tele' && e > R - 0.5) P.y = Math.max(P.y, 1.9 + (e - R + 0.5) * 0.62);
     if (o.corte) { this.camPos.copy(P); this.camAt.copy(L); this.fov = f; } else { const q = 1 - Math.exp(-k * dt), q2 = 1 - Math.exp(-k * 1.5 * dt); this.camPos.lerp(P, q); this.camAt.lerp(L, q2); this.fov = damp(this.fov, f, 3, dt); }
     { const D = (q) => Math.hypot(this.camPos.x - q.x, this.camPos.y - 1, this.camPos.z - q.z), a = D(T), b = D(B), c = this.camPos.distanceTo(this.camAt); let n = Math.min(a, c) - 0.9, l = Math.max(a, c) + 1.3; if (m !== 'primer' && b < 40) { n = Math.min(n, b - 1.6); l = Math.max(l, b + 2.2); } n = Math.max(0.25, n); if (o.corte) this.foco[0] = n, this.foco[1] = l; else { this.foco[0] = damp(this.foco[0], n, 3.5, dt); this.foco[1] = damp(this.foco[1], l, 3.5, dt); } }
     this.shake = damp(this.shake, 0, 5, dt); const s = this.shake * 0.12, t = this.time; this.cam.position.copy(this.camPos); this.cam.position.x += Math.sin(t * 41) * s + Math.sin(t * 0.7) * 0.012; this.cam.position.y += Math.sin(t * 53) * s + Math.sin(t * 0.9) * 0.009; { const d = this.camPos.distanceTo(this.camAt) * 0.0011; _c.set(this.camAt.x + d * (Math.sin(t * 1.13) + Math.sin(t * 2.31 + 1) * 0.6), this.camAt.y + d * (Math.sin(t * 0.83 + 2) + Math.sin(t * 1.9) * 0.5), this.camAt.z + d * Math.sin(t * 0.97 + 4)); this.cam.lookAt(_c); } if (Math.abs(this.cam.fov - this.fov) > 0.01) { this.cam.fov = this.fov; this.cam.updateProjectionMatrix(); }
   }
+  // Fluidez: mide los intervalos reales, averigua la frecuencia de la pantalla (60, 90, 120…) y ajusta hasta alcanzarla.
+  // Orden: algo menos de resolución, sombras en fotogramas alternos, menos resolución y, por último, un nivel de calidad menos (en el siguiente cambio de escena).
+  ritmo(real) {
+    if (!(real > 0 && real < 0.5) || document.visibilityState !== 'visible') { this.iv = []; return; } this.fps = lerp(this.fps, 1 / real, 0.05); const L = this.iv = this.iv || []; L.push(real); if (L.length < 40 || (this.sIv = L.reduce((a, b) => a + b, 0)) < 1) return; L.sort((a, b) => a - b); const rap = 1 / L[(L.length * 0.15) | 0], med = L.reduce((a, b) => a + b, 0) / L.length; this.iv = [];
+    this.hz = Math.max(this.hz || 60, ...[60, 72, 90, 120, 144, 165].filter((h) => rap > h * 0.93)); if (this.auto === false) return; const meta = 1 / Math.min(this.hz, 120), w = this.time, S = [1, 0.88, 0.88, 0.76, 0.66]; let e = this.esc | 0;
+    if (med > meta * 1.18) { this.bien = 0; if (e < 4) { e++; this.techo = [e, w]; } else if (med > 1 / 45 && (this.mal = (this.mal || 0) + 1) > 3) this.sobra = true; } else { this.mal = 0; if (med < meta * 1.06 && e > 0 && ++this.bien > 6 && !(this.techo && e <= this.techo[0] && w - this.techo[1] < 60)) { e--; this.bien = 0; } }
+    if (e !== (this.esc | 0)) { this.esc = e; this.somAlt = e >= 2; if (this.scaleDyn !== S[e]) { this.scaleDyn = S[e]; this.resize(); } }
+  }
   render(dt, real) {
-    // Resolución dinámica según los FPS reales (antes de dibujar: cambiar el tamaño borra el lienzo)
-    if (real > 0 && real < 0.5) { this.fps = lerp(this.fps, 1 / real, 0.04); this.fT = (this.fT || 0) + real; if (this.fT > 2.5 && this.auto !== false && document.visibilityState === 'visible') { this.fT = 0; if (this.fps < 38 && this.scaleDyn > 0.6) { this.scaleDyn = Math.max(0.6, this.scaleDyn - 0.12); this.resize(); } else if (this.fps > 57 && this.scaleDyn < 1) { this.scaleDyn = Math.min(1, this.scaleDyn + 0.06); this.resize(); } } }
+    this.ritmo(real); if (this.somAlt) { this.r.shadowMap.autoUpdate = false; this.r.shadowMap.needsUpdate = (this.nf = (this.nf || 0) + 1) % 2 === 0; } else this.r.shadowMap.autoUpdate = true;
     this.time += dt; const C = this.plaza.userData.crowd; C.uT.value += dt; const D = this.dP, A = this.dA, W = this.dV; for (let i = 0; i < this.dN; i++) { if (A[i * 2] <= 0) continue; const l = W[i * 4 + 3]; A[i * 2] = Math.max(0, A[i * 2] - dt * 0.2 / l); A[i * 2 + 1] += dt * 0.75; const f = Math.exp(-2.2 * dt); D[i * 3] += W[i * 4] * dt; D[i * 3 + 1] += W[i * 4 + 1] * dt; D[i * 3 + 2] += W[i * 4 + 2] * dt; W[i * 4] *= f; W[i * 4 + 1] *= f; W[i * 4 + 2] *= f; } this.dustPts.geometry.attributes.position.needsUpdate = true; this.dustPts.geometry.attributes.a.needsUpdate = true; this.dustM.uniforms.h.value = this.r.domElement.height * 0.9;
     const tr = this.plaza.userData.sand.userData.tr; this.trT = (this.trT || 0) + dt; if (tr.userData.dirty && this.trT > 0.45) { tr.needsUpdate = true; tr.userData.dirty = false; this.trT = 0; }
     this.r.info.reset(); if (this.comp) { this.grade.uniforms.uT.value = this.time % 10; this.comp.render(dt); } else this.r.render(this.scene, this.cam);

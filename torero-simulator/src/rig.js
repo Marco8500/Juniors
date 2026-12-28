@@ -2,9 +2,11 @@ import * as THREE from 'three';
 const V = THREE.Vector3, Q = THREE.Quaternion;
 
 export async function loadModel(url) {
-  const r = await fetch(url); if (!r.ok) throw new Error(`No se pudo cargar ${url} (${r.status})`);
-  const b = await r.arrayBuffer(), L = new DataView(b).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, L))), o = 4 + L, out = {};
-  for (const m of head) {
+  let b = null; if (import.meta.env?.PROD && typeof DecompressionStream !== 'undefined') try { const z = await fetch(url + '.gz'); if (z.ok) { b = await z.arrayBuffer(); if (new Uint8Array(b, 0, 2)[0] === 0x1f) b = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); if (new DataView(b).getUint32(0, true) > 65535) b = null; } } catch { b = null; }
+  if (!b) { const r = await fetch(url); if (!r.ok) throw new Error(`No se pudo cargar ${url} (${r.status})`); b = await r.arrayBuffer(); }
+  const L = new DataView(b).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, L))), o = 4 + L, out = {};
+  for (const m of head) { let hecho = null; Object.defineProperty(out, m.name, { enumerable: true, get: () => hecho || (hecho = arma(m)) }); } // cada malla se prepara la primera vez que hace falta
+  function arma(m) {
     const q = new Uint16Array(b, o + m.p, m.n * 3), p = new Float32Array(m.n * 3);
     for (let i = 0; i < p.length; i++) p[i] = m.lo[i % 3] + (q[i] / 65535) * (m.hi[i % 3] - m.lo[i % 3]);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
@@ -15,7 +17,7 @@ export async function loadModel(url) {
     if (m.c !== undefined) g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(b, o + m.c, m.n * 4), 4, true));
     if (m.m) { g.morphTargetsRelative = true; g.morphAttributes.position = []; g.morphAttributes.normal = []; g.userData.morfos = m.m.map((x) => x.k); for (const x of m.m) { const ix = new Uint16Array(b, o + x.i, x.n), d = new Int16Array(b, o + x.d, x.n * 3), q = new Int8Array(b, o + x.q, x.n * 3), P = new Float32Array(m.n * 3), N = new Float32Array(m.n * 3); for (let i = 0; i < x.n; i++) for (let a = 0; a < 3; a++) { P[ix[i] * 3 + a] = (d[i * 3 + a] / 32767) * x.s; N[ix[i] * 3 + a] = (q[i * 3 + a] / 127) * 2; } g.morphAttributes.position.push(new THREE.Float32BufferAttribute(P, 3)); g.morphAttributes.normal.push(new THREE.Float32BufferAttribute(N, 3)); } }
     if (m.j !== undefined) { g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint8Array(b, o + m.j, m.n * 4), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(new Uint8Array(b, o + m.w, m.n * 4), 4, true)); }
-    g.setIndex(new THREE.BufferAttribute(new Uint16Array(b, o + m.i, m.t), 1)); out[m.name] = g;
+    g.setIndex(new THREE.BufferAttribute(new Uint16Array(b, o + m.i, m.t), 1)); return g;
   }
   return out;
 }
@@ -33,7 +35,7 @@ export class Rig {
     }
     this.skel = new THREE.Skeleton(this.list.map((e) => e.bone), inv); this.rootOff = new V();
   }
-  mesh(geo, mat, shadow = true) { const m = new THREE.SkinnedMesh(geo, mat); m.bind(this.skel, new THREE.Matrix4()); m.frustumCulled = false; m.castShadow = shadow; m.receiveShadow = true; this.group.add(m); return m; }
+  mesh(geo, mat, shadow = true) { const m = new THREE.SkinnedMesh(geo, mat); m.bind(this.skel, new THREE.Matrix4()); m.boundingSphere = ESF; m.castShadow = shadow; m.receiveShadow = true; this.group.add(m); return m; }
   // Cinemática directa de un hueso. rot en espacio local.
   fk(e, x = 0, y = 0, z = 0) { e.q.setFromEuler(_e.set(x, y, z, 'YXZ')); return this.up(e); }
   up(e) { const p = e.parent; if (p) { e.mq.copy(p.mq).multiply(e.q); e.mp.copy(e.off).applyQuaternion(p.mq).add(p.mp); } else { e.mq.copy(e.q); e.mp.copy(e.off).add(this.rootOff); } return e; }
@@ -53,6 +55,7 @@ export class Rig {
   load(a, b, t, o) { const L = (i) => a[i] + (b[i] - a[i]) * t; this.group.position.set(L(o), L(o + 1), L(o + 2)); o += 3; const sq = (q) => { q.fromArray(a, o); _q.fromArray(b, o); q.slerp(_q, t); o += 4; }; sq(this.group.quaternion); this.list[0].bone.position.set(L(o), L(o + 1), L(o + 2)); o += 3; for (const e of this.list) sq(e.bone.quaternion); return o; }
   get size() { return 10 + this.list.length * 4; }
 }
+const ESF = new THREE.Sphere(new V(0, 0.95, 0.1), 2.1); // envolvente holgada: lo que queda fuera de cámara no se dibuja
 const _e = new THREE.Euler(), _t1 = new V(), _t2 = new V(), _t3 = new V(), _t4 = new V(), _t5 = new V(), _t6 = new V(), _t7 = new V();
 export const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 export const lerp = (a, b, t) => a + (b - a) * t;

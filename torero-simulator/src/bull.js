@@ -25,7 +25,7 @@ function hornGeo(base, type, len, seed) {
 }
 export class BullModel {
   constructor(models, scene) {
-    this.rig = new Rig(BULL); this.group = this.rig.group; this.mat = bullMaterial(); this.mesh = this.rig.mesh(models.body, this.mat); this.geos = models;
+    this.rig = new Rig(BULL); this.group = this.rig.group; this.mat = bullMaterial(); this.mesh = this.rig.mesh(models.bodyLo, this.mat); this.geos = models;
     this.hornMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.32 }); this.horns = [];
     const em = new THREE.MeshStandardMaterial({ color: '#0a0605', roughness: 0.06 }); for (const s of [1, -1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.024, 20, 14), em); e.position.set(s * 0.112, 1.282, 1.083); this.rig.attach('head', e); }
     this.steps = []; this.sticks = []; this.stickGeo = new THREE.CylinderGeometry(0.009, 0.009, 0.68, 6); const r = rng(4), pal = ['#e8e4da', '#c9202c', '#e6b32a', '#2a7a3c', '#2c55a8', '#e8e4da'];

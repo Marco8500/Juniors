@@ -51,7 +51,7 @@ h4 small { color: var(--tenue); font-weight: 400; margin-left: .5rem; }
 @keyframes entra { from { opacity: 0; transform: translateY(10px); } }
 #pant:is(.p-menu, .p-inicio)::before { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(18, 12, 10, .88), rgba(18, 12, 10, .62) 34%, transparent 62%); animation: none; }
 .portada, .menu { position: relative; margin: auto 0; padding: 0 clamp(1.4rem, 7vw, 7rem); }
-.portada h1, .menu h1 { font-size: clamp(3.2rem, 9.5vh + 2vw, 7.6rem); font-weight: 700; }
+.portada h1, .menu h1 { font-size: clamp(2.6rem, min(9.5vh + 2vw, 17.5vw), 7.6rem); font-weight: 700; }
 .portada p { font-size: 1.4rem; margin: 1rem 0 2rem; color: var(--arena); }
 .portada footer { margin-top: clamp(1.4rem, 9vh, 5rem); max-width: 62ch; font-size: .92rem; color: var(--tenue); }
 .portada .btn { font-size: 1.3rem; padding: .7rem 1.9rem; }
@@ -180,6 +180,7 @@ table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nu
 @media (prefers-reduced-motion: reduce) { #pant.entra > *, .resu, .modal { animation: none; } }
 /* Insignia del alojamiento (abajo a la derecha): se le deja sitio para que no tape ningún mando */
 .insignia .bots, .insignia .h-ctl { bottom: calc(62px + env(safe-area-inset-bottom)); }
+.insignia .portada { padding-bottom: calc(66px + env(safe-area-inset-bottom)); }
 .insignia .pie { padding-bottom: calc(62px + env(safe-area-inset-bottom)); }
 .insignia .resu { padding-bottom: 66px; }
 @media (orientation: portrait) { .insignia .h-cen { bottom: 18.4rem; } }

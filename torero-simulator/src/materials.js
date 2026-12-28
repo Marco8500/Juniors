@@ -2,9 +2,18 @@ import * as THREE from 'three';
 import { CRANEO } from './man.js';
 import { noiseTex, noiseGrad, embroidery, peloTex } from './textures.js';
 
+// Versión ligera (móviles): una lectura por el eje dominante en vez de tres
+export const LIG = { on: false }; const vivos = new Set();
+export function aligera(on) { LIG.on = on; for (const m of vivos) { if (on) m.defines.LIGERO = 1; else delete m.defines.LIGERO; if (m.userData.sheen !== undefined) m.sheen = on ? 0 : m.userData.sheen; m.needsUpdate = true; } }
 const TRI = /* glsl */`
+#ifdef LIGERO
+  vec2 uvd(vec3 p, vec3 n){ vec3 a=abs(n); return a.x>a.y&&a.x>a.z?p.zy:a.y>a.z?p.xz:p.xy; }
+  vec4 tri(sampler2D t, vec3 p, vec3 n){ return texture2D(t,uvd(p,n)); }
+  vec3 triG(sampler2D t, vec3 p, vec3 n, float hi){ vec3 a=abs(n); vec4 A=texture2D(t,uvd(p,n)); vec2 g=mix(A.xy,A.zw,hi)*2.-1.; return a.x>a.y&&a.x>a.z?vec3(0.,g.y,g.x):a.y>a.z?vec3(g.x,0.,g.y):vec3(g.x,g.y,0.); }
+#else
   vec4 tri(sampler2D t, vec3 p, vec3 n){ vec3 w=pow(abs(n),vec3(4.)); w/=w.x+w.y+w.z+1e-5; return texture2D(t,p.zy)*w.x+texture2D(t,p.xz)*w.y+texture2D(t,p.xy)*w.z; }
   vec3 triG(sampler2D t, vec3 p, vec3 n, float hi){ vec3 w=pow(abs(n),vec3(4.)); w/=w.x+w.y+w.z+1e-5; vec4 A=texture2D(t,p.zy),B=texture2D(t,p.xz),C=texture2D(t,p.xy); vec2 a=mix(A.xy,A.zw,hi)*2.-1.,b=mix(B.xy,B.zw,hi)*2.-1.,c=mix(C.xy,C.zw,hi)*2.-1.; return vec3(0.,a.y,a.x)*w.x+vec3(b.x,0.,b.y)*w.y+vec3(c.x,c.y,0.)*w.z; }
+#endif
   vec3 bumpN(vec3 vp, vec3 N, float h, float s, float fd){ vec2 d=vec2(dFdx(h),dFdy(h))*s; vec3 sx=dFdx(vp), sy=dFdy(vp); vec3 r1=cross(sy,N), r2=cross(N,sx); float det=dot(sx,r1)*fd; vec3 g=sign(det)*(d.x*r1+d.y*r2); return normalize(abs(det)*N-g); }
 `;
 const TAN = /* glsl */`
@@ -14,7 +23,7 @@ const TAN = /* glsl */`
 // Material PBR que calcula color, metal, rugosidad y relieve en el espacio de reposo del modelo.
 function restMat({ uniforms = {}, vert = '', frag, base = {}, physical = false, ao = false, uv = false }) {
   const m = physical ? new THREE.MeshPhysicalMaterial(base) : new THREE.MeshStandardMaterial(base);
-  m.userData.u = uniforms;
+  m.userData.u = uniforms; vivos.add(m); m.addEventListener('dispose', () => vivos.delete(m)); if (physical && base.sheen) m.userData.sheen = base.sheen; if (LIG.on) { m.defines.LIGERO = 1; if (physical) m.sheen = 0; }
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, uniforms);
     const decl = Object.entries(uniforms).map(([k, u]) => `uniform ${u.t} ${k};`).join('\n');
@@ -51,9 +60,13 @@ export function bullMaterial() {
       transformed+=normal*(fat*bl+hump*hb+fat*.35*smoothstep(.5,.75,position.y)*(1.-smoothstep(.75,.95,position.z)));`,
     frag: `vec4 n1=tri(nt,P*.55+seed,RN), n2=tri(nt,P*vec3(3.,2.,1.2)+seed,RN);
       vec3 w=pow(abs(RN),vec3(4.)); w/=w.x+w.y+w.z+1e-5; float lg=smoothstep(.62,.5,P.y+.12*(n2.r-.5)), hd=smoothstep(.86,.98,P.z); vec2 wv=(n2.rg-.5)*.05; float K=4.4;
+#ifdef LIGERO
+      vec4 fur; vec3 fg; if(w.x>.45){ vec4 s=lg>.5?texture2D(pt,(vec2(P.z,P.y)+wv)*K):texture2D(pt,(vec2(P.y+P.z*.35,P.z)+wv)*K); fur=s; s=s*2.-1.; fg=lg>.5?vec3(0.,s.y,s.x):vec3(0.,s.x,s.y); } else if(w.y>w.z){ fur=texture2D(pt,(P.xz+wv)*K); fg=vec3(fur.x*2.-1.,0.,fur.y*2.-1.); } else { fur=texture2D(pt,(P.xy+wv)*K); fg=vec3(fur.xy*2.-1.,0.); }
+#else
       vec4 sA=texture2D(pt,(vec2(P.y+P.z*.35,P.z)+wv)*K), sL=texture2D(pt,(vec2(P.z,P.y)+wv)*K), sB=texture2D(pt,(P.xz+wv)*K), sC=texture2D(pt,(P.xy+wv)*K);
       vec4 fA=mix(sA,sL,lg), fur=fA*w.x+sB*w.y+sC*w.z; vec2 gA=sA.xy*2.-1., gL=sL.xy*2.-1., gB=sB.xy*2.-1., gC=sC.xy*2.-1.;
       vec3 fg=mix(vec3(0.,gA.x,gA.y),vec3(0.,gL.y,gL.x),lg)*w.x+vec3(gB.x,0.,gB.y)*w.y+vec3(gC.x,gC.y,0.)*w.z;
+#endif
       col=cA*(.72+.56*n2.g); float m=0.;
       if(pat<.5) m=smoothstep(.5,.75,n1.r)*.3;
       else if(pat<1.5) m=smoothstep(.0,-.05,P.y-.52+.1*(n2.r-.5))*step(-.55,P.z)*(1.-smoothstep(.3,.42,P.z))*smoothstep(.36,.42,P.y)*step(abs(P.x),.24);
@@ -79,7 +92,7 @@ const carga = new THREE.TextureLoader(), tex = {};
 export const textura = (n, col = true) => tex[n] || (tex[n] = Object.assign(carga.load(`/tex/${n}`), { flipY: false, anisotropy: 8, colorSpace: col ? THREE.SRGBColorSpace : THREE.NoColorSpace }));
 // Piel: mapa fotográfico CC0 teñido al tono elegido, poros, barba y labios
 export function skinMaterial() {
-  const u = { pm: T(textura('piel1.jpg')), pm2: T(textura('piel2.jpg')), edad: F(0), nt: T(noiseTex()), ng: T(noiseGrad()), hairC: C('#1a110c'), beard: F(0.35), sudor: F(0), cr: { t: 'vec3', value: new THREE.Vector3(CRANEO.boca, CRANEO.bocaz, CRANEO.menton) } };
+  const u = { pm: T(textura('piel1.jpg')), pm2: T(textura('piel2.jpg')), edad: F(0), nt: T(noiseTex()), ng: T(noiseGrad()), hairC: C('#1a110c'), beard: F(0.35), patilla: F(0.4), sudor: F(0), cr: { t: 'vec3', value: new THREE.Vector3(CRANEO.boca, CRANEO.bocaz, CRANEO.menton) } };
   return restMat({
     uniforms: u, base: { color: '#b98062', roughness: 0.5 }, ao: true, uv: 1,
     frag: `vec3 a=mix(texture2D(pm,vT).rgb,texture2D(pm2,vT).rgb,edad); float l=dot(a,vec3(.3,.6,.1)); vec2 px=vec2(1./1230.,1./1424.)*1.2; float lx=dot(texture2D(pm,vT+vec2(px.x,0.)).rgb,vec3(.3,.6,.1))-dot(texture2D(pm,vT-vec2(px.x,0.)).rgb,vec3(.3,.6,.1)), ly=dot(texture2D(pm,vT+vec2(0.,px.y)).rgb,vec3(.3,.6,.1))-dot(texture2D(pm,vT-vec2(0.,px.y)).rgb,vec3(.3,.6,.1));
@@ -88,13 +101,15 @@ export function skinMaterial() {
       if(P.y>1.4){ float k=smoothstep(cr.y-.075,cr.y-.045,P.z); rough-=.07*k*smoothstep(.03,.0,ax);
         float lip=smoothstep(1.2,.7,length(vec2(ax,P.y-cr.x)/vec2(.026,.0105)))*k; col=mix(col,col*vec3(.98,.74,.72),lip); rough=mix(rough,.4,lip);
         float top=cr.x+.012+.42*max(0.,ax-.034)+.2*max(0.,cr.y-.045-P.z); float bd=smoothstep(top+.008,top-.008,P.y+(n.r-.5)*.012)*smoothstep(cr.z-.028,cr.z-.004,P.y+max(0.,P.z-cr.y+.05)*.12)*smoothstep(cr.y-.105,cr.y-.08,P.z)*(1.-lip);
-        float bi=smoothstep(.0065,.003,abs(P.y-cr.x-.0145-ax*.0))*smoothstep(.029,.02,ax)*k; bd=max(bd,bi); float pe=smoothstep(.35,.75,f.a); col=mix(col,mix(col*vec3(.62,.62,.68),hairC,.35+.6*smoothstep(.4,.9,beard)*pe),bd*clamp(beard*1.15,0.,1.)*(.55+.45*pe)); rough=mix(rough,.68,bd*beard);
+        float bi=smoothstep(.0065,.003,abs(P.y-cr.x-.0145-ax*.0))*smoothstep(.029,.02,ax)*k; bd=max(bd,bi); float pe=smoothstep(.35,.75,f.a); float pt=smoothstep(.052,.058,ax)*smoothstep(cr.y-.112,cr.y-.1,P.z)*smoothstep(cr.y-.07,cr.y-.084,P.z)*smoothstep(cr.x+.002,cr.x+.022,P.y+(n.r-.5)*.02)*smoothstep(cr.x+.105,cr.x+.09,P.y)*patilla*1.5; pt=min(pt,1.);
+        float bw=bd*clamp(beard*1.5,0.,1.); col=mix(col,mix(col*vec3(.5,.5,.56),hairC*1.6,.25+.65*smoothstep(.35,.85,beard)*pe),bw*(.6+.4*pe)); col=mix(col,mix(col*.45,hairC*1.6,.4+.5*pe),pt*(.45+.5*pe)); rough=mix(rough,.7,max(bw,pt));
         col=mix(col,col*vec3(1.05,.86,.82),.3*smoothstep(.035,.0,distance(vec3(ax,P.yz),vec3(.044,cr.x+.035,cr.y-.03)))); }
       col*=mix(vec3(.46,.36,.34),vec3(1.),vAO);`,
   });
 }
-const pelo = (map, corte, extra = {}) => new THREE.MeshStandardMaterial({ map: textura(map), alphaTest: corte, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.46, color: '#120c08', ...extra });
+const pelo = (map, corte, extra = {}) => new THREE.MeshStandardMaterial({ map: textura(map), alphaTest: corte, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.6, envMapIntensity: 0.7, color: '#120c08', ...extra });
 export const hairMaterial = (n) => pelo(`pelo${n}.png`, 0.42);
+export const puntasMaterial = (h) => { const m = h.clone(); m.alphaTest = 0.04; m.alphaToCoverage = false; m.transparent = true; m.depthWrite = false; m.opacity = 0.85; m.side = THREE.FrontSide; m.polygonOffset = true; m.polygonOffsetFactor = -1; return m; };
 export const browMaterial = () => pelo('cejas.png', 0.02, { transparent: true, alphaTest: 0.01, alphaToCoverage: false, depthWrite: false, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2 });
 export const lashMaterial = () => pelo('pestanas.png', 0.01, { transparent: true, alphaToCoverage: false, depthWrite: false, color: '#0a0706', roughness: 0.9 });
 export const monteraMaterial = () => restMat({ uniforms: { nt: T(noiseTex()), ng: T(noiseGrad()) }, base: { color: '#0b0a0a', roughness: 0.95 }, frag: `float s=tri(nt,P*14.,RN).b; vec2 q=vec2(atan(P.x,P.z-.06)*14.,P.y*95.); q.x+=step(1.,mod(q.y,2.))*.5; vec2 k=fract(q)-.5; float b=1.-smoothstep(.2,.55,length(k)); col*=.35+1.1*b+.4*s; grd=triG(ng,P*14.,RN,0.)*.9+vec3(-k.x*P.z*8.,-k.y,k.x*P.x*8.)*.7;` });
