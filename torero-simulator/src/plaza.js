@@ -194,5 +194,5 @@ export function skyDome(h) {
       gl_FragColor=vec4(c,1.); #include <tonemapping_fragment>
       #include <colorspace_fragment>
       }`.replace(/; #include/g, ';\n#include') });
-  const mesh = new THREE.Mesh(new THREE.SphereGeometry(900, 32, 20), m); mesh.frustumCulled = false; mesh.renderOrder = -10; mesh.userData.sun = s; return mesh;
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(900, 32, 20), m); mesh.frustumCulled = false; mesh.renderOrder = 60; /* tras lo opaco: solo se calcula el cielo que se ve */ mesh.userData.sun = s; return mesh;
 }

@@ -52,3 +52,6 @@ Parámetros de URL: `?calidad=0..3`, `?plaza=ventas`.
 - Estatura, complexión y rasgos de los toreros son aproximaciones de diseño: no se han encontrado medidas publicadas.
 
 Fluidez en tarjetas gráficas y móviles reales, y escucha del sonido: el desarrollo se probó en un navegador sin tarjeta gráfica ni altavoces.
+- El bordado de los trajes se genera con `tools/bordado.py` (hilo, cordoncillo, rosetas y lentejuelas con relieve propio); hombreras, machos, alamares y cuello son malla, en `tools/torero.py`.
+- Capote con esclavina, muleta con palillo y los dos estoques (ayuda y matar): `src/cloth.js` y `src/trastos.js`.
+- Los fotogramas por segundo en teléfonos reales no se han podido medir desde el entorno de desarrollo.

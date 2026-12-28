@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { Rig, damp, lerp, clamp, smooth, wrapPi } from './rig.js';
 import { MAN, OJOS, AGARRE } from './man.js';
-import { newSuit, skinMaterial, hairMaterial, puntasMaterial, browMaterial, lashMaterial, monteraMaterial, eyeTexture } from './materials.js';
-import { embroidery } from './textures.js';
+import { newSuit, puntoDe, skinMaterial, hairMaterial, puntasMaterial, browMaterial, lashMaterial, monteraMaterial, eyeTexture } from './materials.js';
+import { palillo, estoques, LP } from './trastos.js';
 import { Cloth } from './cloth.js';
 const V = THREE.Vector3, v = (x, y, z) => new V(x, y, z), TAU = Math.PI * 2;
 const DOWN = v(0, -1, 0), FWD = v(0, 0, 1), GRIP = { L: v(...AGARRE), R: v(-AGARRE[0], AGARRE[1], AGARRE[2]) };
@@ -10,19 +10,20 @@ export const SKINS = ['#dcb498', '#d2a283', '#b98264', '#8f5d42', '#5e3a28'];
 export const HAIRS = { negro: '#0f0a08', castaño: '#3a2214', claro: '#5a3a20', canoso: '#6d6a66' };
 export const ROSTROS = [['clasico', 'Clásico'], ['afilado', 'Afilado'], ['recio', 'Recio'], ['aguileno', 'Aguileño'], ['veterano', 'Veterano']];
 const CARAS = { clasico: {}, afilado: { v_fino: 0.95 }, recio: { v_ancho: 0.95 }, aguileno: { v_nariz: 1, v_fino: 0.35 }, veterano: { v_edad: 1, v_ancho: 0.25 } };
-let iris; const base = () => ({ drop: 0, hx: 0, hz: 0, lean: 0, side: 0, hip: 0, sp: 0, hy: 0, hp: 0, spin: 0, fLx: 0.1, fLz: 0.02, fLy: 0, fLr: 0.12, fRx: -0.1, fRz: -0.02, fRy: 0, fRr: -0.12, Lx: 0.3, Ly: 0.86, Lz: 0.06, Rx: -0.3, Ry: 0.86, Rz: 0.06, tilt: 0 });
-const KEYS = Object.keys(base());
+export const PEINADOS = [['corto', 'Peinado atrás'], ['ondulado', 'Flequillo'], ['rapado', 'Corto'], ['tupe', 'Tupé ondulado']], OJOS_C = [['oscuro', 'Oscuros'], ['miel', 'Miel'], ['verde', 'Verdes'], ['azul', 'Azules']];
+const IRIS = { oscuro: '#3d2413', miel: '#75481f', verde: '#5d6a3c', azul: '#54708a' }, iris = {}, irisDe = (c) => { c = IRIS[c] ? c : 'oscuro'; return iris[c] ||= eyeTexture(IRIS[c]); };
+const base = () => ({ drop: 0, hx: 0, hz: 0, lean: 0, side: 0, hip: 0, sp: 0, hy: 0, hp: 0, spin: 0, fLx: 0.1, fLz: 0.02, fLy: 0, fLr: 0.12, fRx: -0.1, fRz: -0.02, fRy: 0, fRr: -0.12, Lx: 0.3, Ly: 0.86, Lz: 0.06, Rx: -0.3, Ry: 0.86, Rz: 0.06, tilt: 0 });
+const KEYS = Object.keys(base()), SOLO = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 
 export class ToreroModel {
   constructor(models, scene, { cloths = true, montera = 'montera' } = {}) {
-    const r = this.rig = new Rig(MAN); this.group = r.group; this.suit = newSuit(); this.skin = skinMaterial(); this.brow = browMaterial(); this.hairs = [hairMaterial(1), hairMaterial(2)]; this.mm = [];
-    const pon = (n, m, sh) => { const o = r.mesh(models[n], m, sh); if (o.morphTargetInfluences) this.mm.push([o.morphTargetInfluences, models[n].userData.morfos]); return o; };
-    this.mTraje = pon('trajeLo', this.suit.mat); this.gT = models; pon('head', this.skin); this.mMano = pon('hands', this.skin); this.finos = [pon('cejas', this.brow, false), pon('pestanas', lashMaterial(), false)]; this.finos[0].renderOrder = 2; this.finos[1].renderOrder = 3; this.pelos = [pon('pelo1', this.hairs[0]), pon('pelo2', this.hairs[1])]; this.puntas = this.pelos.map((m, i) => { const o = pon('pelo' + (i + 1), puntasMaterial(this.hairs[i]), false); o.renderOrder = 4; return o; }); // las puntas translúcidas deshacen el borde del pelo
+    const r = this.rig = new Rig(MAN); this.group = r.group; this.suit = newSuit(); this.skin = skinMaterial(); this.brow = browMaterial(); this.hairs = [1, 2, 3, 4].map(hairMaterial); this.mm = [];
+    const pon = this.pon = (n, m, sh) => { const o = r.mesh(models[n], m, sh); if (o.morphTargetInfluences) this.mm.push([o.morphTargetInfluences, models[n].userData.morfos]); return o; };
+    this.mTraje = pon('trajeLo', this.suit.mat); this.gT = models; this.mCab = pon('head', this.skin); this.tipoM = montera; this.mMano = pon('hands', this.skin); this.finos = [pon('cejas', this.brow, false), pon('pestanas', lashMaterial(), false)]; this.finos[0].renderOrder = 2; this.finos[1].renderOrder = 3; this.pelos = this.hairs.map((h, i) => pon('pelo' + (i + 1), h)); this.puntas = this.pelos.map((m, i) => { const o = pon('pelo' + (i + 1), puntasMaterial(this.hairs[i]), false); o.renderOrder = 4; return o; }); // las puntas translúcidas deshacen el borde del pelo
     this.montera = r.mesh(models[montera], monteraMaterial()); if (montera === 'castoreno') this.montera.material.color.set('#8c7a5c');
-    iris = iris || eyeTexture(); const em = new THREE.MeshStandardMaterial({ map: iris, roughness: 0.06, envMapIntensity: 1.3 }); this.eyes = [1, -1].map((s) => { const e = new THREE.Mesh(new THREE.SphereGeometry(OJOS.r, 28, 20), em); e.rotation.y = -Math.PI / 2; const g = new THREE.Group(); g.add(e); g.position.set(s * OJOS.c[0], OJOS.c[1], OJOS.c[2]); r.attach('head', g); return g; });
+    const em = this.ojo = new THREE.MeshStandardMaterial({ map: irisDe(), roughness: 0.06, envMapIntensity: 1.3 }); this.eyes = [1, -1].map((s) => { const e = new THREE.Mesh(new THREE.SphereGeometry(OJOS.r, 28, 20), em); e.rotation.y = -Math.PI / 2; const g = new THREE.Group(); g.add(e); g.position.set(s * OJOS.c[0], OJOS.c[1], OJOS.c[2]); r.attach('head', g); return g; });
     this.g = { parpado: 0, entorna: 0, ceno: 0, alza: 0, abre: 0, aprieta: 0, sonrie: 0, esfuerzo: 0, punoL: 0.2, punoR: 0.2 }; this.fijo = {}; this.pTmp = 2.4; this.mir = [0, 0]; this.sac = [0, 0, 0];
-    this.sword = new THREE.Group(); const blade = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.82, 0.004), new THREE.MeshStandardMaterial({ color: '#dfe4ea', metalness: 1, roughness: 0.16 })); blade.position.y = 0.45; const hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.1, 8), new THREE.MeshStandardMaterial({ color: '#8a1420', roughness: 0.7 })); const gd = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.006, 6, 14), blade.material); gd.rotation.x = Math.PI / 2; gd.position.y = 0.045; this.sword.add(blade, hilt, gd); this.sword.traverse((o) => { o.castShadow = true; }); this.sword.visible = false;
-    this.stick = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 1, 8), new THREE.MeshStandardMaterial({ color: '#5b3a20', roughness: 0.6 })); this.stick.castShadow = true; this.stick.visible = false;
+    this.sword = estoques(); this.sword.visible = false; this.stick = palillo(); this.stick.visible = false;
     if (scene) scene.add(this.group, this.sword, this.stick); if (cloths && scene) { this.capote = new Cloth('capote', scene); this.muleta = new Cloth('muleta', scene); this.capote.group.visible = this.muleta.group.visible = false; }
     this.p = base(); this.ph = 0; this.v = 0; this.t = 0; this.yaw = null; this.tool = 'none'; this.gL = v(0, 0, 0); this.gR = v(0, 0, 0); this.A = v(0, 0, 0); this.B = v(0, 0, 0); this.up = 1;
   }
@@ -33,13 +34,19 @@ export class ToreroModel {
   }
   // De lejos no se distinguen cejas, pestañas ni ojos: no se dibujan
   lejano(x) { if (this.lej === x) return; this.lej = x; for (const m of this.finos) m.visible = !x; for (const e of this.eyes) e.visible = !x; }
-  detalle(alto, puntas = true) { this.sinPuntas = !puntas; if (!puntas) for (const m of this.puntas) m.visible = false; this.mTraje.geometry = alto ? this.gT.traje : this.gT.trajeLo; this.mMano.geometry = alto || puntas ? this.gT.hands : this.gT.handsLo; }
+  // puntas: protagonista o figura de cerca; sin ellas (cuadrilla, picador) las mallas son mucho más ligeras
+  detalle(alto, puntas = true) {
+    this.sinPuntas = !puntas; if (!puntas) for (const m of this.puntas) m.visible = false; const G = this.gT, min = !puntas && !alto; this.mTraje.geometry = alto && puntas ? G.traje : puntas || alto ? G.trajeLo : G.trajeMin; this.mMano.geometry = puntas ? (alto ? G.hands : G.handsLo) : min ? G.handsMin : G.handsLo; this.montera.geometry = min ? G[this.tipoM + 'Min'] : G[this.tipoM]; this.mCab.geometry = min ? G.headMin : G.head; this.dOjo = null;
+    // en equipos modestos la sombra del protagonista la dan las mallas ligeras: mismo contorno, cuatro veces menos vértices
+    const lig = puntas && !alto; if (lig && !this.somb) this.somb = [['trajeMin', this.mTraje], ['headMin', this.mCab], ['handsMin', this.mMano], [this.tipoM + 'Min', this.montera]].map(([n, o]) => { const m = this.pon(n, SOLO, true); m.onBeforeShadow = () => { m.geometry.drawRange.count = o.visible ? Infinity : 0; }; m.onAfterShadow = () => { m.geometry.drawRange.count = Infinity; }; m.onBeforeRender = () => { m.geometry.drawRange.count = 0; }; m.onAfterRender = () => { m.geometry.drawRange.count = Infinity; }; return m; });
+    for (const o of [this.mTraje, this.mCab, this.mMano, this.montera]) o.castShadow = !lig; if (this.somb) for (const m of this.somb) m.visible = lig;
+  }
   dress(o) {
-    const u = this.suit.u; u.mainC.value.set(o.traje); u.gold.value.set(o.bordado); u.sock.value.set(o.medias || '#d9718f'); u.sash.value.set(o.faja || '#101010'); u.emb.value = embroidery(o.estilo || 'clasico'); u.emg.value = u.emb.value.userData.grad; u.dens.value = o.estilo === 'minimal' ? 0.85 : 1;
-    this.skin.color.set(SKINS[o.piel ?? 1]); const hc = HAIRS[o.pelo] || HAIRS.negro, hs = new THREE.Color(hc).multiplyScalar(2.1); for (const m of this.hairs) m.color.copy(hs); this.brow.color.copy(hs).multiplyScalar(0.7); const pi = o.peinado === 'ondulado' ? 1 : 0; for (const L of [this.pelos, this.puntas]) L.forEach((m, i) => { m.visible = i === pi && !(L === this.puntas && this.sinPuntas); }); this.puntas[pi].material.color.copy(hs); this.skin.userData.u.patilla.value = o.patilla ?? 0.35 + (o.barba ?? 0.35) * 0.5; this.skin.userData.u.hairC.value.set(hc); this.skin.userData.u.beard.value = o.barba ?? 0.35;
+    const u = this.suit.u; u.mainC.value.set(o.traje); u.gold.value.set(o.bordado); u.sock.value.set(o.medias || '#d9718f'); u.sash.value.set(o.faja || '#101010'); u.emb.value = puntoDe(o.estilo); { const l = u.gold.value; u.mori.value.set(o.morilla || (l.r + l.g + l.b < 0.15 ? '#1d1b1d' : '#efe9dc')); u.joya.value.set(o.joya || '#a30f1c'); } u.dens.value = o.estilo === 'minimal' ? 0.85 : 1;
+    this.skin.color.set(SKINS[o.piel ?? 1]); const hc = HAIRS[o.pelo] || HAIRS.negro, hs = new THREE.Color(hc).multiplyScalar(2.1); for (const m of this.hairs) m.color.copy(hs); this.brow.color.copy(hs).multiplyScalar(0.7); const pi = Math.max(0, PEINADOS.findIndex((x) => x[0] === o.peinado)); this.ojo.map = irisDe(o.ojos); for (const L of [this.pelos, this.puntas]) L.forEach((m, i) => { m.visible = i === pi && !(L === this.puntas && this.sinPuntas); }); this.puntas[pi].material.color.copy(hs); this.skin.userData.u.patilla.value = o.patilla ?? 0.35 + (o.barba ?? 0.35) * 0.5; this.skin.userData.u.hairC.value.set(hc); this.skin.userData.u.beard.value = o.barba ?? 0.35;
     this.fijo = { ...(o.cara || CARAS[o.rostro] || CARAS.clasico), fuerte: { delgado: -0.45, atletico: 0, fuerte: 0.75 }[o.constitucion || 'atletico'] }; this.skin.userData.u.edad.value = o.cara ? (o.cara.v_edad || 0) : o.rostro === 'veterano' ? 1 : 0; this.asientaOjos(); this.gesto(null, 0);
     this.group.scale.setScalar(clamp(o.altura || 1.76, 1.6, 1.95) / 1.76); this.monteraOn = o.montera !== false; this.montera.visible = this.monteraOn;
-    this.capote?.colors(o.capote || '#c2185b', o.capoteVuelta || '#e2b01c'); this.muleta?.colors(o.muleta || '#b01018', '#' + new THREE.Color(o.muleta || '#b01018').lerp(new THREE.Color('#5a0a12'), 0.45).getHexString());
+    this.stick.userData.funda.color.set(o.muleta || '#b01018'); this.capote?.colors(o.capote || '#c2185b', o.capoteVuelta || '#e2b01c'); this.muleta?.colors(o.muleta || '#b01018', '#' + new THREE.Color(o.muleta || '#b01018').lerp(new THREE.Color('#5a0a12'), 0.45).getHexString());
   }
   setTool(t) { if (t === this.tool) return; this.tool = t; if (this.capote) { this.capote.group.visible = t === 'capote'; this.muleta.group.visible = t === 'muleta'; this.capote.first = this.muleta.first = true; } this.stick.visible = t === 'muleta'; this.sword.visible = t === 'muleta' || t === 'estoque'; }
   target(st) {
@@ -143,7 +150,7 @@ export class ToreroModel {
     { // al llevar la tela a la espalda (gaonera, manoletina) o devolverla al frente, se recoloca a ese lado: nunca cruza el cuerpo
       const t = this.p.Lz + this.p.Rz < -0.06 && this.tool !== 'estoque'; if (t !== !!this.tras) { this.tras = t; const c = this.tool === 'capote' ? this.capote : this.muleta; c.first = true; } }
     if (this.tool === 'capote') { this.capote.update(dt, this.gR, this.gL, bd, wind, this.t); this.sword.visible = false; return; }
-    if (this.tool === 'estoque') { this.pose(this.sword, this.gR, _v.set(Math.sin(y) , -0.12, Math.cos(y))); return; }
+    if (this.tool === 'estoque') { this.sword.matar(true); this.pose(this.sword, this.gR, _v.set(Math.sin(y) , -0.12, Math.cos(y))); return; }
     const act = st.act, sd = st.side || 1, th = st.theta ?? 0.6, th2 = act === 'molinete' ? lerp(1.2, 2.5, smooth(0.1, 0.45, st.p || 0)) : th; const inL = act ? (act === 'cambio' ? (st.p > 0.5 ? sd < 0 : sd > 0) : act === 'perfilar' || act === 'volapie' || act === 'desplante' || (['derechazo', 'natural', 'trincherazo', 'redondo', 'pecho', 'molinete', 'manoletina'].includes(act) && sd > 0)) : false;
     if (this.inL !== undefined && this.inL !== inL) this.muleta.first = false; this.inL = inL; const g = inL ? this.gL : this.gR;
     if (act === 'manoletina') { this.A.copy(this.gR); this.B.copy(this.gL); const L = this.A.distanceTo(this.B); if (L > 0.75) this.B.lerpVectors(this.A, this.B, 0.75 / L); }
@@ -151,7 +158,7 @@ export class ToreroModel {
       const a = y + (act ? sd * th2 : (inL ? 0.9 : -0.9)); let dy = act ? -0.06 : -0.55; if (act === 'pecho') dy = -0.1 + 0.15 * st.p; if (act === 'perfilar' || act === 'volapie') dy = -0.25; _d.set(Math.sin(a), dy, Math.cos(a)).normalize(); this.dirS = this.dirS || _d.clone(); this.dirS.lerp(_d, 1 - Math.exp(-14 * dt)).normalize(); this.A.copy(g).addScaledVector(this.dirS, -0.05); this.B.copy(g).addScaledVector(this.dirS, 0.55);
     }
     if (bodies.length) { fuera(this.A, bodies, 0.03); fuera(this.B, bodies, 0.03); }
-    { const s = act === 'manoletina' ? 1 : act ? sd : inL ? 1 : -1; if (this.cara && this.cara !== s && !this.muleta.first) this.muleta.voltea(); this.cara = s; s > 0 ? this.muleta.update(dt, this.A, this.B, bd, wind, this.t) : this.muleta.update(dt, this.B, this.A, bd, wind, this.t); } this.pose(this.stick, _v2.lerpVectors(this.A, this.B, 0.5), _d.subVectors(this.B, this.A)); this.stick.scale.set(1, this.A.distanceTo(this.B), 1);
+    { const s = act === 'manoletina' ? 1 : act ? sd : inL ? 1 : -1; if (this.cara && this.cara !== s && !this.muleta.first) this.muleta.voltea(); this.cara = s; s > 0 ? this.muleta.update(dt, this.A, this.B, bd, wind, this.t) : this.muleta.update(dt, this.B, this.A, bd, wind, this.t); } this.pose(this.stick, _v2.lerpVectors(this.A, this.B, 0.5), _d.subVectors(this.B, this.A)); this.stick.scale.set(1, this.A.distanceTo(this.B) / LP, 1); this.sword.matar(act === 'perfilar' || act === 'volapie');
     if (act === 'perfilar' || act === 'volapie') _d.set(Math.sin(y), -0.22 - (act === 'volapie' ? 0.25 : 0), Math.cos(y)); else if (!inL && act !== 'manoletina') _d.copy(this.B).sub(this.A); else _d.set(Math.sin(y + 2.4) * 0.5, -0.8, Math.cos(y + 2.4) * 0.5); this.sword.visible = !st.noSword; this.pose(this.sword, this.gR, _d);
   }
   // Volumen real del cuerpo para que la tela lo rodee: grosores medidos sobre el traje (percentil 95) más un dedo de aire
