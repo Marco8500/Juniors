@@ -44,7 +44,7 @@ export class BullModel {
   update(st, dt) {
     this.steps.length = 0; const s = this.s, r = this.rig, b = r.b; s.t += dt;
     s.v = damp(s.v, st.v, 9, dt); s.low = damp(s.low, st.low, 7, dt); s.yaw = damp(s.yaw, clamp(st.yaw || 0, -0.9, 0.9), 8, dt); s.turn = damp(s.turn, clamp(st.turn || 0, -2.2, 2.2), 5, dt); s.toss = damp(s.toss, st.toss || 0, 12, dt); s.down = damp(s.down, st.down || 0, 2.4, dt); s.kneel = damp(s.kneel || 0, st.kneel || 0, 5, dt);
-    const V0 = s.v / this.scale, f = V0 < 0.05 ? 0 : clamp(0.72 + 0.27 * V0, 0.7, 2.25), g = smooth(3.6, 5.2, V0), tr = smooth(1.8, 2.8, V0) * (1 - g), wk = 1 - g - tr; s.ph = (s.ph + f * dt) % 1;
+    const V0 = s.v / this.scale, f = V0 < 0.05 ? 0 : clamp(0.72 + 0.27 * V0, 0.7, 2.25), g = smooth(2.1, 3.3, V0), tr = smooth(1.2, 1.9, V0) * (1 - g), wk = 1 - g - tr; s.ph = (s.ph + f * dt) % 1;
     const mv = smooth(0.05, 0.6, V0), duty = lerp(lerp(0.62, 0.5, tr), 0.33, g), S = f ? Math.min((V0 / f) * duty, lerp(0.72, 0.86, g)) : 0;
     this.group.position.set(st.x, 0, st.z); this.group.rotation.set(0, st.h, 0);
     const ph = s.ph * TAU, idle = 1 - mv, br = Math.sin(s.t * lerp(2.2, 5, st.tired || 0)) * 0.008;

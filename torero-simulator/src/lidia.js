@@ -84,7 +84,8 @@ export class DireccionLidia {
 
   update(dt, real) {
     const S = this.sim, A = this.app, E = this.e, B = S.B, T = S.T; const cr = E.plaza.userData.crowd; if (this.rep) { this.updRep(dt); E.render(dt * 0.45, real); return; }
-    const inP = !!S.P; this.lento = damp(this.lento, inP ? 0.88 : 1, 6, dt); const d = dt * this.lento; this.t += d; this.tF += d; if (this.auto && ['capote', 'muleta'].includes(this.fase)) this.auto.step(d, this.fase === 'capote' ? ['veronica', 'chicuelina', 'media'] : ['derechazo', 'natural', 'molinete', 'pecho']);
+    const d = dt; // el tiempo corre siempre a velocidad real: el temple lo pone el engaño, no la cámara lenta
+    this.t += d; this.tF += d; if (this.auto && ['capote', 'muleta'].includes(this.fase)) this.auto.step(d, this.fase === 'capote' ? ['veronica', 'chicuelina', 'media'] : ['derechazo', 'natural', 'molinete', 'pecho']);
     const f = this.fase; if (f === 'presentacion') { const c = S.R - 6; T.z = lerp(c, 5, smooth(0, 4.5, this.tF)); T.x = sin(this.tF * 0.7) * 0.5; T.v = this.tF < 4.3 ? 2.2 : 0; T.act = null; T.h = PI; if (this.tF > 5.2) { T.v = 0; this.ir('capote'); } }
     else if (f === 'varas') this.varas(d); else if (f === 'banderillas') this.banderillas(d); else if (f === 'matar') this.matarStep(d); else if (f === 'brindis') { T.h = atan2(1, 0); if (this.tF > 3.4) this.ir('muleta'); }
     if (f === 'fin') this.pasear(d); else { S.step(d); if (['varas', 'banderillas', 'brindis', 'matar', 'presentacion'].includes(f)) T.y = 0; } this.eventos(S.take());

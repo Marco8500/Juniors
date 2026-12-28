@@ -9,6 +9,7 @@ const wrap = (a) => { a = (a + PI) % (2 * PI); return (a < 0 ? a + 2 * PI : a) -
 export const semilla = (s) => () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 export const DIFICULTAD = { novillero: { n: 'Novillero', ayuda: 0.88, banda: 1.45, peligro: 0.55 }, matador: { n: 'Matador', ayuda: 0.55, banda: 1.0, peligro: 1 }, figura: { n: 'Figura', ayuda: 0.12, banda: 0.75, peligro: 1.35 } };
 export const NOSE = 1.42; // del centro del toro al hocico
+const LARGO = 0.5; // cuánto se alarga el viaje del engaño por delante y por detrás
 const TH0 = 0.6, TH1 = 2.75, GAP = 0.6;
 const CATS = ['temple', 'mando', 'colocacion', 'distancia', 'profundidad', 'limpieza', 'estetica', 'continuidad'];
 
@@ -24,7 +25,9 @@ export class Lidia {
   take() { const e = this.ev; this.ev = []; return e; }
   get dist() { return hypot(this.B.x - this.T.x, this.B.z - this.T.z); }
   nose() { const B = this.B, a = B.h + B.yaw * 0.55, k = NOSE * B.esc; return [B.x + sin(B.h) * k * 0.62 + sin(a) * k * 0.38, B.z + cos(B.h) * k * 0.62 + cos(a) * k * 0.38]; }
-  lure() { const T = this.T, a = T.h + T.side * T.theta, r = T.rad * (1 + 0.38 * cos(T.theta) ** 2); return [T.x + sin(a) * r, T.z + cos(a) * r]; }
+  lure() { const T = this.T, a = T.h + T.side * T.theta, r = T.rad * (1 + LARGO * cos(T.theta) ** 2); return [T.x + sin(a) * r, T.z + cos(a) * r]; }
+  // Metros que recorre el engaño por radián de brazo: permite mandar en m/s y no en ángulo
+  porRad() { const T = this.T, c = cos(T.theta); return T.rad * hypot(1 + LARGO * c * c, LARGO * sin(2 * T.theta)); }
   inside(o, m) { const e = hypot(o.x / this.ex, o.z), L = this.R - m; if (e > L) { o.x *= L / e; o.z *= L / e; return true; } return false; }
   setTool(t) { this.tool = t; this.serieFin(); this.T.act = null; if (this.T.st === 'cite') this.T.st = 'libre'; }
 
@@ -46,7 +49,7 @@ export class Lidia {
   frente() { const T = this.T, B = this.B; return cos(wrap(atan2(T.x - B.x, T.z - B.z) - B.h)); }
   soltarCite() { if (this.T.st === 'cite' && this.B.st !== 'embiste') { this.T.st = 'libre'; this.T.act = null; } }
   toque() { const P = this.P; if (P && P.mec === 'toque' && !P.tocado) this.valTiming(P); else if (!P && this.T.st === 'cite') { this.iniPase(); this.valTiming(this.P); } }
-  valTiming(P) { const e = abs(P.gap0 - 1.0), W = 0.5 * this.dif.banda * (0.8 + this.st.tecnica / 400); P.tocado = true; P.timing = clamp(1.15 - e / W * 0.55);  this.emit('toque', { q: P.timing }); }
+  valTiming(P) { const e = abs(P.gap0 - 1.0), W = 0.6 * this.dif.banda * (0.8 + this.st.tecnica / 400); P.tocado = true; P.timing = clamp(1.15 - e / W * 0.55);  this.emit('toque', { q: P.timing }); }
   cambioMano() { const P = this.P, T = this.T; const e = abs(T.p - 0.5); if (e > 0.32) { this.emit('aviso', { m: 'Cambio de mano a destiempo' }); P.enganche += 0.4; return true; } P.cambio = true; P.idOrig = P.id; P.id = 'cambio'; T.act = 'cambio'; P.timing = clamp(1.1 - e * 2.2); P.val = SUERTES.cambio.val; P.dif = SUERTES.cambio.dif; this.emit('toque', { q: P.timing }); return true; }
   desplante() { const T = this.T, B = this.B; if (!['mira', 'parado', 'anda'].includes(B.st) || this.dist > 3.8) { this.emit('aviso', { m: 'El desplante pide un toro parado y muy cerca' }); return false; } const dom = this.dominio(); T.act = 'desplante'; T.st = 'adorno'; T.tS = 0; T.p = 0; T.h = atan2(B.x - T.x, B.z - T.z); T.side = 1; B.st = 'parado'; B.tS = 0; this.desp = { dom, pel: this.r() < clamp(B.sentido * 0.55 + (0.5 - dom) * 0.9 - 0.1, 0, 0.85) }; return true; }
   dominio() { return clamp(0.18 + this.pases.filter((p) => p.t === 'muleta').length * 0.035 + (1 - this.B.energia) * 0.45 - this.B.aprendido * 0.3); }
@@ -56,7 +59,7 @@ export class Lidia {
   arranca(cuerpo) { const B = this.B; B.cita = 0; B.st = 'embiste'; B.tS = 0; B.cuerpo = !!cuerpo; B.d0 = this.dist; B.pase = false; this.emit('arranca', { cuerpo: !!cuerpo }); // cada arrancada lleva su intención: el toro avisa con la cara antes de colarse
     const pel = B.sentido * 0.32 + B.aprendido * 0.22 + (1 - B.nobleza) * 0.16 - this.st.mando / 900; B.vicio = this.r() < pel ? (this.r() < 0.4 ? 'cuela' : this.r() < 0.55 ? 'corto' : 'derrote') : null; if (B.vicio) this.emit('vicio', { v: B.vicio }); }
   bull(dt) {
-    const B = this.B, T = this.T; B.tS += dt; const vmax = (4.6 + B.mov * 2.6) * (0.62 + 0.38 * B.energia); let tv = 0, th = B.h, rate = 2.2; const toT = atan2(T.x - B.x, T.z - B.z), d = this.dist, inn = this.R - hypot(B.x / this.ex, B.z);
+    const B = this.B, T = this.T, I = this.input; B.tS += dt; const vmax = (4.6 + B.mov * 2.6) * (0.62 + 0.38 * B.energia); let tv = 0, th = B.h, rate = 2.2; const toT = atan2(T.x - B.x, T.z - B.z), d = this.dist, inn = this.R - hypot(B.x / this.ex, B.z);
     B.fijeza = clamp(B.fijeza + (T.v > 1 && d < 14 ? 0.12 : -0.02) * dt); B.toss = max(0, B.toss - dt * 2.4); let low = 0.12, yaw = 0;
     switch (B.st) {
       case 'fuera': return;
@@ -66,11 +69,11 @@ export class Lidia {
       case 'anda': { th = toT; tv = 1.5 + B.mov * 0.6; yaw = clamp(wrap(toT - B.h), -0.5, 0.5); if (d < 7.5 || B.tS > 5) { B.st = 'mira'; B.tS = 0; } break; }
       case 'embiste': case 'pase': {
         const P = this.P, usa = !B.cuerpo && (T.st === 'cite' || P); let [lx, lz] = usa ? this.lure() : [T.x, T.z]; const [nx, nz] = this.nose(); const gap = hypot(lx - nx, lz - nz); if (usa && !P) { // enfila el engaño dejando sitio al cuerpo
-          const n = 0.55 + 0.45 * B.nobleza, a = T.h + T.side * PI / 2, o = clamp((gap - 0.5) * 0.09, 0, 0.3) * n; lx += sin(a) * o; lz += cos(a) * o; } if (B.vicio === 'cuela' && usa && gap < 4) { const w = P ? 0.34 : 0.24; lx = lerp(lx, T.x, w); lz = lerp(lz, T.z, w); }
-        const des = atan2(lx - B.x, lz - B.z); th = des; const off = wrap(des - B.h); yaw = clamp(off * 1.2, -0.85, 0.85); low = usa ? lerp(0.35, 0.95, clamp(1.5 - gap / 4)) * (0.55 + 0.45 * B.nobleza) : 0.55; rate = 2.1 + B.v * 0.28; tv = vmax * (usa && gap < 3 ? 0.62 : 1);
-        if (P) { rate = 2.6 + B.nobleza * 1.8; { const vn = (TH1 - TH0) / P.dur * 1.12; tv = clamp(vn + (gap - 0.55) * 2.4, 0.7, vmax * 0.8); } if (B.vicio === 'corto' && T.p > 0.4) tv *= 0.7; if (B.vicio === 'derrote' && !P.derr && T.p > 0.4) { P.derr = true; B.toss = 1; this.emit('derrote'); if (gap < 0.85) this.enganchon(P, 0.8); P.banda *= 0.7; } }
+          const n = 0.55 + 0.45 * B.nobleza, a = T.h + T.side * PI / 2, o = clamp((gap - 0.5) * 0.09, 0, 0.3) * n; lx += sin(a) * o; lz += cos(a) * o; } if (B.vicio === 'cuela' && usa && gap < 4) { const w = P ? clamp(0.3 + 0.3 * B.sentido + 0.45 * max(0, abs(P.x) - 0.25) - (I.side === T.side ? 0.3 : 0), 0.1, 0.85) : 0.3; lx = lerp(lx, T.x, w); lz = lerp(lz, T.z, w); }
+        const des = atan2(lx - B.x, lz - B.z); th = des; const off = wrap(des - B.h); yaw = clamp(off * 1.2, -0.85, 0.85); low = usa ? lerp(0.35, 0.95, clamp(1.5 - gap / 4)) * (0.55 + 0.45 * B.nobleza) : 0.55; rate = 2.1 + B.v * 0.28; tv = vmax * (usa && gap < 3 ? 0.8 : 1);
+        if (P) { rate = 3 + B.nobleza * 1.8; tv = clamp(P.vl * (1 + 0.3 * clamp(P.x, -1, 1)) + (gap - 0.55) * 3.2, 1.3, vmax); if (B.vicio === 'corto' && T.p > 0.4) tv *= 0.7; if (B.vicio === 'derrote' && !P.derr && T.p > 0.4) { P.derr = true; B.toss = 1; this.emit('derrote'); if (gap < 0.85) this.enganchon(P, 0.8); P.banda *= 0.7; } }
         if (!P && usa && gap < 2.3) this.jurisdiccion(gap); if (!usa) { if (B.tS > 4.5 || (d > 4 && abs(off) > 2)) this.sale(); if (['caido'].includes(T.st)) this.sale(); } if (usa && !P && B.tS > 8) { B.st = 'mira'; B.tS = 0; } if (!P && usa && abs(off) > 1.9 && gap < 3) this.sale(); break; }
-      case 'sale': { tv = vmax * lerp(0.75, 0.25, clamp(B.tS / 1.2)); th = B.hS; low = 0.25; const L = (B.largo || 1) * (this.tool === 'muleta' ? 0.75 : 1); if (B.tS > 0.55 * L + 0.25) { th = toT; rate = 2.5 + B.bravura * 0.9 + this.ligar; tv = 2.3; if (abs(wrap(toT - B.h)) < 0.35) { B.st = 'mira'; B.tS = this.ligar * 0.7; } } if (B.tS > 5) { B.st = 'mira'; B.tS = 0; } break; }
+      case 'sale': { tv = vmax * lerp(0.72, 0.42, clamp(B.tS / 1.3)); th = B.hS; low = lerp(0.6, 0.2, clamp(B.tS / 0.6)); const L = (B.largo || 1) * (this.tool === 'muleta' ? 0.75 : 1); if (B.tS > 0.5 * L + 0.4) { th = toT; rate = 2.7 + B.bravura * 0.9 + this.ligar; tv = 2.6; if (abs(wrap(toT - B.h)) < 0.35) { B.st = 'mira'; B.tS = this.ligar * 0.7; } } if (B.tS > 5) { B.st = 'mira'; B.tS = 0; } break; }
       case 'prende': case 'cornea': case 'quite': { const o = B.st === 'quite' ? this.toroQuite(B) : this.toroCogida(dt, B, T); ({ tv, th, low, yaw, rate } = o); break; }
       case 'guiado': { th = atan2(B.gx - B.x, B.gz - B.z); const g = hypot(B.gx - B.x, B.gz - B.z); tv = g > 0.4 ? min(B.gv || 3, g * 2 + 0.6) : 0; if (g <= 0.45) { th = B.gh ?? B.h; if (!B.lleg) { B.lleg = true; this.emit('llega'); } } low = B.glow || 0.1; rate = 3; break; }
       case 'quieto': { tv = 0; low = B.glow ?? 0.3; break; }
@@ -79,13 +82,13 @@ export class Lidia {
     if (inn < 1.6 && !['guiado', 'quieto', 'muerto', 'salida'].includes(B.st)) { const c = atan2(-B.x, -B.z), o = wrap(c - B.h); if (abs(o) > 1.2 && !this.P) { th = c; rate = 4; tv = min(tv, 2.5); } }
     const acc = tv > B.v ? 5 + B.mov * 5 : this.P ? 11 : 9; B.v += clamp(tv - B.v, -acc * dt, acc * dt); const tr = clamp(wrap(th - B.h) * 5, -rate, rate); B.turn = lerp(B.turn, tr, 1 - exp(-10 * dt)); if (B.st !== 'muerto') B.h = wrap(B.h + B.turn * dt); B.x += sin(B.h) * B.v * dt; B.z += cos(B.h) * B.v * dt; this.inside(B, 1.15); B.low = low; B.yaw = lerp(B.yaw, yaw, 1 - exp(-9 * dt)); if (B.v > 3) B.energia = max(0, B.energia - dt * 0.0052 * (1.5 - B.fuerza0) * (1 + B.castigo)); else B.energia = min(1, B.energia + dt * 0.0012);
   }
-  sale() { const B = this.B; B.st = 'sale'; B.tS = 0; B.hS = B.h; B.largo = 0.6 + B.mov * 0.9; }
+  sale() { const B = this.B; B.st = 'sale'; B.tS = 0; B.hS = wrap(B.h + clamp(B.turn, -1.6, 1.6) * 0.18); B.largo = 0.6 + B.mov * 0.9; }
   jurisdiccion(gap) { const T = this.T, I = this.input, S = SUERTES[T.act]; if (T.st !== 'cite') return; if (!this.avisado) { this.avisado = true; this.emit('llegando', { mec: S.mec }); } if (S.mec === 'toque') { if (gap < 0.55) { this.iniPase(); this.P.tocado = true; this.P.timing = 0.12; this.emit('toque', { q: 0 }); } return; } if (I.hold && gap < 2.0) { this.iniPase(); this.P.antic = max(0, gap - 1.5); } else if (gap < 0.4) { this.iniPase(); this.P.tarde = true; } }
 
   // ---- Pase ----
   iniPase() {
     const T = this.T, B = this.B, S = SUERTES[T.act], [nx, nz] = this.nose(), [lx, lz] = this.lure(), al = abs(wrap(atan2(T.x - B.x, T.z - B.z) - B.h)), dc = B.d0 || 5; this.avisado = false; const ideal = 3.5 + B.bravura * 5.5 * B.energia, enS = this.t - this.tUlt < 5;
-    this.P = { id: T.act, mec: S.mec, dif: S.dif, val: S.val, t: 0, u: 0, x: clamp((hypot(nx - lx, nz - lz) - 1.15) * 0.55, -0.55, 0.6), dur: (S.t === 'capote' ? 1.45 : 1.75) - B.mov * 0.35 + (1 - B.energia) * 0.35 + (this.st.temple - 85) * 0.006, brio: 0.45 + 1.1 * (1 - B.nobleza) + 0.35 * B.bravura, vL: 1, vB0: 0.25 + 0.5 * (1 - B.nobleza) + 0.2 * B.bravura, fase: this.r() * 6.28, gap0: hypot(nx - lx, nz - lz), banda: 0, n: 0, lentoN: 0, minC: 9, enganche: 0, antic: 0, timing: null, seg: 0, arr: 0, baja: 0, coloc: clamp(1.08 - al * 0.8 - (enS ? abs(dc - 3) * 0.04 : abs(dc - ideal) * 0.07), 0.15, 1), mov: this.quieto, sube: false, quite: 0, dc }; T.st = 'pase'; T.tS = 0; T.p = 0; B.st = 'pase'; this.emit('pase', { id: T.act });
+    this.P = { id: T.act, mec: S.mec, dif: S.dif, val: S.val, t: 0, u: 0, x: clamp((hypot(nx - lx, nz - lz) - 1.15) * 0.55, -0.55, 0.6), vp: clamp((S.t === 'capote' ? 2.75 : 2.5) + B.mov * 0.7 - (1 - B.energia) * 0.6 - (this.st.temple - 85) * 0.012, 2, 3.4), vl: 0, brio: 0.45 + 1.1 * (1 - B.nobleza) + 0.35 * B.bravura, vL: 1, vB0: 0.25 + 0.5 * (1 - B.nobleza) + 0.2 * B.bravura, fase: this.r() * 6.28, gap0: hypot(nx - lx, nz - lz), banda: 0, n: 0, lentoN: 0, minC: 9, enganche: 0, antic: 0, timing: null, seg: 0, arr: 0, baja: 0, coloc: clamp(1.08 - al * 0.8 - (enS ? abs(dc - 3) * 0.04 : abs(dc - ideal) * 0.07), 0.15, 1), mov: this.quieto, sube: false, quite: 0, dc }; this.P.vl = clamp(B.v, this.P.vp, 4.6); T.st = 'pase'; T.tS = 0; T.p = 0; B.st = 'pase'; this.emit('pase', { id: T.act });
   }
   enganchon(P, k = 1) { P.enganche += k; this.emit('enganchon'); this.B.aprendido = clamp(this.B.aprendido + 0.02); }
   pase(dt) {
@@ -94,8 +97,8 @@ export class Lidia {
     // Mantener acelera la mano y soltar la frena; el toro empuja a tirones según su brío.
     const man = S.mec !== 'toque'; if (man) { P.u = clamp(P.u + (I.hold ? 5.2 : -5.2) * dt, -1.1, as > 0.8 && P.x > 0.15 ? 0.45 : 1.15); P.x += (P.u * 1.9 + P.brio * sin(P.t * 4.2 + P.fase)) * dt - P.x * as * 1.5 * dt; } else P.x += ((1 - (P.timing ?? 0.3)) * (P.gap0 > 1 ? 0.9 : -0.9)) * dt;
     const g2 = I.side && man ? I.side * T.side : 0; T.rad = clamp(T.rad + g2 * 0.7 * dt, 0.92, 1.5); T.handY = lerp(T.handY, P.mec === 'temple' ? 0.78 : 0.88, 1 - exp(-3 * dt));
-    const w0 = (TH1 - TH0) / (P.dur * (B.vicio === 'corto' && T.p > 0.4 ? 1.5 : 1)); T.theta += w0 * (1 + 0.42 * clamp(P.x, -1.4, 1.6)) * dt; T.p = clamp((T.theta - TH0) / (TH1 - TH0)); const W = 0.3 * this.dif.banda * (0.72 + this.st.temple / 320); P.W = W;
-    if (P.t > 0.1) { P.n += dt; P.banda += clamp(1.55 - abs(P.x) / W * 0.75) * dt; P.lentoN += clamp((3.1 - B.v) / 1.5) * dt; const f = cos(wrap(atan2(lx - B.x, lz - B.z) - B.h)); if (f > 0.35 && gap < 2) P.seg = T.p; }
+    P.vl = lerp(P.vl, P.vp, 1 - exp(-3.2 * dt)); const w0 = P.vl / this.porRad() * (B.vicio === 'corto' && T.p > 0.4 ? 0.68 : 1); T.theta += w0 * (1 + 0.42 * clamp(P.x, -1.4, 1.6)) * dt; T.p = clamp((T.theta - TH0) / (TH1 - TH0)); const W = 0.3 * this.dif.banda * (0.72 + this.st.temple / 320); P.W = W;
+    if (P.t > 0.1) { P.n += dt; P.banda += clamp(1.55 - abs(P.x) / W * 0.75) * dt; P.lentoN += clamp((4.6 - B.v) / 2) * dt; const f = cos(wrap(atan2(lx - B.x, lz - B.z) - B.h)); if (f > 0.35 && gap < 2) P.seg = T.p; }
     if ((P.x < -0.85 || (gap < 0.05 && P.t > 0.35)) && P.t > 0.2 && !(P.eT > this.t)) { this.enganchon(P, 0.5); P.eT = this.t + 0.4; }
     const c = this.holgura(); P.minC = min(P.minC, c);
     if (S.mec === 'subir' && (I.up || (as > 0.7 && T.p > 0.6)) && T.p > 0.35 && !P.sube) { P.sube = true; P.timing = clamp(1.1 - abs(T.p - 0.6) * 2.2); this.emit('toque', { q: P.timing }); }
@@ -118,7 +121,7 @@ export class Lidia {
     if (T.st === 'pase') { this.pase(dt); this.quieto += dt; T.v = 0; T.look = 0; return; }
     if (T.st === 'recupera') { if (T.tS > 0.28) { T.p = 0; const k = 1 - exp(-6 * dt); T.h = wrap(T.h + wrap(toB - T.h) * k); } if (T.tS > 0.55) { T.st = 'libre'; const c = this.cola; this.cola = null; const id = c && this.t - c.t < 2 ? c.id : null; const prev = T.act; T.act = null; T.theta = TH0; if (id) this.suerte(id); else if (I.sigue === prev && SUERTES[prev]?.mec === 'temple') this.suerte(prev); } if (m > 0.3 && T.tS > 0.35) { T.st = 'libre'; T.act = null; T.theta = TH0; } }
     if (T.st === 'cite') { const k = 1 - exp(-5 * dt); T.h = wrap(T.h + wrap(toB - T.h) * (d > 2.6 || B.st !== 'embiste' ? k : 0)); T.v = 0; if (m > 0.15) { const s = 0.95; tv = s * m; T.x += I.mx * s * dt; T.z += I.mz * s * dt; T.v = tv; this.quieto = 0; if (I.run) { T.st = 'libre'; T.act = null; } } else this.quieto += dt; }
-    else if (T.st === 'libre') { const vm = I.run ? 5.6 : 2.3; tv = vm * m; T.v += clamp(tv - T.v, -14 * dt, 11 * dt); if (m > 0.1) { const a = atan2(I.mx, I.mz); T.x += I.mx / max(m, 0.001) * T.v * dt; T.z += I.mz / max(m, 0.001) * T.v * dt; const near = d < 9 && !I.run, back = near && cos(wrap(a - toB)) < -0.2; T.back = back; const f = near ? toB + clamp(wrap(a - toB), -0.6, 0.6) * (back ? 0 : 1) : a; T.h = wrap(T.h + wrap(f - T.h) * (1 - exp(-10 * dt))); this.quieto = 0; } else { T.v = max(0, T.v - 14 * dt); if (d < 16) T.h = wrap(T.h + wrap(toB - T.h) * (1 - exp(-4 * dt))); this.quieto += dt; } T.look = clamp(wrap(toB - T.h), -1, 1); }
+    else if (T.st === 'libre') { const vm = I.run ? 6 : 2.8; tv = vm * m; T.v += clamp(tv - T.v, -20 * dt, 18 * dt); if (m > 0.1) { const a = atan2(I.mx, I.mz); T.x += I.mx / max(m, 0.001) * T.v * dt; T.z += I.mz / max(m, 0.001) * T.v * dt; const near = d < 9 && !I.run, back = near && cos(wrap(a - toB)) < -0.2; T.back = back; const f = near ? toB + clamp(wrap(a - toB), -0.6, 0.6) * (back ? 0 : 1) : a; T.h = wrap(T.h + wrap(f - T.h) * (1 - exp(-10 * dt))); this.quieto = 0; } else { T.v = max(0, T.v - 14 * dt); if (d < 16) T.h = wrap(T.h + wrap(toB - T.h) * (1 - exp(-4 * dt))); this.quieto += dt; } T.look = clamp(wrap(toB - T.h), -1, 1); }
     else if (T.st === 'adorno') { T.p = clamp(T.tS / 3); T.v = 0; if (this.desp.pel && T.tS > 1.5) { this.desp.pel = false; this.arranca(true); T.st = 'libre'; T.act = null; this.emit('aviso', { m: '¡Se arranca!' }); } else if (T.tS >= 3) { T.st = 'libre'; T.act = null; T.p = 0; const q = clamp(4.2 + this.desp.dom * 5 + this.st.valor / 100 - (this.pases.filter((p) => p.id === 'desplante').length) * 2.2, 1, 9.5), z = {}; for (const c of CATS) z[c] = q; const pz = { id: 'desplante', n: 'Desplante', t: 'muleta', q, v: z, minC: 1, tm: this.t, lim: true }; this.pases.push(pz); this.emocion = clamp(this.emocion + (q - 4) * 2, 0, 100); this.emit('valor', { pz, serie: 0, ole: q > 5 }); } }
     else if (T.st === 'susto') this.pasoSusto(dt); else if (T.st === 'caido') this.pasoCaido(dt); else if (T.st === 'levantar') this.pasoLevantar();
     this.inside(T, 0.55);
