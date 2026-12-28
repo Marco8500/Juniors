@@ -228,11 +228,9 @@ for ch in cadena(chaq, Qc, lambda m: (m[:, 2] > .02) & (np.abs(m[:, 0]) < .19) &
         for dx, R_ in ((.020, .0118), (.047, .0138)): p, n = SC(q + [s * dx, .004, 0]); cazoleta(p, n, R_, R_ * .5, dx > .03); cuelga(p + n * .004 + [0, -R_ * .7, 0], .62, np.array([0, -1, .04]), n); pts.append(p + n * .002)
         C = np.linspace(q, pts[1], 9); C = np.array([SC(c)[0] + SC(c)[1] * .0022 for c in C])
         for e in (-.0035, .0035): P, I = tubo(C + [0, e, 0], .0018); pega(P, I, 9)
-# taleguilla: golpes en lo alto del muslo, cordón y machos bajo la rodilla
+# taleguilla: cordón y machos bajo la rodilla
 ST = Sobre(TALE, len(tale.Q), tale.I)
 for s in (1, -1):
-    for x, y in ((.088, .005), (.094, -.045), (.100, -.095)):
-        k = np.where((ST.P[:, 0] * s > 0) & (ST.N[:, 2] > .2))[0]; i = k[np.argmin((np.abs(ST.P[k, 0]) - x) ** 2 + (ST.P[k, 1] - yc - y) ** 2)]; p, n = ST(ST.P[i]); cazoleta(p, n, .0138, .0068); cuelga(p + n * .004 - [0, .010, 0], .66, np.array([0, -1, .02]), n)
     for ch in cadena(tale, ST.P, lambda m: (m[:, 1] < yk + .1) & (m[:, 0] * s > 0)):
         C = np.vstack([ch, ch[:2]]); C = C + (C - ch.mean(0)) * [1, 0, 1] / np.linalg.norm((C - ch.mean(0)) * [1, 0, 1], axis=1)[:, None] * .0018
         for e in (.010, .0165): P, I = tubo(C + [0, e, 0], .0027); pega(P, I, 9)
