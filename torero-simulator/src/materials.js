@@ -45,7 +45,7 @@ const T = (v) => ({ t: 'sampler2D', value: v });
 
 // ---- Pelajes ----
 export const COATS = {
-  negro: ['#0c0a09', '#1a1512', 0], 'negro bragado': ['#0c0a09', '#d8d0c4', 1], 'negro mulato': ['#17110d', '#2f231a', 0],
+  negro: ['#0d0c0d', '#1a1512', 0], 'negro bragado': ['#0c0a09', '#d8d0c4', 1], 'negro mulato': ['#17110d', '#2f231a', 0],
   colorado: ['#46240f', '#69401f', 0], castaño: ['#3a1c0e', '#140b07', 2], cárdeno: ['#8a8987', '#151516', 3], 'cárdeno oscuro': ['#5a5a5b', '#0f0f11', 3],
   'berrendo en negro': ['#0e0c0b', '#ddd6ca', 4], 'berrendo en colorado': ['#46240f', '#d9cfbd', 4], jabonero: ['#a88d68', '#c8b08a', 0],
   ensabanado: ['#cfc6b6', '#e8e1d4', 0], burraco: ['#0d0b0a', '#c9c1b5', 5], chorreado: ['#432213', '#120b08', 6], melocotón: ['#95603a', '#b98357', 0],
@@ -80,7 +80,7 @@ export function bullMaterial(base) { // con base: capas de pelo que comparten su
       { float claro=smoothstep(.02,.16,dot(cA,vec3(.3,.6,.1)))*(1.-step(2.5,pat)*step(pat,3.5)); float cabos=max(max(smoothstep(.5,.16,P.y+.1*(n2.r-.5)),.75*smoothstep(.96,1.2,P.z+.05*(n2.g-.5))),.5*smoothstep(1.12,1.36,P.y+.08*(n2.r-.5))*step(P.z,.95)); col*=1.-claro*.62*cabos; col*=1.+claro*(.42*(n1.g-.5)+.55*(n2.b-.5)+.3*(fur.a-.5)); col=mix(col,vec3(dot(col,vec3(.34))),claro*.12*smoothstep(.4,.8,n1.b)); }
       col=mix(col,cB*(.82+.3*fur.a),clamp(m,0.,1.));
       col*=.42+.75*fur.b+.35*(fur.a-.5); float mo=smoothstep(1.12,1.32,P.y)*smoothstep(.25,.5,P.z)*(1.-smoothstep(1.02,1.12,P.z));
-      grd=fg*(.55+.3*mo)+triG(ng,P*vec3(3.,2.,1.2),RN,1.)*.07; rough=mix(.6,.4,sudor)-.14*fur.b+.1*mo+.2*smoothstep(.01,.12,dot(cA,vec3(.33)))+.12*smoothstep(.0008,.005,fwidth(P.y)+fwidth(P.z));
+      grd=fg*(.55+.3*mo)+triG(ng,P*vec3(3.,2.,1.2),RN,1.)*.07; rough=mix(.5,.34,sudor)-.14*fur.b+.1*mo+.2*smoothstep(.01,.12,dot(cA,vec3(.33)))+.12*smoothstep(.0008,.005,fwidth(P.y)+fwidth(P.z))+.3*(n2.g-.5)+.18*(n1.b-.5);
       { float cu=smoothstep(.5,.66,P.z)*(1.-smoothstep(.9,1.02,P.z))*smoothstep(.62,.78,P.y)*(1.-smoothstep(1.2,1.34,P.y))*smoothstep(.06,.16,abs(P.x)); float f1=(P.z*.86-P.y*.5)*92.+n2.r*7.+n1.g*5., pl=pow(.5+.5*sin(f1),3.); float ij=smoothstep(-.18,-.34,P.z)*(1.-smoothstep(-.42,-.5,P.z))*smoothstep(.56,.68,P.y)*(1.-smoothstep(.86,.98,P.y)); float f2=(P.y*.5+P.z)*74.+n2.g*8.; float cd=smoothstep(.2,.3,P.z)*(1.-smoothstep(.44,.52,P.z))*smoothstep(.6,.66,P.y)*(1.-smoothstep(.74,.82,P.y)); float am=cu*(.35+.65*n1.b); vec3 dv=vec3(0.,-.5,.86); grd+=dv*cos(f1)*.36*am+vec3(0.,.45,.9)*cos(f2)*.2*max(ij*.8,cd); col*=1.-.24*am*pl; }
       float curl=smoothstep(1.36,1.44,P.y)*smoothstep(.84,.92,P.z)*(1.-smoothstep(1.02,1.1,P.z)); grd+=curl*triG(ng,P*14.,RN,0.)*.9; rough+=curl*.25; col*=1.-curl*.35*tri(nt,P*14.,RN).b;
       { float x=abs(P.x); vec2 q=mat2(.82,-.57,.57,.82)*(vec2(x,P.y)-vec2(.0415,1.186)); float fr=smoothstep(1.235,1.262,P.z), ol=length(q/vec2(.0165,.0092)); float h=-.007*smoothstep(1.05,.35,ol)*fr+.0025*smoothstep(1.75,1.25,ol)*smoothstep(.95,1.25,ol)*fr; float bo=abs(P.y-(1.131-.10*(1.29-P.z))), lb=smoothstep(1.150,1.175,P.z); h-=.0022*smoothstep(.006,.001,bo)*lb; float oj=length(vec3(x,P.yz)-vec3(.112,1.282,1.083)); h+=.0009*sin(clamp((oj-.027)/.007,0.,2.)*3.1416)*smoothstep(.052,.036,oj)*smoothstep(.026,.03,oj);

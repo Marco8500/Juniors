@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { BURLADEROS, BSEP } from './salida.js';
-import { noiseTex, sandTex, rng, hash, canvasTex } from './textures.js';
+import { noiseTex, sandTex, pisadasTex, rng, hash, canvasTex } from './textures.js';
 import { LIG } from './materials.js';
 import { materialGentio, sector } from './gentio.js';
 const TAU = Math.PI * 2, { sin, cos, max, min, abs } = Math;
@@ -48,7 +48,7 @@ export function archMaterial() {
       .replace('#include <color_fragment>', `#include <color_fragment>
         vec3 an=abs(vWN); float ang=atan(vW.x,vW.z); vec2 uvw=an.y>.6?vW.xz:vec2(ang*length(vW.xz),vW.y); vec4 n1=texture2D(nt,uvw*.045), n2=texture2D(nt,uvw*.4); float k=floor(vK+.5), rg=.88; float dist=length(vViewPosition), fade=smoothstep(70.,18.,dist);
         diffuseColor.rgb*=.72+.32*n1.g+.24*n2.g; diffuseColor.rgb*=1.-.22*smoothstep(.55,.8,texture2D(nt,vec2(uvw.x*.2,uvw.y*.02)).g)*step(an.y,.5);
-        if(k==1.){ vec2 b=uvw*vec2(4.,13.); b.x+=.5*step(.5,fract(b.y*.5)); vec2 f=fract(b); float mo=max(smoothstep(.06,.02,f.x)+smoothstep(.94,.98,f.x),smoothstep(.14,.06,f.y)+smoothstep(.86,.94,f.y)); float id=fract(sin(dot(floor(b),vec2(12.9,78.2)))*43758.5); diffuseColor.rgb*=mix(1.,(.8+.4*id),fade); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.6,.52,.42),clamp(mo,0.,1.)*.55*fade); }
+        if(k==1.){ fade*=smoothstep(.55,.22,fwidth(uvw.y)*13.); vec2 b=uvw*vec2(4.,13.); b.x+=.5*step(.5,fract(b.y*.5)); vec2 f=fract(b); float mo=max(smoothstep(.06,.02,f.x)+smoothstep(.94,.98,f.x),smoothstep(.14,.06,f.y)+smoothstep(.86,.94,f.y)); float id=fract(sin(dot(floor(b),vec2(12.9,78.2)))*43758.5); diffuseColor.rgb*=mix(1.,(.8+.4*id),fade); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.6,.52,.42),clamp(mo,0.,1.)*.55*fade); }
         else if(k==2.){ float rows=length(vW.xz)*2.6; float f=fract(ang*220.), g=fract(rows); diffuseColor.rgb*=mix(1.,(.55+.6*sin(f*3.14159))*(.7+.45*g),smoothstep(90.,25.,dist)); }
         else if(k==3.){ vec2 b=uvw*vec2(5.,1.); float id=fract(sin(floor(b.x)*91.7)*4375.5); diffuseColor.rgb*=.8+.3*id*fade; diffuseColor.rgb*=1.-.5*fade*smoothstep(.05,.01,min(fract(b.x),1.-fract(b.x))); diffuseColor.rgb*=.85+.3*texture2D(nt,uvw*vec2(3.,.15)).b; rg=.42+.25*n2.g; }
         else if(k==4.){ vec2 b=uvw*vec2(1.,1.9); b.x+=.5*step(.5,fract(b.y*.5)); vec2 f=fract(b); float mo=smoothstep(.04,.01,min(min(f.x,1.-f.x),min(f.y,1.-f.y)*.6)); float id=fract(sin(dot(floor(b),vec2(12.9,78.2)))*43758.5); diffuseColor.rgb*=(.78+.36*id)*(1.-.45*mo*fade)*(.75+.5*n2.b); }`)
@@ -57,24 +57,24 @@ export function archMaterial() {
   return m;
 }
 function sandMaterial(albero, r, ex, hi) {
-  const m = mate({ color: new THREE.Color(albero).lerp(new THREE.Color('#b59a78'), 0.38), roughness: 0.96 }), cv = document.createElement('canvas'); cv.width = cv.height = hi ? 2048 : 1024; const cx = cv.getContext('2d'); cx.fillStyle = '#808080'; cx.fillRect(0, 0, cv.width, cv.width);
-  const tr = new THREE.CanvasTexture(cv); tr.anisotropy = 4; const U = { st: { value: sandTex(1024) }, nt: { value: noiseTex() }, tr: { value: tr }, R: { value: r }, ex: { value: ex }, wet: { value: 0 } }; m.userData = { U, cx, cv, tr, r: r + 1 };
+  const m = mate({ color: new THREE.Color(albero).lerp(new THREE.Color('#a8957a'), 0.62), roughness: 0.97 }), cv = document.createElement('canvas'); cv.width = cv.height = hi ? 2048 : 1024; const cx = cv.getContext('2d'); cx.fillStyle = '#808080'; cx.fillRect(0, 0, cv.width, cv.width);
+  const tr = new THREE.CanvasTexture(cv); tr.anisotropy = 4; const U = { st: { value: sandTex(1024) }, hu: { value: pisadasTex() }, nt: { value: noiseTex() }, tr: { value: tr }, R: { value: r }, ex: { value: ex }, wet: { value: 0 } }; m.userData = { U, cx, cv, tr, r: r + 1 };
   m.onBeforeCompile = (s) => { luzCielo(s);
     Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xyz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; uniform sampler2D st,nt,tr; uniform float R,ex; vec3 sN;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; uniform sampler2D st,nt,tr,hu; uniform float R,ex; vec3 sN;')
       .replace('#include <color_fragment>', `#include <color_fragment>
         vec2 p=vW.xz; float d=length(vViewPosition); vec4 a=texture2D(st,p*.42), n=texture2D(nt,p*.021);
         #ifdef LIGERO
-          vec4 b=texture2D(st,p.yx*.117+.3), c=a, n2=n.gbra;
+          vec4 b=texture2D(st,p.yx*.117+.3), c=a, n2=n.gbra, H=texture2D(hu,p*.1667+(n.rg-.5)*.12);
         #else
-          vec4 b=texture2D(st,p.yx*.117+.3), c=texture2D(st,p*1.7), n2=texture2D(nt,p*.09);
+          vec4 b=texture2D(st,p.yx*.117+.3), c=texture2D(st,p*1.7), n2=texture2D(nt,p*.09), H=mix(texture2D(hu,p*.1667),texture2D(hu,mat2(.45,.89,-.89,.45)*p*.139+.37),smoothstep(.42,.58,n.g));
         #endif
         vec2 tuv=vec2(p.x/ex,p.y)/(2.*(R+1.))+.5; float t0=texture2D(tr,tuv).r, e=1./1400.; vec2 tg=vec2(texture2D(tr,tuv+vec2(e,0.)).r-t0,texture2D(tr,tuv+vec2(0.,e)).r-t0);
-        float h=a.a*.55+b.a*.25+c.a*.2; diffuseColor.rgb*=.62+.62*h; diffuseColor.rgb*=.86+.3*n.r+.1*(n2.g-.5); diffuseColor.rgb*=mix(1.,clamp(t0*2.,.45,1.25),.85); { float q=length(vec2(p.x/ex,p.y)), l=min(abs(q-(R-7.)),abs(q-(R-10.))); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.78,.73),smoothstep(.075,.05,l)*clamp(.35+h*.7,0.,.82)); } // las dos rayas del tercio de varas
+        float h=a.a*.55+b.a*.25+c.a*.2; diffuseColor.rgb*=.62+.62*h; { float hum=smoothstep(.42,.72,n2.r*.6+n.g*.4); diffuseColor.rgb*=mix(vec3(1.1,1.08,1.06),vec3(.8,.76,.71),hum*.75); diffuseColor.rgb*=.9+.2*n.r+.12*(n2.g-.5); } float pisa=(.35+.65*smoothstep(.3,.6,n.b))*(1.-.75*smoothstep(R-2.2,R-.4,length(vec2(p.x/ex,p.y)))), hoyo=H.b*pisa; diffuseColor.rgb*=(1.-.5*hoyo)*(1.+.22*(H.a-.5)*pisa); diffuseColor.rgb*=mix(1.,clamp(t0*2.,.45,1.25),.85); { float q=length(vec2(p.x/ex,p.y)), l=min(abs(q-(R-7.)),abs(q-(R-10.))); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.78,.73),smoothstep(.075,.05,l)*clamp(.35+h*.7,0.,.82)*(1.-.75*smoothstep(.1,.5,hoyo))); } // las dos rayas del tercio de varas
 
-        float rr=length(vec2(p.x/ex,p.y)); float w=max(.055+.02*n2.b,fwidth(rr)*.9); float l=smoothstep(w,w*.55,abs(rr-(R-7.)))+smoothstep(w,w*.55,abs(rr-(R-10.))); l*=smoothstep(.2,.45,a.a+n2.b*.4)*(t0>.55||t0<.45?.35:1.); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.83,.77),clamp(l,0.,1.)*.8);
+        float rr=length(vec2(p.x/ex,p.y)); float w=max(.055+.02*n2.b,fwidth(rr)*.9); float l=smoothstep(w,w*.55,abs(rr-(R-7.)))+smoothstep(w,w*.55,abs(rr-(R-10.))); l*=(1.-.8*smoothstep(.08,.4,hoyo))*smoothstep(.2,.45,a.a+n2.b*.4)*(t0>.55||t0<.45?.35:1.); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.83,.77),clamp(l,0.,1.)*.8);
         diffuseColor.rgb*=1.-.35*smoothstep(R-1.2,R,rr);
-        vec3 na=a.xyz*2.-1., nb=b.xyz*2.-1., nc=c.xyz*2.-1.; vec2 g=na.xy*.75+nb.yx*.6+nc.xy*.45*smoothstep(14.,2.,d)-tg*3.5; g*=mix(1.,.45,smoothstep(12.,60.,d)); sN=normalize(vec3(g.x,1.,g.y));`)
+        vec3 na=a.xyz*2.-1., nb=b.xyz*2.-1., nc=c.xyz*2.-1.; vec2 g=na.xy*.75+nb.yx*.6+nc.xy*.45*smoothstep(14.,2.,d)-tg*3.5+(H.xy*2.-1.)*1.5*pisa; g*=mix(1.,.45,smoothstep(12.,60.,d)); sN=normalize(vec3(g.x,1.,g.y));`)
       .replace('#include <normal_fragment_maps>', 'normal=normalize((viewMatrix*vec4(sN,0.)).xyz);');
   };
   return m;
@@ -99,15 +99,15 @@ function crowdMaterial() {
       float alt=max(position.y,0.); transformed.x+=sin(uT*(.5+inf.y*.6)+ph)*.022*alt; transformed.z+=(sin(uT*.37+ph*2.)*.03+inf.x*.05*uEx+up*.07)*alt; transformed.y+=up*.13*step(-.02,position.y)*smoothstep(-.1,.5,position.y);
       if(position.y>.52&&br<.1&&!pano){ float g=sin(uT*.23+ph*3.)*.35*step(.4,inf.z), c=cos(g), n=sin(g); vec2 q=transformed.xz-vec2(0.,.06); transformed.xz=vec2(c*q.x+n*q.y,-n*q.x+c*q.y)+vec2(0.,.06); }
       vec3 bc=color.rgb*color.rgb; float lm=dot(bc,vec3(.3,.59,.11));
-      vC=part<.5?mix(cl*clamp(lm*5.+.42,.5,1.15),bc,inf.w):part<1.5?bc*mix(vec3(.62,.55,.5),vec3(.95,.86,.8),inf.z):part<2.5?mix(bc,bc*vec3(2.,1.5,1.1),step(.75,inf.x)*inf.y):part<3.5?mix(bc,cl.zyx*lm*2.4+.02,step(.45,inf.x)*.8):part>4.5&&part<5.5?vec3(.9):bc; vC*=mix(.45,1.,smoothstep(-.25,.35,position.y));`);
+      vC=part<.5?mix(cl*clamp(lm*5.+.42,.5,1.15),bc,inf.w):part<1.5?bc*mix(vec3(.62,.55,.5),vec3(.95,.86,.8),inf.z):part<2.5?mix(bc,bc*vec3(2.,1.5,1.1),step(.75,inf.x)*inf.y):part<3.5?mix(bc,cl.zyx*lm*2.4+.02,step(.45,inf.x)*.8):part>4.5&&part<5.5?vec3(.9):bc; vC=(vC*.97+vec3(.01,.009,.008))*mix(.5,1.,smoothstep(-.25,.35,position.y));`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vC;').replace('#include <color_fragment>', 'diffuseColor.rgb=vC;').replace('#include <normal_fragment_begin>', 'float faceDirection=1.; vec3 normal=length(vNormal)<1e-3||!(dot(vNormal,vNormal)<9.)?normalize(vViewPosition):normalize(vNormal); if(dot(normal,vViewPosition)<0.) normal=normalize(normal+normalize(vViewPosition)*.3); vec3 nonPerturbedNormal=normal;'); };
   return m;
 }
-const PAL = { mixto: ['#e9e6df', '#dfe6ee', '#9fb7cf', '#2e4a6e', '#8c2f2f', '#c9b38a', '#3e5b45', '#d8c2c6', '#1d1f25', '#e3d27a', '#b7674a'], sevilla: ['#f2efe8', '#e4e0d2', '#c9d6e2', '#22304a', '#1b1c22', '#d8c7a4', '#a63a3a', '#f0dcd8'], pamplona: ['#f4f3ef', '#f1efea', '#eeece6', '#f6f5f2', '#e8e5de', '#c4202a'] };
+const PAL = { mixto: ['#e4e1da', '#d6dee8', '#9fb7cf', '#52749c', '#a34a48', '#c9b38a', '#6b8a70', '#d8b9bf', '#565b66', '#dccb84', '#c07a5e', '#b9c4cc', '#8fa9c4', '#39424f', '#6e3034'], sevilla: ['#e8e4dc', '#dcd6c6', '#bccbda', '#4a5f80', '#565861', '#d2bf9a', '#a85552', '#e2c8c4', '#94abc4', '#c8b48e', '#2f3a4c'], pamplona: ['#f4f3ef', '#f1efea', '#eeece6', '#f6f5f2', '#e8e5de', '#c4202a'] };
 
 const PI_ = Math.PI;
 export function buildPlaza(d, q, rend) {
-  const root = new THREE.Group(), r = d.r, ex = d.ex, b = new Builder(ex), rnd = rng(hash(d.id)), F = (f) => d.feats.includes(f), wall = col(d.wall), trim = col(d.trim), bar = shade(col(d.barrera), 0.8), fr = col(d.franja), door = col(d.puerta), seat = col(d.seat), CA = 2.1, seg = 160;
+  const root = new THREE.Group(), r = d.r, ex = d.ex, b = new Builder(ex), rnd = rng(hash(d.id)), F = (f) => d.feats.includes(f), wall = col(d.wall).clone().offsetHSL(0, d.wk === 1 ? -0.14 : -0.04, 0), trim = col(d.trim), bar = shade(col(d.barrera).clone().offsetHSL(0, -0.08, 0), 0.5), fr = col(d.franja), door = shade(d.puerta, 0.46), seat = col(d.seat), CA = 2.1, seg = 160;
   // Barrera con estribo y burladeros
   const doors = [[Math.PI, 3.4, 'toriles'], [0, 4, 'cuadrillas'], [Math.PI * 0.5, 3.6, 'arrastre']], isDoor = (a) => doors.find(([o, w]) => abs(Math.atan2(sin(a - o), cos(a - o))) * r < w / 2);
   for (let i = 0; i < seg; i++) { const a = i / seg * TAU, c = (i + 1) / seg * TAU, D = isDoor((a + c) / 2); if (D && D[2] === 'toriles') continue; const cl = D ? shade(door, 1.35) : bar; const Q = (r1, y1, r2, y2, cc, k) => b.quad(b.at(c, r1, y1), b.at(a, r1, y1), b.at(a, r2, y2), b.at(c, r2, y2), cc, k); Q(r, 0, r, 1.18, cl, 3); if (!D) { Q(r - 0.02, 0.98, r - 0.02, 1.1, fr, 0); Q(r - 0.2, 0.3, r - 0.2, 0.42, fr, 3); Q(r - 0.2, 0.42, r, 0.42, fr, 3); } Q(r, 1.18, r + 0.14, 1.18, D ? cl : fr, 3); b.quad(b.at(a, r + 0.14, 0), b.at(c, r + 0.14, 0), b.at(c, r + 0.14, 1.18), b.at(a, r + 0.14, 1.18), shade(cl, 0.7), 3); }
@@ -165,7 +165,7 @@ export function buildPlaza(d, q, rend) {
   for (let i = 0; i < 26; i++) { const a = rnd() * TAU; if (!isDoor(a)) Nr.push([a, r + 1.55, 0.62, -1]); }
   const cm = crowdMaterial(), mk = (list, k) => {
     if (!list.length) return; const g = personGeo(k), im = new THREE.InstancedMesh(g, cm, list.length), inf = new Float32Array(list.length * 4), cl = new Float32Array(list.length * 3), M = new THREE.Object3D(), c = new THREE.Color(), traje = /[057]$/.test(k), pam = d.publico === 'pamplona';
-    list.forEach(([a, rr, yy], i) => { M.position.set(...b.at(a + (rnd() - 0.5) * 0.004, rr - 0.1, yy + 0.01)); M.rotation.set(0, Math.atan2(-M.position.x, -M.position.z) + (rnd() - 0.5) * 0.45, 0); const s = 0.9 + rnd() * 0.12; M.scale.set((rnd() < 0.5 ? -1 : 1) * s, s, s); M.updateMatrix(); im.setMatrixAt(i, M.matrix); inf.set([rnd(), rnd(), rnd(), traje && !pam && rnd() < 0.5 ? 1 : 0], i * 4); c.set(pal[(rnd() * pal.length) | 0]).offsetHSL((rnd() - 0.5) * 0.03, -0.12, (rnd() - 0.5) * 0.12); c.multiplyScalar(0.8); cl.set([c.r, c.g, c.b], i * 3); });
+    list.forEach(([a, rr, yy], i) => { M.position.set(...b.at(a + (rnd() - 0.5) * 0.004, rr - 0.1, yy + 0.01)); M.rotation.set(0, Math.atan2(-M.position.x, -M.position.z) + (rnd() - 0.5) * 0.45, 0); M.scale.setScalar(0.9 + rnd() * 0.12); M.updateMatrix(); im.setMatrixAt(i, M.matrix); inf.set([rnd(), rnd(), rnd(), traje && !pam && rnd() < 0.5 ? 1 : 0], i * 4); c.set(pal[(rnd() * pal.length) | 0]).offsetHSL((rnd() - 0.5) * 0.03, -0.12, (rnd() - 0.5) * 0.12); c.multiplyScalar(0.8); cl.set([c.r, c.g, c.b], i * 3); });
     g.setAttribute('inf', new THREE.InstancedBufferAttribute(inf, 4)); g.setAttribute('cl', new THREE.InstancedBufferAttribute(cl, 3)); im.receiveShadow = true; im.computeBoundingSphere(); im.boundingSphere.radius += 1.2; im.userData.publico = 1; root.add(im); };
   const NS = 8, sect = (L, niv) => { const c = Array.from({ length: NS * 8 }, () => []); for (const x of L) c[(Math.floor((((x[0] % TAU) + TAU) % TAU) / TAU * NS) % NS) * 8 + ((rnd() * 8) | 0)].push(x); c.forEach((l, i) => mk(l, niv + (i % 8))); }; // por sectores, para no dibujar lo que queda fuera de cámara
   sect(Nr, 'c'); sect(S, 'l');

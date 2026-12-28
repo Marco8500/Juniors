@@ -4,7 +4,7 @@ export const AVISO = 'Representación ilustrativa genérica. No es un retrato ni
 
 // st: técnica, temple, valor, mando, colocación, popularidad, arte
 const T = (id, nombre, completo, pais, estilo, esp, st, look, bio) => ({ id, nombre, completo, pais, estilo, esp, st: { tecnica: st[0], temple: st[1], valor: st[2], mando: st[3], colocacion: st[4], popularidad: st[5], arte: st[6] }, look, bio });
-const L = (traje, bordado, estilo = 'clasico', x = {}) => ({ traje, bordado, estilo, medias: '#d9718f', faja: '#101010', capote: '#c2185b', capoteVuelta: '#e2b01c', muleta: '#b01018', piel: 1, pelo: 'negro', constitucion: 'atletico', altura: 1.76, barba: 0.35, ...x });
+const L = (traje, bordado, estilo = 'clasico', x = {}) => ({ traje, bordado, estilo, medias: '#d9718f', faja: '#101010', capote: '#c1107a', capoteVuelta: '#e2b01c', muleta: '#b01018', piel: 1, pelo: 'negro', constitucion: 'atletico', altura: 1.76, barba: 0.35, ...x });
 export const ORO = '#d9a441', PLATA = '#c9ccd2', AZABACHE = '#1c1a1c', BLANCO = '#e8e2d2';
 // Estatura, complexión, pelo y rasgos son aproximaciones orientativas de diseño, no medidas ni retratos.
 export const TOREROS = [

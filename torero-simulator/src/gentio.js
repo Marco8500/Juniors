@@ -24,7 +24,7 @@ export function materialGentio(r, gente, CROWD, luzCielo, mate) {
         vec3 transformed=sitio.xyz+dcha*(position.x*${ANC.toFixed(1)}+sw)*esc+vec3(0.,h*esc+up*.12,0.); transformed.xz-=fr*(sin(uT*.37+ph*2.)*.03+up*.05)*alt;
         float ux=step(.5,inf.x)>.5?.5-position.x:position.x+.5; vU=vec2((floor(sitio.w+.5)+mix(.01,.99,ux))/${N}.,(pose+mix(.004,.996,position.y+.5))/${POS}.); vCl=cl; vI=vec4(inf.xyz,h);`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vU; varying vec3 vCl; varying vec4 vI; uniform sampler2D at,pt;').replace('#include <color_fragment>', `vec4 A=texture2D(at,vU); if(A.a<.3) discard; vec3 bc=A.rgb/A.a; bc*=bc; vec3 w=texture2D(pt,vU).rgb/A.a; float lm=dot(bc,vec3(.3,.59,.11));
-        vec3 q=bc; q=mix(q,vCl*clamp(lm*5.+.35,.4,1.1),clamp(w.r,0.,1.)); q=mix(q,bc*mix(vec3(.62,.55,.5),vec3(.95,.86,.8),vI.z),clamp(w.g,0.,1.)); q=mix(q,mix(bc,vCl.zyx*lm*2.4+.02,step(.45,vI.x)*.8),clamp(w.b,0.,1.)); diffuseColor.rgb=q*mix(.45,1.,smoothstep(-.25,.35,vI.w));`)
+        vec3 q=bc; q=mix(q,vCl*clamp(lm*5.+.35,.4,1.1),clamp(w.r,0.,1.)); q=mix(q,bc*mix(vec3(.62,.55,.5),vec3(.95,.86,.8),vI.z),clamp(w.g,0.,1.)); q=mix(q,mix(bc,vCl.zyx*lm*2.4+.02,step(.45,vI.x)*.8),clamp(w.b,0.,1.)); diffuseColor.rgb=(q*.92+vec3(.008,.007,.006))*mix(.5,1.,smoothstep(-.25,.35,vI.w));`)
       .replace('float faceDirection = gl_FrontFacing ? 1.0 : - 1.0;', 'float faceDirection=1.;').replace('#include <normal_fragment_begin>', 'float faceDirection=1.; vec3 normal=normalize(vNormal); vec3 nonPerturbedNormal=normal;');
   };
   return m;

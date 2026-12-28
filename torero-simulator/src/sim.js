@@ -79,7 +79,7 @@ export class Lidia {
       case 'prende': case 'cornea': case 'quite': { const o = B.st === 'quite' ? this.toroQuite(B) : this.toroCogida(dt, B, T); ({ tv, th, low, yaw, rate } = o); break; }
       case 'guiado': { th = atan2(B.gx - B.x, B.gz - B.z); const g = hypot(B.gx - B.x, B.gz - B.z); tv = g > 0.4 ? min(B.gv || 3, g * 2 + 0.6) : 0; if (g <= 0.45) { th = B.gh ?? B.h; if (!B.lleg) { B.lleg = true; this.emit('llega'); } } low = B.glow || 0.1; rate = 3; break; }
       case 'sigue': { // embebido en el capote: va detrás del vuelo y se para cuando se para la tela
-        B.llama = max(0, (B.llama || 0) - dt); th = toT; const g = d - 2.75; tv = d > 11 && !B.llama ? 0 : g > 0.15 ? min(5.2, g * 1.9 + 0.3) : 0; low = lerp(0.75, 0.2, clamp((d - 3) / 6)); yaw = clamp(wrap(toT - B.h), -0.7, 0.7); rate = 2.6; break; }
+        const q = B.sig || T, aq = atan2(q.x - B.x, q.z - B.z), dq = hypot(q.x - B.x, q.z - B.z); B.llama = max(0, (B.llama || 0) - dt); th = aq; const g = dq - (B.cerca || 2.75); tv = dq > 11 && !B.llama ? 0 : g > 0.15 ? min(5.2, g * 1.9 + 0.3) : 0; low = lerp(0.75, 0.2, clamp((dq - 3) / 6)); yaw = clamp(wrap(aq - B.h), -0.7, 0.7); rate = 2.6; break; } // B.sig: el peón que lo lleva; si no, el matador
       case 'sujeto': { tv = 0; th = B.gh ?? B.h; yaw = B.gyaw || 0; low = B.glow ?? 0.25; rate = 0.9; break; }
       case 'quieto': { tv = 0; low = B.glow ?? 0.3; break; }
       case 'muerto': { tv = 0; B.down = 1; low = 0.4; break; }

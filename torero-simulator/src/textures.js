@@ -50,6 +50,18 @@ export const sandTex = (n = 1024) => memo('sand' + n, () => {
   }
   return tex(d, n, 16);
 });
+// Albero pisado: pezuñas hendidas, zapatillas, arrastres y terrones en una losa de seis metros. RG normal, B hondura, A altura
+export const pisadasTex = () => memo('pisadas', () => {
+  const n = 1024, k = n / 6, r = rng(41), h = new Float32Array(n * n), f = fbm(n, 12, 5, 23, 0.6), f2 = fbm(n, 48, 4, 29, 0.62), w = (x, y, v) => { h[(((y | 0) % n) + n) % n * n + (((x | 0) % n) + n) % n] += v; };
+  const huella = (cx, cy, a, L, A, hondo, forma) => { const c = Math.cos(a), s = Math.sin(a), R = Math.ceil(Math.max(L, A) * k * 1.9); for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) { const u = (x * c + y * s) / (A * k), v = (-x * s + y * c) / (L * k), q = forma(u, v) + (f2[((((cy + y) | 0) % n + n) % n) * n + ((((cx + x) | 0) % n + n) % n)] - 0.5) * 1.5; if (q < 1.7) w(cx + x, cy + y, q < 0.85 ? -hondo : q < 1.05 ? -hondo * (1.05 - q) / 0.2 : hondo * 0.62 * Math.sin((q - 1.05) / 0.65 * Math.PI) * (v > 0 ? 1 : 0.55)); } };
+  const elipse = (u, v) => Math.hypot(u, v), hendida = (u, v) => { const g = Math.abs(u) - 0.52; return Math.max(0, Math.hypot(g / 0.44, v * (1 + 0.25 * v)) + (Math.abs(u) < 0.1 ? 0.5 : 0)); }, suela = (u, v) => Math.hypot(u / (v > 0.1 ? 1 : v < -0.45 ? 0.82 : 0.62), v);
+  for (let i = 0; i < 620; i++) { const x = r() * n, y = r() * n, a = r() * 6.283, t = r(), g = 0.35 + 0.65 * r(); if (t < 0.4) huella(x, y, a, 0.062, 0.05, 0.75 * g, hendida); else if (t < 0.52) huella(x, y, a, 0.125, 0.045, 0.45 * g, suela); else huella(x, y, a, 0.03 + r() * r() * 0.13, 0.022 + r() * 0.03, 0.8 * g, elipse); }
+  for (let i = 0; i < 2600; i++) huella(r() * n, r() * n, r() * 6.283, 0.008 + r() * r() * 0.03, 0.007 + r() * r() * 0.02, -(0.2 + r() * 0.5), elipse); // terrones
+  for (let i = 0; i < h.length; i++) h[i] += (f[i] - 0.5) * 1.1;
+  const d = new Uint8Array(n * n * 4), at = (x, y) => h[((y + n) % n) * n + ((x + n) % n)];
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = y * n + x, dx = at(x + 1, y) - at(x - 1, y), dy = at(x, y + 1) - at(x, y - 1), q = 1.7, l = Math.hypot(dx * q, dy * q, 1); d.set([(-dx * q / l * 0.5 + 0.5) * 255, (-dy * q / l * 0.5 + 0.5) * 255, Math.min(255, Math.max(0, -h[i] * 230)), Math.min(255, Math.max(0, 128 + h[i] * 105))], i * 4); }
+  return tex(d, n, 16);
+});
 // Bordados del traje: R = hilo metálico, G = altura, B = lentejuelas
 export const embroidery = (style) => memo('emb' + style, () => {
   const n = 512, mk = () => { const c = document.createElement('canvas'); c.width = c.height = n; return c; };

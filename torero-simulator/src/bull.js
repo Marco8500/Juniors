@@ -31,7 +31,7 @@ export class BullModel {
     const em = new THREE.MeshStandardMaterial({ color: '#0a0605', roughness: 0.06 }); for (const s of [1, -1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.024, 20, 14), em); e.position.set(s * 0.1055, 1.282, 1.083); this.rig.attach('head', e);
       for (const [r, y0, y1, up] of [[0.0272, 0, 1.12, 1], [0.0268, 0, 0.82, -1]]) { const l = new THREE.Mesh(new THREE.SphereGeometry(r, 22, 10, 0, TAU, y0, y1), this.parp ||= new THREE.MeshStandardMaterial({ color: '#0c0a09', roughness: 0.6, side: 2 })); l.position.copy(e.position); l.quaternion.setFromUnitVectors(v(0, 1, 0), v(s * -0.12, up, -0.18).normalize()); this.rig.attach('head', l); } } // párpados: el globo queda dentro de la cuenca
     this.steps = []; this.sticks = []; this.stickGeo = new THREE.CylinderGeometry(0.009, 0.009, 0.68, 6); const r = rng(4), pal = ['#e8e4da', '#c9202c', '#e6b32a', '#2a7a3c', '#2c55a8', '#e8e4da'];
-    for (let i = 0; i < 6; i++) { const s = new THREE.Group(), m = new THREE.Mesh(this.stickGeo, new THREE.MeshStandardMaterial({ color: pal[i >> 1], roughness: 0.9 })); m.position.y = 0.34; m.castShadow = true; const n = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.05, 0.03), new THREE.MeshStandardMaterial({ color: pal[(i >> 1) + 1], roughness: 1, side: 2 }), 46); const M = new THREE.Matrix4(); for (let q = 0; q < 46; q++) { M.makeRotationFromEuler(new THREE.Euler(r(), r() * 6, r())); M.setPosition((r() - 0.5) * 0.03, 0.06 + q * 0.0125, (r() - 0.5) * 0.03); n.setMatrixAt(q, M); } s.add(m, n); s.position.set((i % 2 ? 1 : -1) * (0.045 + (i >> 1) * 0.02), 1.36, 0.5 - (i >> 1) * 0.05); s.rotation.set(-0.7, 0, (i % 2 ? -1 : 1) * 0.55); s.visible = false; this.rig.attach('chest', s); this.sticks.push(s); }
+    for (let i = 0; i < 6; i++) { const s = new THREE.Group(), m = new THREE.Mesh(this.stickGeo, new THREE.MeshStandardMaterial({ color: pal[i >> 1], roughness: 0.9 })); m.position.y = 0.34; m.castShadow = true; const n = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.05, 0.03), new THREE.MeshStandardMaterial({ color: pal[(i >> 1) + 1], roughness: 1, side: 2 }), 46); const M = new THREE.Matrix4(); for (let q = 0; q < 46; q++) { M.makeRotationFromEuler(new THREE.Euler(r(), r() * 6, r())); M.setPosition((r() - 0.5) * 0.03, 0.06 + q * 0.0125, (r() - 0.5) * 0.03); n.setMatrixAt(q, M); } s.add(m, n); s.position.set((i % 2 ? 1 : -1) * (0.1 + (i >> 1) * 0.03), 1.366 - (i >> 1) * 0.014, 0.5 - (i >> 1) * 0.055); s.visible = false; s.userData.t = 9; this.rig.attach('chest', s); this.sticks.push(s); }
     this.s = { ph: 0, v: 0, low: 0, yaw: 0, turn: 0, toss: 0, down: 0, breath: 0, t: 0, w: [1, 0, 0], tail: 0, tailV: 0 };
     if (scene) scene.add(this.group);
   }
@@ -47,7 +47,9 @@ export class BullModel {
     const w = clamp((b.peso - 420) / 220), tr = b.trapio / 100, mu = b.musculatura / 100; this.scale = lerp(0.9, 1.05, w * 0.6 + tr * 0.4); this.group.scale.setScalar(this.scale); u.fat.value = lerp(-0.022, 0.028, w); u.hump.value = lerp(-0.02, 0.05, mu); u.largo.value = lerp(-0.04, 0.05, (hash(b.nombre + 'l') % 100) / 100); u.ancho.value = lerp(-0.06, 0.09, w * 0.6 + mu * 0.4);
     for (const h of this.horns) { h.parent.remove(h); h.geometry.dispose(); } { const m = new THREE.Mesh(hornGeo(this.geos.horns, b.encornadura, lerp(0.74, 1.0, tr), hash(b.nombre)), this.hornMat); m.castShadow = true; this.rig.attach('head', m); this.horns = [m]; } this.setSticks(0);
   }
-  setSticks(n) { this.sticks.forEach((s, i) => { s.visible = i < n; }); }
+  setSticks(n) { this.sticks.forEach((s, i) => { if (i < n && !s.visible) s.userData.t = 0; s.visible = i < n; }); }
+  // Recién clavadas quedan de pie; el arpón se articula y caen a los costados, donde se mecen con el trote
+  cuelgan(dt, g, mv, ph) { for (let i = 0; i < 6; i++) { const s = this.sticks[i]; if (!s.visible) break; const k = i % 2 ? 1 : -1, u = s.userData, c = smooth(0.12, 0.7, u.t += dt), w = Math.sin(ph * (1 + g) + i * 1.3) * (0.05 * mv + 0.09 * g), r = 0.3 * g + 0.06 * mv + 0.22 * Math.sin(Math.min(1, u.t * 0.8) * Math.PI) * c; _t.set(k * lerp(0.28, 0.6 + r * 0.6 + w, c), lerp(0.88, -0.78 + r, c), lerp(0.3, -0.1 - 0.35 * g + w, c)).normalize(); s.quaternion.setFromUnitVectors(ARRIBA, _t); } }
   // st: {x,z,h,v,turn,low,yaw,toss,down,lie}
   update(st, dt) {
     this.steps.length = 0; const s = this.s, r = this.rig, b = r.b; s.t += dt;
@@ -57,8 +59,8 @@ export class BullModel {
     this.group.position.set(st.x, 0, st.z); this.group.rotation.set(0, st.h, 0);
     const ph = s.ph * TAU, idle = 1 - mv, br = Math.sin(s.t * lerp(2.2, 5, st.tired || 0)) * 0.008;
     const pitch = Math.sin(ph + 0.6) * 0.075 * g + Math.sin(ph * 2) * 0.012 * wk * mv, bob = (Math.sin(ph) * 0.045 * g + Math.abs(Math.sin(ph)) * 0.03 * tr) - s.low * 0.05 - S * S * 0.12 - s.kneel * 0.22; const D = s.down;
-    r.rootOff.set(0, bob + br * 0.3 - D * 0.68, 0);
-    const lean = clamp(-s.turn * V0 * 0.022, -0.16, 0.16);
+    s.tamb = damp(s.tamb || 0, st.tamb || 0, 3, dt); s.pies = st.pies || 0; { const m = Math.abs(s.pies - (s.pies0 ?? s.pies)) / Math.max(dt, 1e-4); s.pies0 = s.pies; s.pisa = damp(s.pisa || 0, clamp(m * 0.5), 14, dt); } this.cuelgan(dt, g, mv, ph); r.rootOff.set(0, bob + br * 0.3 - D * 0.68 - s.tamb * 0.05, 0);
+    const lean = clamp(-s.turn * V0 * 0.022, -0.16, 0.16) + s.tamb * 0.07 * Math.sin(s.t * 2.3) * (1 - D);
     r.fk(b.root, pitch * 0.8 + s.kneel * 0.1, 0, lean + D * 1.25); r.fk(b.spine, -pitch * 0.9 + s.low * 0.03 + br, s.turn * 0.09, 0); r.fk(b.chest, -pitch * 0.5 + s.low * 0.05, s.turn * 0.1, 0);
     const nod = Math.sin(ph + 2.4) * 0.09 * g + Math.sin(ph * 2 + 1) * 0.035 * wk * mv, L = s.low, hy = s.yaw;
     r.fk(b.neck, 0.1 + L * 0.5 - s.toss * 0.5 + nod + D * 0.1, hy * 0.3 + s.turn * 0.05, 0); r.fk(b.neck2, 0.08 + L * 0.5 - s.toss * 0.4 + nod * 0.4, hy * 0.35, hy * 0.1); { const e = this.oreja = (this.oreja || 0) * 0.96 + (Math.sin(s.t * 1.3) * Math.sin(s.t * 3.7) > 0.72 ? 0.04 : 0), al = 0.25 * mv + 0.3 * L; for (const k of [1, -1]) r.fk(b[k > 0 ? 'earL' : 'earR'], 0, k * (al + e * (k > 0 ? 0.5 : 0.2)), k * (-0.1 + e * 0.3)); } r.fk(b.head, 0.05 + L * 0.12 - s.toss * 0.5 + Math.sin(s.t * 0.8) * 0.03 * idle, hy * 0.3 + Math.sin(s.t * 0.37) * 0.08 * idle * (1 - L), s.toss * 0.25);
@@ -70,7 +72,7 @@ export class BullModel {
       if (u < duty) q = 0.5 - u / duty; else { sw = (u - duty) / (1 - duty); const e = sw * sw * (3 - 2 * sw); q = e - 0.5; y = Math.sin(sw * Math.PI) * lerp(0.11, 0.24, g) * mv; }
       z = S * q; const gx = f ? clamp(s.turn * H.rest.z * (duty / f) * q, -0.16, 0.16) : 0, gz = f ? clamp(-s.turn * H.rest.x * (duty / f) * q, -0.1, 0.1) : 0; // al girar, cada pata deshace el giro mientras pisa
       if (idle > 0.5 && st.paw && k === 'FR') { const q = (s.t * 1.1) % 1; z = Math.sin(q * TAU) * -0.16; y = Math.max(0, Math.cos(q * TAU)) * 0.13; }
-      const bias = F ? 0.03 + g * 0.1 : g * 0.12; const tgt = _t.copy(H.rest); tgt.z += z + gz + bias * mv; tgt.y += y; tgt.x += gx; if (s.kneel > 0.05 && F) { tgt.z -= 0.25 * s.kneel; }
+      const bias = F ? 0.03 + g * 0.1 : g * 0.12; const tgt = _t.copy(H.rest); tgt.z += z + gz + bias * mv; tgt.y += y; tgt.x += gx + s.tamb * 0.06 * (k[1] === 'L' ? 1 : -1); if (idle > 0.05 && s.pies) { const e = (k[1] === 'L' ? 1 : -1) * (F ? 1 : -0.45) * s.pies; tgt.z += e * 0.15 * idle; if (F && (s.pies > 0) !== (k[1] === 'L')) tgt.y += s.pisa * 0.07 * idle; } if (s.kneel > 0.05 && F) { tgt.z -= 0.25 * s.kneel; }
       const swing = clamp(z * (F ? 0.85 : 0.75), -0.45, 0.45); r.fk(U, -swing - (F ? s.low * 0.08 : 0) - y * (F ? 0.8 : 0.5) - s.kneel * (F ? 0.5 : 0) - pitch * 0.4, 0, 0);
       if (D > 0.01) { const c = lerp(0, 0.75, D) * (F ? 1 : 0.7); r.fk(M, F ? c : c * 0.8, 0, 0); r.fk(C, F ? -c * 0.9 : -c, 0, 0); r.fk(H, 0, 0, 0); if (D > 0.02) { _q.copy(M.q); } }
       if (D <= 0.6) { const qm = _q1.copy(M.q), qc = _q2.copy(C.q); r.up(U); r.ik(M, C, H.rest, tgt, F ? FWD : BACK, F ? FWD : BACK); if (D > 0.01) { M.q.slerp(qm, D / 0.6); C.q.slerp(qc, D / 0.6); r.up(M); r.up(C); } }
@@ -83,4 +85,4 @@ export class BullModel {
   nosePoint(out) { return this.point('head', _n.set(0, 1.14, 1.27), out); }
   point(bone, rest, out) { this.rig.modelPoint(this.rig.b[bone], rest, out); return this.group.localToWorld(out); }
 }
-const _t = v(0, 0, 0), _n = v(0, 0, 0), _q = new THREE.Quaternion(), _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), X = v(1, 0, 0), FWD = v(0, 0, 1), BACK = v(0, 0, -1);
+const ARRIBA = v(0, 1, 0), _t = v(0, 0, 0), _n = v(0, 0, 0), _q = new THREE.Quaternion(), _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), X = v(1, 0, 0), FWD = v(0, 0, 1), BACK = v(0, 0, -1);
