@@ -9,28 +9,34 @@ const LEGS = [['FL', 'shoulderL', 'forearmL', 'cannonFL', 'hoofFL'], ['FR', 'sho
 // desfases de cada pata: paso, trote, galope
 const OFF = { FL: [0.25, 0.5, 0.42], FR: [0.75, 0, 0.55], HL: [0, 0, 0], HR: [0.5, 0.5, 0.13] };
 
-function hornGeo(side, type, len) {
-  // type: abierto, veleto, cornidelantero, gacho, astifino
-  const o = { abierto: [0.34, 0.12, 0.13], veleto: [0.24, 0.1, 0.34], cornidelantero: [0.2, 0.3, 0.14], gacho: [0.27, 0.2, -0.03], astifino: [0.27, 0.17, 0.22] }[type] || [0.27, 0.17, 0.2];
-  const c = new THREE.CatmullRomCurve3([v(0.085, 1.385, 1.185), v(0.17, 1.405, 1.18), v(0.1 + o[0] * 0.7 * len, 1.4 + o[2] * 0.16, 1.2 + o[1] * 0.42 * len), v(0.1 + o[0] * len, 1.4 + o[2] * 0.52 * len, 1.21 + o[1] * 0.92 * len), v(0.1 + o[0] * 0.93 * len, 1.4 + o[2] * len, 1.22 + o[1] * 1.22 * len)]);
-  const N = 26, M = 12, P = [], col = [], I = [], f = c.computeFrenetFrames(N); const a = new THREE.Color('#8f8468'), b = new THREE.Color('#d8ccb0'), k = new THREE.Color('#15110e'), t = new THREE.Color();
-  for (let i = 0; i <= N; i++) { const u = i / N, p = c.getPointAt(u), r = 0.036 * Math.pow(1 - u, 0.62) + 0.0015 + (u < 0.2 ? Math.sin(u * 160) * 0.0012 : 0); t.copy(a).lerp(b, smooth(0, 0.25, u)).lerp(k, smooth(0.62, 0.95, u)); for (let j = 0; j < M; j++) { const q = (j / M) * TAU, d = f.normals[i].clone().multiplyScalar(Math.cos(q) * r).addScaledVector(f.binormals[i], Math.sin(q) * r); P.push((p.x + d.x) * side, p.y + d.y, p.z + d.z); col.push(t.r, t.g, t.b); if (i < N) { const A = i * M + j, B = i * M + (j + 1) % M; side > 0 ? I.push(A, B, A + M, B, B + M, A + M) : I.push(A, A + M, B, B, A + M, B + M); } } }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
+// Encornaduras: se deforma el asta base a lo largo de su recorrido (u: 0 cepa, 1 pitón)
+const ASTAS = { abierto: [0.11, -0.05, 0.0, 1], veleto: [-0.01, 0.07, -0.05, 1], cornidelantero: [-0.03, -0.13, 0.13, 0.95], gacho: [0.03, -0.27, 0.07, 1], astifino: [0.02, -0.03, 0.04, 0.8] };
+const HC = ['#9b8b68', '#d9ccae', '#2b241d'].map((c) => new THREE.Color(c)), _hc = new THREE.Color();
+function hornGeo(base, type, len, seed) {
+  const g = new THREE.BufferGeometry(), P = base.attributes.position.array.slice(), u = base.attributes.ao.array, o = ASTAS[type] || ASTAS.astifino, col = new Float32Array(P.length), B = 24, C = [new Float32Array(B * 3), new Float32Array(B * 3)], n = [new Float32Array(B), new Float32Array(B)]; const k = u.length;
+  for (let i = 0; i < k; i++) { const s = P[i * 3] > 0 ? 0 : 1, b = Math.min(B - 1, Math.floor((u[i] / 254) * B)); n[s][b]++; for (let a = 0; a < 3; a++) C[s][b * 3 + a] += P[i * 3 + a]; }
+  for (let s = 0; s < 2; s++) for (let b = 0; b < B; b++) for (let a = 0; a < 3; a++) C[s][b * 3 + a] /= n[s][b] || 1;
+  for (let i = 0; i < k; i++) {
+    const s = P[i * 3] > 0 ? 0 : 1, sg = s ? -1 : 1, t = u[i] / 254, f = clamp(t * B - 0.5, 0, B - 1.001), b = Math.floor(f), w = Math.pow(t, 1.5), r = lerp(1.04, o[3] * 0.92, smooth(0, 0.4, t)), as = 1 + (s ? -1 : 1) * ((seed % 7) - 3) * 0.012;
+    for (let a = 0; a < 3; a++) { const c = lerp(C[s][b * 3 + a], C[s][(b + 1) * 3 + a], f - b), c0 = C[s][a], d = P[i * 3 + a] - c, L = lerp(1, len * as, smooth(0, 0.25, t)); P[i * 3 + a] = c0 + (c - c0) * L + d * r + o[a] * w * (a ? 1 : sg) - (a ? 0 : sg * 0.05 * (1 - smooth(0, 0.1, t))); }
+    _hc.copy(HC[0]).lerp(HC[1], smooth(0.02, 0.2, t)).lerp(HC[2], smooth(0.62, 0.9, t)); const v2 = 1 - 0.1 * (0.5 + 0.5 * Math.sin(t * 150)) * smooth(0.3, 0.05, t); col[i * 3] = _hc.r * v2; col[i * 3 + 1] = _hc.g * v2; col[i * 3 + 2] = _hc.b * v2;
+  }
+  g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(base.index); g.computeVertexNormals(); return g;
 }
 export class BullModel {
   constructor(models, scene) {
-    this.rig = new Rig(BULL); this.group = this.rig.group; this.mat = bullMaterial(); this.mesh = this.rig.mesh(models.body, this.mat);
+    this.rig = new Rig(BULL); this.group = this.rig.group; this.mat = bullMaterial(); this.mesh = this.rig.mesh(models.body, this.mat); this.geos = models;
     this.hornMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.32 }); this.horns = [];
-    const em = new THREE.MeshStandardMaterial({ color: '#0a0605', roughness: 0.06 }); for (const s of [1, -1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.027, 16, 12), em); e.position.set(s * 0.111, 1.283, 1.297); this.rig.attach('head', e); }
+    const em = new THREE.MeshStandardMaterial({ color: '#0a0605', roughness: 0.06 }); for (const s of [1, -1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.024, 20, 14), em); e.position.set(s * 0.112, 1.282, 1.083); this.rig.attach('head', e); }
     this.steps = []; this.sticks = []; this.stickGeo = new THREE.CylinderGeometry(0.009, 0.009, 0.68, 6); const r = rng(4), pal = ['#e8e4da', '#c9202c', '#e6b32a', '#2a7a3c', '#2c55a8', '#e8e4da'];
-    for (let i = 0; i < 6; i++) { const s = new THREE.Group(), m = new THREE.Mesh(this.stickGeo, new THREE.MeshStandardMaterial({ color: pal[i >> 1], roughness: 0.9 })); m.position.y = 0.34; m.castShadow = true; const n = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.05, 0.03), new THREE.MeshStandardMaterial({ color: pal[(i >> 1) + 1], roughness: 1, side: 2 }), 46); const M = new THREE.Matrix4(); for (let q = 0; q < 46; q++) { M.makeRotationFromEuler(new THREE.Euler(r(), r() * 6, r())); M.setPosition((r() - 0.5) * 0.03, 0.06 + q * 0.0125, (r() - 0.5) * 0.03); n.setMatrixAt(q, M); } s.add(m, n); s.position.set((i % 2 ? 1 : -1) * (0.05 + (i >> 1) * 0.02), 1.5, 0.52 - (i >> 1) * 0.06); s.rotation.set(-0.7, 0, (i % 2 ? -1 : 1) * 0.55); s.visible = false; this.rig.attach('chest', s); this.sticks.push(s); }
+    for (let i = 0; i < 6; i++) { const s = new THREE.Group(), m = new THREE.Mesh(this.stickGeo, new THREE.MeshStandardMaterial({ color: pal[i >> 1], roughness: 0.9 })); m.position.y = 0.34; m.castShadow = true; const n = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.05, 0.03), new THREE.MeshStandardMaterial({ color: pal[(i >> 1) + 1], roughness: 1, side: 2 }), 46); const M = new THREE.Matrix4(); for (let q = 0; q < 46; q++) { M.makeRotationFromEuler(new THREE.Euler(r(), r() * 6, r())); M.setPosition((r() - 0.5) * 0.03, 0.06 + q * 0.0125, (r() - 0.5) * 0.03); n.setMatrixAt(q, M); } s.add(m, n); s.position.set((i % 2 ? 1 : -1) * (0.045 + (i >> 1) * 0.02), 1.36, 0.5 - (i >> 1) * 0.05); s.rotation.set(-0.7, 0, (i % 2 ? -1 : 1) * 0.55); s.visible = false; this.rig.attach('chest', s); this.sticks.push(s); }
     this.s = { ph: 0, v: 0, low: 0, yaw: 0, turn: 0, toss: 0, down: 0, breath: 0, t: 0, w: [1, 0, 0], tail: 0, tailV: 0 };
     if (scene) scene.add(this.group);
   }
   setLook(b) {
     const u = this.mat.userData.u, c = COATS[b.pelaje] || COATS.negro; u.cA.value.set(c[0]); u.cB.value.set(c[1]); u.pat.value = c[2]; u.seed.value = (hash(b.nombre) % 97) * 0.137; u.dust.value = 0.15;
-    const w = clamp((b.peso - 420) / 220), tr = b.trapio / 100, mu = b.musculatura / 100; this.scale = lerp(0.9, 1.05, w * 0.6 + tr * 0.4); this.group.scale.setScalar(this.scale); u.fat.value = lerp(-0.022, 0.028, w); u.hump.value = lerp(-0.02, 0.07, mu);
-    for (const h of this.horns) { h.parent.remove(h); h.geometry.dispose(); } this.horns = [1, -1].map((s) => { const m = new THREE.Mesh(hornGeo(s, b.encornadura, lerp(0.85, 1.2, tr)), this.hornMat); m.castShadow = true; this.rig.attach('head', m); return m; }); this.setSticks(0);
+    const w = clamp((b.peso - 420) / 220), tr = b.trapio / 100, mu = b.musculatura / 100; this.scale = lerp(0.9, 1.05, w * 0.6 + tr * 0.4); this.group.scale.setScalar(this.scale); u.fat.value = lerp(-0.022, 0.028, w); u.hump.value = lerp(-0.02, 0.05, mu); u.largo.value = lerp(-0.04, 0.05, (hash(b.nombre + 'l') % 100) / 100); u.ancho.value = lerp(-0.06, 0.09, w * 0.6 + mu * 0.4);
+    for (const h of this.horns) { h.parent.remove(h); h.geometry.dispose(); } { const m = new THREE.Mesh(hornGeo(this.geos.horns, b.encornadura, lerp(0.74, 1.0, tr), hash(b.nombre)), this.hornMat); m.castShadow = true; this.rig.attach('head', m); this.horns = [m]; } this.setSticks(0);
   }
   setSticks(n) { this.sticks.forEach((s, i) => { s.visible = i < n; }); }
   // st: {x,z,h,v,turn,low,yaw,toss,down,lie}
@@ -46,7 +52,7 @@ export class BullModel {
     const lean = clamp(-s.turn * V0 * 0.022, -0.16, 0.16);
     r.fk(b.root, pitch * 0.8 + s.kneel * 0.1, 0, lean + D * 1.25); r.fk(b.spine, -pitch * 0.9 + s.low * 0.03 + br, s.turn * 0.09, 0); r.fk(b.chest, -pitch * 0.5 + s.low * 0.05, s.turn * 0.1, 0);
     const nod = Math.sin(ph + 2.4) * 0.09 * g + Math.sin(ph * 2 + 1) * 0.035 * wk * mv, L = s.low, hy = s.yaw;
-    r.fk(b.neck, -0.12 + L * 0.62 - s.toss * 0.5 + nod + D * 0.1, hy * 0.3 + s.turn * 0.05, 0); r.fk(b.neck2, -0.1 + L * 0.5 - s.toss * 0.4 + nod * 0.4, hy * 0.35, hy * 0.1); r.fk(b.head, 0.08 - L * 0.32 - s.toss * 0.5 + Math.sin(s.t * 0.8) * 0.03 * idle, hy * 0.3 + Math.sin(s.t * 0.37) * 0.08 * idle * (1 - L), s.toss * 0.25);
+    r.fk(b.neck, 0.1 + L * 0.5 - s.toss * 0.5 + nod + D * 0.1, hy * 0.3 + s.turn * 0.05, 0); r.fk(b.neck2, 0.08 + L * 0.5 - s.toss * 0.4 + nod * 0.4, hy * 0.35, hy * 0.1); { const e = this.oreja = (this.oreja || 0) * 0.96 + (Math.sin(s.t * 1.3) * Math.sin(s.t * 3.7) > 0.72 ? 0.04 : 0), al = 0.25 * mv + 0.3 * L; for (const k of [1, -1]) r.fk(b[k > 0 ? 'earL' : 'earR'], 0, k * (al + e * (k > 0 ? 0.5 : 0.2)), k * (-0.1 + e * 0.3)); } r.fk(b.head, 0.05 + L * 0.12 - s.toss * 0.5 + Math.sin(s.t * 0.8) * 0.03 * idle, hy * 0.3 + Math.sin(s.t * 0.37) * 0.08 * idle * (1 - L), s.toss * 0.25);
     // rabo con inercia
     const want = -s.turn * 0.25 + Math.sin(s.t * 1.9) * 0.28 * (0.4 + 0.6 * idle); s.tailV += ((want - s.tail) * 40 - s.tailV * 5) * dt; s.tail += s.tailV * dt; const lift = g * 0.55 + tr * 0.15;
     r.fk(b.tail1, lift * 0.7 + 0.03, 0, s.tail * 0.5); r.fk(b.tail2, lift * 0.45 + Math.sin(ph) * 0.12 * g, 0, s.tail * 0.8); r.fk(b.tail3, lift * 0.2 + Math.sin(ph - 1) * 0.15 * g, 0, s.tail); r.fk(b.tail4, Math.sin(ph - 2) * 0.2 * g, 0, s.tail * 1.1);
@@ -62,7 +68,7 @@ export class BullModel {
     }
     r.commit();
   }
-  nosePoint(out) { return this.point('head', _n.set(0, 1.0, 1.55), out); }
+  nosePoint(out) { return this.point('head', _n.set(0, 1.14, 1.27), out); }
   point(bone, rest, out) { this.rig.modelPoint(this.rig.b[bone], rest, out); return this.group.localToWorld(out); }
 }
 const _t = v(0, 0, 0), _n = v(0, 0, 0), _q = new THREE.Quaternion(), _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), X = v(1, 0, 0), FWD = v(0, 0, 1), BACK = v(0, 0, -1);

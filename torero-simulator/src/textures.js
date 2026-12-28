@@ -79,3 +79,11 @@ export function canvasTex(w, h, draw, rep) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
 }
+
+// Pelo corto: gradiente (rg), altura (b) y variación por mechón (a). Los pelos corren a lo largo de v.
+let _pelo; export function peloTex() {
+  if (_pelo) return _pelo; const N = 512, H = new Float32Array(N * N), A = new Float32Array(N * N).fill(0.5); let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let k = 0; k < 15000; k++) { let x = r() * N, y = r() * N; const L = 14 + r() * 26, a = (r() - 0.5) * 0.5, c = (r() - 0.5) * 0.03, h = 0.35 + 0.65 * r(), w = 0.7 + r() * 0.7, t = r(); let an = a; for (let i = 0; i < L; i++) { const f = h * Math.sin((i / L) * 2.7 + 0.35); for (let d = -1; d <= 1; d++) { const q = ((Math.round(x) + d + N) % N) + ((Math.round(y) + N) % N) * N, e = f * Math.max(0, 1 - Math.abs(d) / (w + 0.4)); if (e > H[q] * 0.9) { H[q] = Math.max(H[q], e); A[q] = t; } } x += Math.sin(an); y += Math.cos(an); an += c; } }
+  const D = new Uint8Array(N * N * 4); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x, gx = H[y * N + ((x + 1) % N)] - H[y * N + ((x + N - 1) % N)], gy = H[((y + 1) % N) * N + x] - H[((y + N - 1) % N) * N + x]; D[i * 4] = 127.5 + Math.max(-1, Math.min(1, gx)) * 127; D[i * 4 + 1] = 127.5 + Math.max(-1, Math.min(1, gy)) * 127; D[i * 4 + 2] = Math.min(1, H[i]) * 255; D[i * 4 + 3] = A[i] * 255; }
+  _pelo = new THREE.DataTexture(D, N, N, THREE.RGBAFormat); _pelo.wrapS = _pelo.wrapT = THREE.RepeatWrapping; _pelo.magFilter = THREE.LinearFilter; _pelo.minFilter = THREE.LinearMipmapLinearFilter; _pelo.generateMipmaps = true; _pelo.anisotropy = 8; _pelo.needsUpdate = true; return _pelo;
+}

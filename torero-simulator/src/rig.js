@@ -10,6 +10,10 @@ export async function loadModel(url) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
     const n4 = new Int8Array(b, o + m.nr, m.n * 4), n3 = new Int8Array(m.n * 3); for (let i = 0; i < m.n; i++) { n3[i * 3] = n4[i * 4]; n3[i * 3 + 1] = n4[i * 4 + 1]; n3[i * 3 + 2] = n4[i * 4 + 2]; }
     g.setAttribute('normal', new THREE.BufferAttribute(n3, 3, true));
+    const ao = new Uint8Array(m.n); for (let i = 0; i < m.n; i++) ao[i] = Math.max(0, n4[i * 4 + 3]) * 2; g.setAttribute('ao', new THREE.BufferAttribute(ao, 1, true));
+    if (m.uv !== undefined) g.setAttribute('uv', new THREE.BufferAttribute(new Uint16Array(b, o + m.uv, m.n * 2), 2, true));
+    if (m.c !== undefined) g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(b, o + m.c, m.n * 4), 4, true));
+    if (m.m) { g.morphTargetsRelative = true; g.morphAttributes.position = []; g.morphAttributes.normal = []; g.userData.morfos = m.m.map((x) => x.k); for (const x of m.m) { const ix = new Uint16Array(b, o + x.i, x.n), d = new Int16Array(b, o + x.d, x.n * 3), q = new Int8Array(b, o + x.q, x.n * 3), P = new Float32Array(m.n * 3), N = new Float32Array(m.n * 3); for (let i = 0; i < x.n; i++) for (let a = 0; a < 3; a++) { P[ix[i] * 3 + a] = (d[i * 3 + a] / 32767) * x.s; N[ix[i] * 3 + a] = (q[i * 3 + a] / 127) * 2; } g.morphAttributes.position.push(new THREE.Float32BufferAttribute(P, 3)); g.morphAttributes.normal.push(new THREE.Float32BufferAttribute(N, 3)); } }
     if (m.j !== undefined) { g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint8Array(b, o + m.j, m.n * 4), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(new Uint8Array(b, o + m.w, m.n * 4), 4, true)); }
     g.setIndex(new THREE.BufferAttribute(new Uint16Array(b, o + m.i, m.t), 1)); out[m.name] = g;
   }
