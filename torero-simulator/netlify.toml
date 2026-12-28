@@ -1,5 +1,4 @@
 [build]
-  base = "torero-simulator"
   command = "npm run build"
   publish = "dist"
 

@@ -178,3 +178,11 @@ table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nu
   .h-fase { top: 5.6rem; } .h-msg { top: 21%; } .h-cen { width: min(80vw, 22rem); bottom: 15.4rem; } .h-toro { width: 10rem; } .h-em { width: 5rem; } .h-reto, .h-tut { top: 8.6rem; } .h-tut { width: calc(100vw - 2.4rem); } .h-res { width: 100vw; align-items: end; } .resu { height: auto; max-height: 72vh; padding: 1.2rem; } .malla { grid-template-columns: repeat(2, 78px); } .joy { width: 116px; height: 116px; } .joy i { inset: 32px; } .bots { flex-direction: column; } .mat ol { gap: .8rem; } [data-f=matar] .h-esp, [data-f=varas] .h-esp, [data-f=banderillas] .h-esp { top: 60%; }
 }
 @media (prefers-reduced-motion: reduce) { #pant.entra > *, .resu, .modal { animation: none; } }
+/* Insignia del alojamiento (abajo a la derecha): se le deja sitio para que no tape ningún mando */
+.insignia .bots, .insignia .h-ctl { bottom: calc(62px + env(safe-area-inset-bottom)); }
+.insignia .pie { padding-bottom: calc(62px + env(safe-area-inset-bottom)); }
+.insignia .resu { padding-bottom: 66px; }
+@media (orientation: portrait) { .insignia .h-cen { bottom: 18.4rem; } }
+.insignia :is(.ferias, .retos, .lista) { padding-bottom: 76px; }
+@media (max-height: 520px) { .tactil .h-tut { top: 7rem; } }
+@media (orientation: portrait) { .h-toro span { white-space: nowrap; font-size: .95rem; } .h-fase { top: 6.3rem; } }

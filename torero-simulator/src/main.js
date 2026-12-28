@@ -17,7 +17,7 @@ const CAMS = ['tercera', 'lateral', 'cercana', 'panoramica', 'primer', 'toro', '
 class App {
   constructor() { this.save = cargar(); this.audio = new Audio(); this.audio.setVol(this.save.ajustes.vol); this.dir = null; this.vit = { modo: 'menu', t: 0, yaw: 0, pitch: 0 }; this.cola = []; this.fotos = new Map(); this.pausado = false; }
   progreso(k, t) { const c = document.getElementById('carga'); if (!c) return; c.querySelector('i').style.transform = `scaleX(${k})`; if (t) c.querySelector('p').textContent = t; }
-  async init() {
+  async init() { if (document.querySelector('script[data-nf-variant]')) document.body.classList.add('insignia');
     const cv = document.getElementById('ruedo'); try { this.engine = new Engine(cv); } catch (e) { this.progreso(0, 'Este navegador no puede iniciar WebGL. Prueba con Chrome, Edge o Firefox actualizados.'); throw e; }
     const E = this.engine, A = this.save.ajustes; const qs = new URLSearchParams(location.search); let q = qs.has('calidad') ? clamp(+qs.get('calidad') | 0, 0, 3) : A.calidad; this.detectada = detectQuality(E.r.getContext()); if (q === null || q === undefined) q = this.detectada; E.setQuality(q); E.auto = A.auto; E.modo = A.camara;
     cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.ui?.aviso('Se ha perdido el contexto gráfico. Recargando…'); guardar(this.save, true); setTimeout(() => location.reload(), 1500); });
