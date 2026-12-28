@@ -13,6 +13,7 @@ Parámetros de URL: `?calidad=0..3`, `?plaza=ventas`.
 
 ## Controles por defecto
 
+- Salida del toro: se empieza en el burladero. Se puede soltar al toro y esperar a que se temple, salir y volver a entrar (`B` o botón), o irse a porta gayola: el torero espera de rodillas y hay que dar un toque (Espacio o «Citar») justo cuando el toro llega. A destiempo, lo coge.
 - WASD mover, Mayús correr, Espacio citar y templar (o clic izquierdo; clic derecho y arrastrar gira la cámara).
 - Capote: H recibo, J verónica, K chicuelina, L gaonera, U media, I revolera.
 - Muleta: J derechazo, K natural, L pecho, U cambio de mano, I molinete, O manoletina, H trincherazo, P desplante.

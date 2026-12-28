@@ -14,7 +14,7 @@ export class Entrada {
   suelta() { this.k.clear(); this.hold = this.raton = this.correr = false; this.joy.x = this.joy.y = 0; this.arriba = 0; }
   get T() { return this.app.save.ajustes.teclas; }
   pulsa(code) {
-    const T = this.T, D = this.app.dir; if (code === T.pausa) return this.app.pausa(); if (this.app.pausado) return; if (code === T.camara) return this.app.camara(); if (code === T.repeticion) return D.fase === 'fin' ? D.verMejor() : D.verRep(8, 0); if (code === T.tercio) return D.tercio(); if (code === T.citar) return D.accion('citar', true); const s = Object.keys(SUERTES).find((x) => T[x] === code && SUERTES[x].t === D.sim.tool); if (s) D.accion(s, true);
+    const T = this.T, D = this.app.dir; if (code === T.pausa) return this.app.pausa(); if (this.app.pausado) return; if (code === T.camara) return this.app.camara(); if (code === T.repeticion) return D.fase === 'fin' ? D.verMejor() : D.verRep(8, 0); if (code === T.tercio) return D.tercio(); if (code === T.burladero) return D.burladero(); if (code === T.citar) return D.accion('citar', true); const s = Object.keys(SUERTES).find((x) => T[x] === code && SUERTES[x].t === D.sim.tool); if (s) D.accion(s, true);
   }
   aplica(D) {
     const S = D.sim, I = S.input, T = this.T, k = (a, b) => this.k.has(T[a]) || (b && this.k.has(b)); if (D.auto) return; let x = (k('derecha', 'ArrowRight') ? 1 : 0) - (k('izquierda', 'ArrowLeft') ? 1 : 0) + this.joy.x, y = (k('arriba', 'ArrowUp') ? 1 : 0) - (k('abajo', 'ArrowDown') ? 1 : 0) + this.joy.y; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; }

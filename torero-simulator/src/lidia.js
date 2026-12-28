@@ -1,11 +1,12 @@
 // Dirección de la lidia: tercios, cuadrilla, cámaras, sonido y presentación de lo que calcula sim.js
 import * as THREE from 'three';
 import { Lidia, Piloto, trofeos } from './sim.js';
+import { BURLADEROS, BSEP } from './salida.js';
 import { SUERTES, RETOS, by, GANADERIAS } from './data.js';
 import { clamp, lerp, damp, smooth } from './rig.js';
 import { clearSand } from './plaza.js';
 const v3 = (x, y, z) => new THREE.Vector3(x, y, z), { sin, cos, atan2, hypot, PI } = Math;
-export const TERCIOS = { presentacion: 'Paseíllo', capote: 'Primer tercio, capote', varas: 'Tercio de varas', banderillas: 'Tercio de banderillas', brindis: 'Brindis', muleta: 'Último tercio, muleta', matar: 'Suerte suprema', fin: 'Resultado' };
+export const TERCIOS = { presentacion: 'Salida del toro', capote: 'Primer tercio, capote', varas: 'Tercio de varas', banderillas: 'Tercio de banderillas', brindis: 'Brindis', muleta: 'Último tercio, muleta', matar: 'Suerte suprema', fin: 'Resultado' };
 const LISTA = { capote: ['veronica', 'chicuelina', 'gaonera', 'media', 'revolera', 'recibo'], muleta: ['derechazo', 'natural', 'pecho', 'cambio', 'molinete', 'manoletina', 'trincherazo', 'desplante'] };
 export const suertesDe = (t) => LISTA[t] || [];
 
@@ -19,12 +20,12 @@ export class DireccionLidia {
   di(m, c = '') { this.ui('msg', m, c); }
   ir(f) {
     const S = this.sim, A = this.app; S.T.v = 0; this.fase = f; this.tF = 0; this.sub = 0; S.lidiando = f === 'capote' || f === 'muleta'; this.ui('fase', f);
-    if (f === 'presentacion') { S.B.st = 'fuera'; S.B.x = 0; S.B.z = -(S.R + 4); S.T.x = 0; S.T.z = 6; S.T.h = PI; A.tor.setTool('capote'); this.a.clarines(); this.ap = 0.25; }
-    if (f === 'capote') { S.setTool('capote'); A.tor.setTool('capote'); if (this.o.reto || this.o.tutorial) { S.T.x = 0; S.T.z = 0; Object.assign(S.B, { x: 0, z: -8, h: 0, st: 'mira', tS: 0, fijeza: 0.8 }); this.corte = true; } else { S.salir(); this.a.mugido(); } this.lista = LISTA.capote; }
-    if (f === 'varas') { this.a.clarines(); S.setTool('capote'); S.T.act = null; const an = -0.9, r = S.R - 2.6; this.cab = { x: sin(an) * r * S.ex, z: cos(an) * r, an }; this.cab.h = atan2(-cos(an), sin(an)); A.caballo(this.cab); this.puya = null; this.preVara(); }
+    if (f === 'presentacion') { S.B.st = 'fuera'; S.B.x = 0; S.B.z = -(S.R + 4); S.alBurladero(2); A.tor.setTool('none'); this.a.clarines(); this.ap = 0.25; this.espera = false; }
+    if (f !== 'presentacion') this.ui('salida', null); if (f === 'capote') { if (S.T.act !== 'larga') S.setTool('capote'); if (S.T.st !== 'burladero') A.tor.setTool('capote'); this.tSal = 0; if (this.o.reto || this.o.tutorial) { S.T.x = 0; S.T.z = 0; Object.assign(S.B, { x: 0, z: -8, h: 0, st: 'mira', tS: 0, fijeza: 0.8 }); this.corte = true; } else { S.salir(); this.a.mugido(); } this.lista = LISTA.capote; }
+    if (f === 'varas') { S.B.puj = 0.96; if (S.T.st === 'burladero') { S.T.st = 'libre'; S.T.ruta = null; } A.tor.setTool('capote'); this.a.clarines(); S.setTool('capote'); S.T.act = null; const an = -0.9, r = S.R - 2.6; this.cab = { x: sin(an) * r * S.ex, z: cos(an) * r, an }; this.cab.h = atan2(-cos(an), sin(an)); A.caballo(this.cab); this.puya = null; this.preVara(); }
     if (f === 'banderillas') { this.a.clarines(); A.ocultarExtras(); this.guiar(0, -2, 5); S.T.x = sin(2.3) * (S.R - 3.5) * S.ex; S.T.z = cos(2.3) * (S.R - 3.5); this.corte = true; this.nPar = 0; this.par = null; this.elige = true; if (this.auto) { this.quien = 'cuadrilla'; this.elige = false; } else this.ui('banderillas'); }
     if (f === 'brindis') { A.tor.setTool('none'); A.tor.montera.visible = false; S.T.x = 0; S.T.z = 2; S.T.act = 'brindis'; S.T.st = 'fijo'; this.guiar(sin(2.6) * (S.R - 4), cos(2.6) * (S.R - 4), 4); this.ap = 0.75; }
-    if (f === 'muleta') { S.setTool('muleta'); A.tor.setTool('muleta'); S.T.act = null; S.T.st = 'libre'; this.tiempo = 0; this.lista = LISTA.muleta; if (this.o.reto) { S.T.x = S.T.z = 0; Object.assign(S.B, { x: 0, z: -8, h: 0, tS: 0, fijeza: 0.85 }); this.corte = true; } S.B.st = 'mira'; S.B.tS = 0; }
+    if (f === 'muleta') { S.B.puj = 0.93; S.setTool('muleta'); A.tor.setTool('muleta'); S.T.act = null; S.T.st = 'libre'; this.tiempo = 0; this.lista = LISTA.muleta; if (this.o.reto) { S.T.x = S.T.z = 0; Object.assign(S.B, { x: 0, z: -8, h: 0, tS: 0, fijeza: 0.85 }); this.corte = true; } S.B.st = 'mira'; S.B.tS = 0; }
     if (f === 'matar') { S.serieFin(); S.setTool('muleta'); S.T.st = 'matar'; S.T.act = 'perfilar'; S.B.st = 'quieto'; S.B.glow = 0.55; S.B.v = 0; this.k = { paso: 0, m: 0, val: [], t: 0 }; this.musicaOff(); this.silencio = 1; this.colocarMatar(); this.ui('matar', this.k); }
     if (f === 'fin') this.final();
   }
@@ -74,10 +75,19 @@ export class DireccionLidia {
   progresoReto() { const r = this.o.reto, S = this.sim, ps = S.pases, out = []; if (r.meta) for (const [id, n] of Object.entries(r.meta)) { const c = ps.filter((p) => p.id === id && p.q >= 4 && (!r.limpio || p.lim) && (!r.ajuste || p.minC <= r.ajuste)); out.push([SUERTES[id].n, Math.min(n, c.length), n]); } if (r.serie) out.push(['Serie más larga rematada', Math.min(r.serie, S.series.filter((s) => s.rem).reduce((a, s) => Math.max(a, s.n), 0)), r.serie]); if (r.distintas) out.push(['Suertes distintas', Math.min(r.distintas, new Set(ps.filter((p) => p.q >= 4).map((p) => p.id)).size), r.distintas]); if (r.pases) out.push(['Pases', Math.min(r.pases, ps.filter((p) => p.q >= 4).length), r.pases]); if (r.emocion) out.push(['Emoción', Math.min(r.emocion, Math.round(S.emocion)), r.emocion]); return out; }
   evalReto() { const r = this.o.reto, S = this.sim, p = this.progresoReto(), ps = S.pases; let ok = p.every(([, a, b]) => a >= b); const m = ps.length ? ps.reduce((a, x) => a + x.q, 0) / ps.length : 0; if (r.notaMin && m < r.notaMin) ok = false; if (r.sinCogida && S.cogidas) ok = false; return { ok, id: r.id, estrellas: ok ? (m > 8 ? 3 : m > 6.6 ? 2 : 1) : 0, media: m, p }; }
 
-  accion(id, abajo) { // llega de teclado o pantalla
-    const S = this.sim; if (!abajo) return; if (this.rep) { this.finRep(); return; } if (this.auto) return; if (id === 'citar') { if (this.fase === 'matar') this.estoque(); else if (this.par?.yo) this.clavar(); else if (['cite', 'pase'].includes(S.T.st)) S.suerte(S.T.act); else if (S.B.st === 'anda' || S.B.st === 'mira') { S.B.fijeza = clamp(S.B.fijeza + 0.15); this.a.voz(); } return; } if (SUERTES[id] && (this.fase === 'capote' || this.fase === 'muleta')) S.suerte(id);
+  // Antes de salir el toro: el torero espera tras el burladero, sale al ruedo o se va a porta gayola
+  esperaToro() {
+    const S = this.sim, T = S.T; if (this.tF < 2.4) return; if (!this.espera) { this.espera = true; this.tE = this.tF; this.ui('salida', { espera: true }); } const t = this.tF - this.tE;
+    if (this.auto && t > 0.8 && !T.gayola && T.act !== 'larga') { if (this.gay === undefined) this.gay = Math.random() < 0.3; if (this.gay) this.portaGayola(); else if (t > 2) this.sueltaToro(); }
+    if (T.act === 'larga' && T.tS > 1.5) this.sueltaToro(); else if (t > 25 && !T.gayola) this.sueltaToro();
   }
-  tercio() { const S = this.sim; if (this.auto || this.rep || this.o.reto) return; if (S.P || S.T.f) return; if (this.fase === 'capote' && this.o.tutorial) return; if (this.fase === 'capote') this.tF > 6 && S.B.st !== 'salida' ? this.ir('varas') : this.di('Espera a fijar al toro'); else if (this.fase === 'varas' && this.sub === 4) this.ir('banderillas'); else if (this.fase === 'muleta') { if (S.B.st === 'embiste') return; this.ir('matar'); } }
+  sueltaToro() { if (this.fase === 'presentacion' && this.tF > 1.5 && !(this.sim.T.gayola)) this.ir('capote'); }
+  portaGayola() { if (this.fase !== 'presentacion' || this.sim.T.gayola || this.sim.T.act === 'larga') return; this.sim.aPortaGayola(); this.ui('salida', { gayola: true }); this.di('A porta gayola', 'oro'); this.ap = 0.6; }
+  burladero() { const S = this.sim, T = S.T; if (this.auto || this.rep || !['presentacion', 'capote'].includes(this.fase)) return; if (T.gayola) return; if (T.st === 'burladero') S.salirBurladero(); else S.refugio(); }
+  accion(id, abajo) { // llega de teclado o pantalla
+    const S = this.sim; if (!abajo) return; if (this.rep) { this.finRep(); return; } if (this.auto) return; if (this.fase === 'presentacion') { if (id === 'citar') this.sueltaToro(); return; } if (id === 'citar') { if (this.fase === 'matar') this.estoque(); else if (this.par?.yo) this.clavar(); else if (['cite', 'pase'].includes(S.T.st)) S.suerte(S.T.act); else if (S.B.st === 'anda' || S.B.st === 'mira') { S.B.fijeza = clamp(S.B.fijeza + 0.15); this.a.voz(); } return; } if (SUERTES[id] && (this.fase === 'capote' || this.fase === 'muleta')) S.suerte(id);
+  }
+  tercio() { const S = this.sim; if (this.auto || this.rep || this.o.reto) return; if (S.P || S.T.f) return; if (this.fase === 'capote' && this.o.tutorial) return; if (this.fase === 'capote') this.tF > 6 && !['salida', 'remata'].includes(S.B.st) ? this.ir('varas') : this.di('Espera a fijar al toro'); else if (this.fase === 'varas' && this.sub === 4) this.ir('banderillas'); else if (this.fase === 'muleta') { if (S.B.st === 'embiste') return; this.ir('matar'); } }
   verRep(s0, s1) { const R = this.app.replay; if (this.rep || R.len < 1.5) return; const t1 = Math.max(0, R.len - s1), t0 = Math.max(0, R.len - s0); this.rep = { t: t0, t1, c: 0, n: 0, tool: this.app.tor.tool }; this.ui('rep', true); }
   verMejor() { if (!this.clip || this.rep) return false; const R = this.app.replay; R.fr = this.clip.slice(); this.rep = { t: 0, t1: R.len - 0.2, c: 0, n: 0, tool: this.app.tor.tool }; this.ui('rep', true); return true; }
   finRep() { const t = this.rep?.tool; this.rep = null; this.corte = true; this.app.replay.fr = []; this.app.bull.group.visible = !this.rep; this.app.tor.setTool(t || this.app.tor.tool); this.ui('rep', false); }
@@ -86,9 +96,9 @@ export class DireccionLidia {
     const S = this.sim, A = this.app, E = this.e, B = S.B, T = S.T; const cr = E.plaza.userData.crowd; if (this.rep) { this.updRep(dt); E.render(dt * 0.45, real); return; }
     const d = dt; // el tiempo corre siempre a velocidad real: el temple lo pone el engaño, no la cámara lenta
     this.t += d; this.tF += d; if (this.auto && ['capote', 'muleta'].includes(this.fase)) this.auto.step(d, this.fase === 'capote' ? ['veronica', 'chicuelina', 'media'] : ['derechazo', 'natural', 'molinete', 'pecho']);
-    const f = this.fase; if (f === 'presentacion') { const c = S.R - 6; T.z = lerp(c, 5, smooth(0, 4.5, this.tF)); T.x = sin(this.tF * 0.7) * 0.5; T.v = this.tF < 4.3 ? 2.2 : 0; T.act = null; T.h = PI; if (this.tF > 5.2) { T.v = 0; this.ir('capote'); } }
+    const f = this.fase; if (f === 'presentacion') { this.esperaToro(d); }
     else if (f === 'varas') this.varas(d); else if (f === 'banderillas') this.banderillas(d); else if (f === 'matar') this.matarStep(d); else if (f === 'brindis') { T.h = atan2(1, 0); if (this.tF > 3.4) this.ir('muleta'); }
-    if (f === 'fin') this.pasear(d); else { S.step(d); if (['varas', 'banderillas', 'brindis', 'matar', 'presentacion'].includes(f)) T.y = 0; } this.eventos(S.take());
+    if (f === 'fin') this.pasear(d); else { S.step(d); if (['varas', 'banderillas', 'brindis', 'matar'].includes(f)) T.y = 0; } this.eventos(S.take());
     if (f === 'capote' && !this.o.reto && !this.o.tutorial && ((this.auto && (S.pases.length > 6 || this.tF > 55)) || this.tF > 130)) { if (!S.P && !S.T.f) this.ir('varas'); }
     if (f === 'muleta' && !this.o.reto) { this.tiempo += d; const L = [190, 235, 270]; if (this.avisos < 3 && !T.f && this.tiempo > L[this.avisos]) { this.avisos++; this.a.clarines(); this.di(['Primer aviso', 'Segundo aviso', 'Tercer aviso'][this.avisos - 1], 'mal'); if (this.avisos >= 3 && !T.f) this.ir('fin'); } if (!this.mus && S.emocion > 62 && S.series.length >= 2) this.musicaOn(); if (this.auto && (this.tiempo > (this.o.tVer || 75) || B.energia < 0.08) && !S.P && !T.f && ['mira', 'parado'].includes(B.st)) this.ir('matar'); }
     if (this.o.reto && f !== 'fin') { this.tiempo += d; const ok = this.evalReto().ok; if (ok || this.tiempo > this.o.reto.tiempo) { if (!S.P) { this.estoc = 8; this.ir('fin'); } } this.ui('reto', this.progresoReto(), this.o.reto.tiempo - this.tiempo); }
@@ -101,7 +111,7 @@ export class DireccionLidia {
   eventos(ev) {
     const S = this.sim, A = this.a, E = this.e; for (const e of ev) { this.o.onEv?.(e, this); switch (e.t) {
       case 'voz': A.voz(); break; case 'arranca': if (Math.random() < 0.6) A.bufido(); if (e.cuerpo) this.di('¡Se arranca al cuerpo! Cítalo o apártate', 'mal'); break; case 'vicio': this.ui('vicio', e.v); break;
-      case 'salida': this.di(`${this.o.toro.nombre}, número ${this.o.toro.numero}, ${this.o.toro.peso} kilos, de ${by(GANADERIAS, this.o.toro.ganaderia).nombre}`, 'oro'); break; case 'fijado': this.di('El toro se ha fijado en ti'); break; case 'pase': A.tela(); this.ui('pase', S.P); break; case 'toque': this.ui('toque', e.q); break;
+      case 'salida': this.di(`${this.o.toro.nombre}, número ${this.o.toro.numero}, ${this.o.toro.peso} kilos, de ${by(GANADERIAS, this.o.toro.ganaderia).nombre}`, 'oro'); break; case 'tablas': A.golpe(); E.shake = 1.1; E.puff(S.B.x, S.B.z, 1.2, 12); this.a.uy(); break; case 'rodillas': this.di('De rodillas. Un toque justo cuando llegue', 'oro'); this.ap = 0.5; break; case 'fijado': this.di('El toro se ha fijado en ti'); break; case 'pase': A.tela(); this.ui('pase', S.P); break; case 'toque': this.ui('toque', e.q); break;
       case 'enganchon': A.engancha(); this.ui('flash', 'Enganchón'); break; case 'derrote': if (e.suelo) { A.golpe(); E.puff(S.T.x, S.T.z, 1, 8); } else this.ui('flash', 'Derrote'); break; case 'aviso': this.di(e.m); break; case 'duda': this.di('El toro duda: acórtale distancia o insiste'); break;
       case 'valor': { const q = e.pz.q; this.ui('valor', e.pz, e.serie); if (q >= 5.2) { A.ole(clamp((q - 3.5) / 6)); this.oleT = clamp((q - 4) / 5); } if (e.serie >= 3 || q > 8.4) this.ap = Math.max(this.ap, 0.35); if (e.pz.id === 'desplante' && q > 6) this.ap = 0.8; break; }
       case 'serie': if (e.n >= 3 && e.q > (this.mejorQ || 4)) { this.mejorQ = e.q; this.clip = this.app.replay.fr.slice(-Math.round((S.t - e.t0 + 2) * 30)); } this.ui('serie', e); if (e.n >= 3 && e.q > 5.5) { this.ap = clamp(0.4 + (e.q - 5) * 0.14 + (e.rem ? 0.2 : 0)); if (e.q > 7.1 && e.rem && e.n >= 4 && this.app.save.ajustes.repAuto && !this.auto && !this.o.tutorial && !this.o.reto && this.t - (this.tRep || -60) > 45) { this.tRep = this.t; this.pend = { s0: Math.min(9, S.t - e.t0 + 2), t: 1.1 }; } } break;
@@ -119,7 +129,7 @@ export class DireccionLidia {
     if (T.v > 1.5 && Math.random() < d * T.v * 1.1) E.stamp(T.x + (Math.random() - 0.5) * 0.2, T.z + (Math.random() - 0.5) * 0.2, 0.045, true, T.h, 2); if (T.v > 3.5 && Math.random() < d * 8) E.puff(T.x, T.z, 0.4, 1);
     // peón: banderillas y quites
     const P = this.peon; if (this.fase === 'banderillas' && this.quien === 'cuadrilla') { A.peon.pb = P.p; A.peon.update({ x: P.x, z: P.z, h: P.h, v: P.v, act: P.act, p: P.p }, d, bodies); A.palos(this.par && !this.par.puesto ? A.peon : null); } else if (this.fase === 'banderillas') A.tor.pb = T.p, A.palos(this.par && this.par.yo && !this.par.puesto ? A.tor : null); else A.palos(null);
-    this.cuadrillaVis(d, bodies);
+    this.cuadrillaVis(d, bodies); this.salidaVis(d);
     A.monteraMano(this.fase === 'brindis' ? (this.tF < 2.5 ? 'mano' : 'suelo') : ['muleta', 'matar'].includes(this.fase) && this.c2 ? 'suelo' : null, d); if (this.fase === 'varas') A.picar(this.cab, this.sub === 3 ? 1 : 0, _p1, d);
   }
   // Los tres peones siguen la lidia desde el tercio y acuden cuando el toro coge al torero
@@ -128,8 +138,15 @@ export class DireccionLidia {
     for (const [i, m] of A.peones.entries()) { const p = S.ps[i]; if (!this.psOn) { m.show(true); m.setTool('capote'); m.yaw = null; } const t = p.suelto ? 'none' : 'capote'; if (m.tool !== t) { m.setTool(t); m.show(true); } { const c = this.e.camPos; m.lejano(Math.hypot(p.x - c.x, p.z - c.z) * Math.min(1, this.e.fov / 46) > 8); } m.mira = A.tor.mira || (this.miT = (this.miT || new THREE.Vector3()).set(S.T.x, 0.8, S.T.z)); m.update({ x: p.x, z: p.z, h: p.h, v: p.v, act: p.act, side: p.side, theta: p.act === 'quite' ? 0.35 + 0.35 * sin(this.t * 2.4) : 0.9, p: p.p, back: p.back, handY: 0.8, sube: S.T.f === 'carga' ? Math.min(1, Math.max(0, (S.T.alto - 0.15) / 0.8)) : 1, lejos: !p.act && Math.hypot(p.x - S.T.x, p.z - S.T.z) > 6 }, d, i === 0 || p.act ? bodies : []); }
     if (!this.psOn) A.peones.forEach((m, i) => { m.acu = i / 90; }); this.psOn = true;
   }
+  // Hojas de la puerta de toriles y capote apoyado en el burladero mientras el torero espera detrás
+  salidaVis(d) {
+    const S = this.sim, T = S.T, A = this.app, P = this.e.plaza.userData.toril, pre = this.fase === 'presentacion' || this.fase === 'capote'; if (P) { const ab = this.fase === 'capote' && !this.o.reto && !this.o.tutorial && this.tF < 4.5 ? 1 : 0; this.kP = damp(this.kP || 0, ab, ab ? 7 : 3, d); P.gira(this.kP); }
+    const en = pre && T.st === 'burladero' && (!T.ruta || (T.sale && T.ruta.length > (T.gayola ? 2 : 1))); if (en !== this.enB) { this.enB = en; A.capoteTablas(en ? S.junto(T.bu, 0.52, BSEP) : null, en ? BURLADEROS[T.bu] : 0, this.o.torero.look); if (pre) { A.tor.setTool(en || (T.st === 'burladero' && !T.sale) ? 'none' : 'capote'); A.tor.show(true); } }
+    if (pre && T.st === 'burladero' && T.ruta && !T.sale && A.tor.tool !== 'none') { A.tor.setTool('none'); A.tor.show(true); } if (this.fase === 'capote' && !this.o.reto && !this.o.tutorial) { const c = T.act === 'larga' ? 'gayola' : T.st === 'burladero' ? 'dentro' : T.st === 'libre' && S.cerca(T.x, T.z)[1] < 4 ? 'cerca' : null; if (c !== this.uB) { this.uB = c; this.ui('salida', c ? { [c]: true } : null); } }
+  }
   camara(dt) {
-    const S = this.sim, T = S.T, B = S.B, E = this.e, f = this.fase; const o = { corte: this.corte }; this.corte = false; if (f === 'presentacion') { const t = this.tF; if (t < 2.4) { o.modo = 'libre'; o.pos = v3(sin(t * 0.15 + 2.2) * (S.R + 12), 13 - t * 1.2, cos(t * 0.15 + 2.2) * (S.R + 12)); o.at = v3(0, 1, 0); o.fov = 50; o.corte = t < 0.05; } else { o.modo = 'libre'; o.pos = v3(T.x + 1.7, 1.5, T.z - 3.2); o.at = v3(T.x, 1.25, T.z); o.fov = 38; o.k = 9; if (!this.c1) { this.c1 = true; o.corte = true; } } }
+    const S = this.sim, T = S.T, B = S.B, E = this.e, f = this.fase; const o = { corte: this.corte }; this.corte = false; if (f === 'presentacion') { const t = this.tF; if (t < 2.4) { o.modo = 'libre'; o.pos = v3(sin(t * 0.15 + 2.2) * (S.R + 12), 13 - t * 1.2, cos(t * 0.15 + 2.2) * (S.R + 12)); o.at = v3(0, 1, 0); o.fov = 50; o.corte = t < 0.05; } else if (T.st === 'burladero' && !T.ruta) this.camBurladero(o); else if (T.act === 'larga') this.camGayola(o); }
+    else if (f === 'capote' && T.st === 'burladero' && !T.ruta) this.camBurladero(o); else if (f === 'capote' && T.act === 'larga') this.camGayola(o);
     else if (f === 'varas') { const c = this.cab; o.modo = 'libre'; const s = 1; o.pos = v3(c.x - sin(c.an + 0.85 * s) * 9.5, 2.5, c.z - cos(c.an + 0.85 * s) * 9.5); o.at = v3(c.x - sin(c.an) * 1.6, 1.2, c.z - cos(c.an) * 1.6); o.fov = innerWidth < innerHeight ? 62 : 42; }
     else if (f === 'banderillas' && this.par) { const w = this.par.yo ? T : this.peon; o.modo = 'libre'; const a = this.par.a + 1.5 * -this.par.s; o.pos = v3((w.x + B.x) / 2 + sin(a) * 9, 2.3, (w.z + B.z) / 2 + cos(a) * 9); o.at = v3((w.x + B.x) / 2, 1.05, (w.z + B.z) / 2); o.fov = 44; }
     else if (f === 'brindis') { o.modo = 'libre'; o.pos = v3(T.x + 3.4, 1.25, T.z + 1.4); o.at = v3(T.x, 1.45, T.z); o.fov = 40; if (!this.c2) { this.c2 = true; o.corte = true; } }
@@ -138,8 +155,10 @@ export class DireccionLidia {
     else if (E.modo === 'cine') { const c = this.cineM; this.cineT = (this.cineT || 0) + dt; if (!c || (this.cineT > 7 && !S.P)) { this.cineT = 0; const L = ['tele', 'lateral', 'cercana', 'tele', 'toro', 'tercera']; this.cineI = ((this.cineI ?? -1) + 1) % L.length; this.cineM = L[this.cineI]; o.corte = !!c; } o.modo = this.cineM; }
     o.quieto = !!S.P; E.camera(dt, T, B, o);
   }
+  camBurladero(o) { const S = this.sim, T = S.T, B = S.B, a = BURLADEROS[T.bu], R = S.R + 1.45, l = innerWidth < innerHeight ? -0.72 : -1.15, ve = B.st !== 'fuera', y = this.e.orbit; o.modo = 'libre'; o.pos = v3((sin(a) * R + cos(a) * l) * S.ex, 2.2, cos(a) * R - sin(a) * l); const k = ve ? 0.55 : 0; o.at = v3(lerp(T.x * 0.3, B.x, k), 0.9, lerp(T.z * 0.3, B.z, k)); if (y.yaw) { const dx = o.at.x - o.pos.x, dz = o.at.z - o.pos.z, c = cos(y.yaw), s = sin(y.yaw); o.at.x = o.pos.x + dx * c + dz * s; o.at.z = o.pos.z + dz * c - dx * s; } o.fov = innerWidth < innerHeight ? 66 : 50; o.k = 5; if (this.cB !== 1) { this.cB = 1; o.corte = true; } }
+  camGayola(o) { const T = this.sim.T; o.modo = 'libre'; o.pos = v3(T.x - T.side * 1.5, 1.5, T.z + 4.2); o.at = v3(T.x + T.side * 0.3, 0.95, T.z - 3); o.fov = innerWidth < innerHeight ? 58 : 44; o.k = 4; this.cB = 2; }
   updRep(dt) { const r = this.rep, R = this.app.replay, E = this.e; r.t += dt * 0.45; R.show(r.t); const T = this.app.tor.group.position, B = this.app.bull.group.position; r.c += dt; const L = [[2.0, 1.2, 4.6, 0.95, 40], [-2.3, 0.7, 3.6, 1.0, 46], [0.4, 3.4, 6.2, 0.8, 40]]; const i = Math.floor(r.c / 3.6) % 3, c = L[i], cut = i !== r.n || r.c <= dt * 1.5; r.n = i; if (cut) r.a = atan2(B.x - T.x, B.z - T.z); const a = r.a + c[0] + r.c * 0.05; E.camera(dt, { x: T.x, z: T.z }, { x: B.x, z: B.z, h: 0 }, { modo: 'libre', pos: v3(T.x + sin(a) * c[2], c[1], T.z + cos(a) * c[2]), at: v3(T.x * 0.7 + B.x * 0.3, c[3], T.z * 0.7 + B.z * 0.3), fov: c[4], corte: cut, k: 5 }); if (r.t >= r.t1 || r.t > R.len - 0.1) this.finRep(); }
-  destroy() { this.musicaOff(); this.app.tor.swordOff = false; this.app.ocultarExtras(); const cr = this.e.plaza.userData.crowd; cr.uPan.value = cr.uClap.value = cr.uOle.value = 0; }
+  destroy() { this.app.capoteTablas(null); this.e.plaza.userData.toril?.gira(0); this.musicaOff(); this.app.tor.swordOff = false; this.app.ocultarExtras(); const cr = this.e.plaza.userData.crowd; cr.uPan.value = cr.uClap.value = cr.uOle.value = 0; }
 }
 const _n = v3(0, 0, 0), _p1 = v3(0, 0, 0), _p2 = v3(0, 0, 0), _p3 = v3(0, 0, 0), _r1 = v3(0, 0, 0);
 export { RETOS };

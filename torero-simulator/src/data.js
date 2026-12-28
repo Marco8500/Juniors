@@ -105,6 +105,7 @@ export const SUERTES = {
   gaonera: { n: 'Gaonera', t: 'capote', mec: 'toque', dif: 0.72, val: 1.2, radio: 0.98, pistas: 'Capote a la espalda. Toque preciso y quieto.' },
   media: { n: 'Media verónica', t: 'capote', mec: 'soltar', dif: 0.5, val: 1.15, radio: 1.1, remate: true, pistas: 'Remate: mantén y suelta en la marca dorada.' },
   revolera: { n: 'Revolera', t: 'capote', mec: 'toque', dif: 0.5, val: 1.0, radio: 1.2, remate: true, pistas: 'Remate de capote al vuelo.' },
+  larga: { n: 'Larga cambiada', t: 'capote', mec: 'toque', dif: 0.95, val: 1.9, radio: 1.2, pistas: 'A porta gayola, de rodillas: un toque cuando llega.' },
   derechazo: { n: 'Derechazo', t: 'muleta', mec: 'temple', dif: 0.45, val: 1.0, radio: 1.15, mano: -1, pistas: 'Mano derecha, con la espada de ayuda.' },
   natural: { n: 'Natural', t: 'muleta', mec: 'temple', dif: 0.58, val: 1.18, radio: 1.1, mano: 1, pistas: 'Mano izquierda: el toreo fundamental.' },
   pecho: { n: 'Pase de pecho', t: 'muleta', mec: 'subir', dif: 0.5, val: 1.1, radio: 1.1, remate: true, pistas: 'Mantén y, a media suerte, empuja hacia arriba.' },
@@ -115,7 +116,7 @@ export const SUERTES = {
   desplante: { n: 'Desplante', t: 'muleta', mec: 'adorno', dif: 0.6, val: 0.9, radio: 1, pistas: 'Solo con el toro parado y sometido, muy cerca.' },
 };
 export const MEC = { temple: 'Mantener y templar', toque: 'Toque preciso', subir: 'Mantener + ↑', cambio: 'Encadenar', soltar: 'Mantener y soltar', adorno: 'Adorno' };
-export const TECLAS = { arriba: 'KeyW', abajo: 'KeyS', izquierda: 'KeyA', derecha: 'KeyD', correr: 'ShiftLeft', citar: 'Space', recibo: 'KeyH', veronica: 'KeyJ', chicuelina: 'KeyK', gaonera: 'KeyL', media: 'KeyU', revolera: 'KeyI', derechazo: 'KeyJ', natural: 'KeyK', pecho: 'KeyL', cambio: 'KeyU', molinete: 'KeyI', manoletina: 'KeyO', trincherazo: 'KeyH', desplante: 'KeyP', tercio: 'KeyT', camara: 'KeyC', repeticion: 'KeyR', pausa: 'Escape' };
+export const TECLAS = { arriba: 'KeyW', abajo: 'KeyS', izquierda: 'KeyA', derecha: 'KeyD', correr: 'ShiftLeft', citar: 'Space', recibo: 'KeyH', veronica: 'KeyJ', chicuelina: 'KeyK', gaonera: 'KeyL', media: 'KeyU', revolera: 'KeyI', derechazo: 'KeyJ', natural: 'KeyK', pecho: 'KeyL', cambio: 'KeyU', molinete: 'KeyI', manoletina: 'KeyO', trincherazo: 'KeyH', desplante: 'KeyP', tercio: 'KeyT', burladero: 'KeyB', camara: 'KeyC', repeticion: 'KeyR', pausa: 'Escape' };
 
 const R = (id, nombre, desc, x) => ({ id, nombre, desc, ...x });
 export const RETOS = [

@@ -189,3 +189,6 @@ table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nu
 @media (orientation: portrait) { .h-toro span { white-space: nowrap; font-size: .95rem; } .h-fase { top: 6.3rem; } }
 
 .fps{position:fixed;left:50%;bottom:max(6px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;padding:3px 9px;font:600 12px/1.3 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#fff;background:#000a;border-radius:4px;pointer-events:none;white-space:nowrap}
+.h-esp.baja { top: auto; bottom: calc(4.6rem + env(safe-area-inset-bottom)); transform: translateX(-50%); } .h-esp .fila { justify-content: center; } .h-esp kbd { margin-left: .4rem; }
+.h-esp.baja .btn:not(.gr) { background: rgba(18, 12, 10, .72); } .tapado .h-ctl, .tapado .malla, .tapado .ter, .tapado:not(.gay) .gordo, .gay .h-guia:empty { display: none; }
+@media (orientation: portrait) { .tactil .h-esp.baja { bottom: calc(10.8rem + env(safe-area-inset-bottom)); } .tactil .h-esp.lado { left: 1rem; transform: none; width: auto; } }

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { BURLADEROS, BSEP } from './salida.js';
 import { noiseTex, sandTex, rng, hash, canvasTex } from './textures.js';
 import { LIG } from './materials.js';
 import { materialGentio, sector } from './gentio.js';
@@ -103,12 +104,16 @@ function crowdMaterial() {
 }
 const PAL = { mixto: ['#e9e6df', '#dfe6ee', '#9fb7cf', '#2e4a6e', '#8c2f2f', '#c9b38a', '#3e5b45', '#d8c2c6', '#1d1f25', '#e3d27a', '#b7674a'], sevilla: ['#f2efe8', '#e4e0d2', '#c9d6e2', '#22304a', '#1b1c22', '#d8c7a4', '#a63a3a', '#f0dcd8'], pamplona: ['#f4f3ef', '#f1efea', '#eeece6', '#f6f5f2', '#e8e5de', '#c4202a'] };
 
+const PI_ = Math.PI;
 export function buildPlaza(d, q, rend) {
   const root = new THREE.Group(), r = d.r, ex = d.ex, b = new Builder(ex), rnd = rng(hash(d.id)), F = (f) => d.feats.includes(f), wall = col(d.wall), trim = col(d.trim), bar = shade(col(d.barrera), 0.8), fr = col(d.franja), door = col(d.puerta), seat = col(d.seat), CA = 2.1, seg = 160;
   // Barrera con estribo y burladeros
   const doors = [[Math.PI, 3.4, 'toriles'], [0, 4, 'cuadrillas'], [Math.PI * 0.5, 3.6, 'arrastre']], isDoor = (a) => doors.find(([o, w]) => abs(Math.atan2(sin(a - o), cos(a - o))) * r < w / 2);
-  for (let i = 0; i < seg; i++) { const a = i / seg * TAU, c = (i + 1) / seg * TAU, D = isDoor((a + c) / 2), cl = D ? shade(door, 1.35) : bar; const Q = (r1, y1, r2, y2, cc, k) => b.quad(b.at(c, r1, y1), b.at(a, r1, y1), b.at(a, r2, y2), b.at(c, r2, y2), cc, k); Q(r, 0, r, 1.18, cl, 3); if (!D) { Q(r - 0.02, 0.98, r - 0.02, 1.1, fr, 0); Q(r - 0.2, 0.3, r - 0.2, 0.42, fr, 3); Q(r - 0.2, 0.42, r, 0.42, fr, 3); } Q(r, 1.18, r + 0.14, 1.18, D ? cl : fr, 3); b.quad(b.at(a, r + 0.14, 0), b.at(c, r + 0.14, 0), b.at(c, r + 0.14, 1.18), b.at(a, r + 0.14, 1.18), shade(cl, 0.7), 3); }
-  for (const a of [0.6, 2.2, 3.95, 5.4]) { const [x, , z] = b.at(a, r - 0.55, 0), rot = Math.atan2(x, z); b.box(x, 0.68, z, 2.1, 1.36, 0.1, rot, bar, 3); b.box(x - sin(rot) * 0.06, 1.12, z - cos(rot) * 0.06, 2.1, 0.12, 0.02, rot, fr, 0); }
+  for (let i = 0; i < seg; i++) { const a = i / seg * TAU, c = (i + 1) / seg * TAU, D = isDoor((a + c) / 2); if (D && D[2] === 'toriles') continue; const cl = D ? shade(door, 1.35) : bar; const Q = (r1, y1, r2, y2, cc, k) => b.quad(b.at(c, r1, y1), b.at(a, r1, y1), b.at(a, r2, y2), b.at(c, r2, y2), cc, k); Q(r, 0, r, 1.18, cl, 3); if (!D) { Q(r - 0.02, 0.98, r - 0.02, 1.1, fr, 0); Q(r - 0.2, 0.3, r - 0.2, 0.42, fr, 3); Q(r - 0.2, 0.42, r, 0.42, fr, 3); } Q(r, 1.18, r + 0.14, 1.18, D ? cl : fr, 3); b.quad(b.at(a, r + 0.14, 0), b.at(c, r + 0.14, 0), b.at(c, r + 0.14, 1.18), b.at(a, r + 0.14, 1.18), shade(cl, 0.7), 3); }
+  // Puerta de toriles: dos hojas que se abren de verdad y el hueco oscuro de los chiqueros
+  { let w = 0; for (let i = 0; i < seg; i++) { const m = (i + 0.5) / seg * TAU; if (isDoor(m)?.[2] === 'toriles') w = Math.max(w, Math.abs(Math.sin((i + (m < PI_ ? 0 : 1)) / seg * TAU)) * r * ex); } const hz = -Math.sqrt(Math.max(0, r * r - (w / ex) ** 2)), T = root.userData.toril = [1, -1].map((s) => { const g = new THREE.Group(), c = new Builder(1); c.box(-s * w / 2, 0.6, 0, w - 0.03, 1.16, 0.09, 0, shade(door, 1.35), 3); for (const y of [0.25, 0.95]) c.box(-s * w / 2, y, 0.055, w - 0.12, 0.1, 0.03, 0, shade(door, 0.8), 3); const m = new THREE.Mesh(c.geo(), archMaterial()); m.castShadow = true; g.add(m); g.position.set(s * w, 0, hz); root.add(g); return g; }); T.gira = (k) => { T[0].rotation.y = k * 1.75; T[1].rotation.y = -k * 1.75; };
+    const [, , zf] = b.at(PI_, r + CA - 0.03, 0); b.box(0, 1.05, zf, 2.7, 2.1, 0.05, 0, '#0b0706', 0); for (const s of [1, -1]) b.box(s * 1.45, 1.1, zf + 0.03, 0.2, 2.2, 0.14, 0, trim, 0); b.box(0, 2.2, zf + 0.03, 3.1, 0.2, 0.14, 0, trim, 0); }
+  for (const a of BURLADEROS) { const [x, , z] = b.at(a, r - BSEP, 0), rot = Math.atan2(x, z); b.box(x, 0.68, z, 2.1, 1.36, 0.1, rot, bar, 3); b.box(x - sin(rot) * 0.06, 1.12, z - cos(rot) * 0.06, 2.1, 0.12, 0.02, rot, fr, 0); }
   b.band(r + CA, 0, r + CA, 1.75, shade(wall, 0.92), d.wk, seg, 0, TAU, true); b.band(r + CA, 1.75, r + CA + 0.25, 1.75, trim, 0, seg, 0, TAU, true);
   // Barandilla de contrabarrera
   b.band(r + CA + 0.02, 1.75, r + CA + 0.02, 1.92, bar, 3, seg, 0, TAU, true);
