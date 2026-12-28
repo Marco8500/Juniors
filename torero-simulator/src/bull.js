@@ -33,6 +33,7 @@ export class BullModel {
     this.s = { ph: 0, v: 0, low: 0, yaw: 0, turn: 0, toss: 0, down: 0, breath: 0, t: 0, w: [1, 0, 0], tail: 0, tailV: 0 };
     if (scene) scene.add(this.group);
   }
+  detalle(alto) { this.mesh.geometry = alto ? this.geos.body : this.geos.bodyLo; }
   setLook(b) {
     const u = this.mat.userData.u, c = COATS[b.pelaje] || COATS.negro; u.cA.value.set(c[0]); u.cB.value.set(c[1]); u.pat.value = c[2]; u.seed.value = (hash(b.nombre) % 97) * 0.137; u.dust.value = 0.15;
     const w = clamp((b.peso - 420) / 220), tr = b.trapio / 100, mu = b.musculatura / 100; this.scale = lerp(0.9, 1.05, w * 0.6 + tr * 0.4); this.group.scale.setScalar(this.scale); u.fat.value = lerp(-0.022, 0.028, w); u.hump.value = lerp(-0.02, 0.05, mu); u.largo.value = lerp(-0.04, 0.05, (hash(b.nombre + 'l') % 100) / 100); u.ancho.value = lerp(-0.06, 0.09, w * 0.6 + mu * 0.4);

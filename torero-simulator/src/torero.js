@@ -17,7 +17,7 @@ export class ToreroModel {
   constructor(models, scene, { cloths = true, montera = 'montera' } = {}) {
     const r = this.rig = new Rig(MAN); this.group = r.group; this.suit = newSuit(); this.skin = skinMaterial(); this.brow = browMaterial(); this.hairs = [hairMaterial(1), hairMaterial(2)]; this.mm = [];
     const pon = (n, m, sh) => { const o = r.mesh(models[n], m, sh); if (o.morphTargetInfluences) this.mm.push([o.morphTargetInfluences, models[n].userData.morfos]); return o; };
-    pon('traje', this.suit.mat); pon('head', this.skin); pon('hands', this.skin); pon('cejas', this.brow, false).renderOrder = 2; pon('pestanas', lashMaterial(), false).renderOrder = 3; this.pelos = [pon('pelo1', this.hairs[0]), pon('pelo2', this.hairs[1])];
+    this.mTraje = pon('traje', this.suit.mat); this.gT = [models.trajeLo, models.traje]; pon('head', this.skin); pon('hands', this.skin); pon('cejas', this.brow, false).renderOrder = 2; pon('pestanas', lashMaterial(), false).renderOrder = 3; this.pelos = [pon('pelo1', this.hairs[0]), pon('pelo2', this.hairs[1])];
     this.montera = r.mesh(models[montera], monteraMaterial()); if (montera === 'castoreno') this.montera.material.color.set('#8c7a5c');
     iris = iris || eyeTexture(); const em = new THREE.MeshStandardMaterial({ map: iris, roughness: 0.06, envMapIntensity: 1.3 }); this.eyes = [1, -1].map((s) => { const e = new THREE.Mesh(new THREE.SphereGeometry(OJOS.r, 28, 20), em); e.rotation.y = -Math.PI / 2; const g = new THREE.Group(); g.add(e); g.position.set(s * OJOS.c[0], OJOS.c[1], OJOS.c[2]); r.attach('head', g); return g; });
     this.g = { parpado: 0, entorna: 0, ceno: 0, alza: 0, abre: 0, aprieta: 0, sonrie: 0, esfuerzo: 0, punoL: 0.2, punoR: 0.2 }; this.fijo = {}; this.pTmp = 2.4; this.mir = [0, 0]; this.sac = [0, 0, 0];
@@ -26,6 +26,7 @@ export class ToreroModel {
     if (scene) scene.add(this.group, this.sword, this.stick); if (cloths && scene) { this.capote = new Cloth('capote', scene); this.muleta = new Cloth('muleta', scene); this.capote.group.visible = this.muleta.group.visible = false; }
     this.p = base(); this.ph = 0; this.v = 0; this.t = 0; this.yaw = null; this.tool = 'none'; this.gL = v(0, 0, 0); this.gR = v(0, 0, 0); this.A = v(0, 0, 0); this.B = v(0, 0, 0); this.up = 1;
   }
+  detalle(alto) { this.mTraje.geometry = this.gT[alto ? 1 : 0]; }
   dress(o) {
     const u = this.suit.u; u.mainC.value.set(o.traje); u.gold.value.set(o.bordado); u.sock.value.set(o.medias || '#d9718f'); u.sash.value.set(o.faja || '#101010'); u.emb.value = embroidery(o.estilo || 'clasico'); u.emg.value = u.emb.value.userData.grad; u.dens.value = o.estilo === 'minimal' ? 0.85 : 1;
     this.skin.color.set(SKINS[o.piel ?? 1]); const hc = HAIRS[o.pelo] || HAIRS.negro, hs = new THREE.Color(hc).multiplyScalar(2.1); for (const m of this.hairs) m.color.copy(hs); this.brow.color.copy(hs).multiplyScalar(0.7); const pi = o.peinado === 'ondulado' ? 1 : 0; this.pelos.forEach((m, i) => { m.visible = i === pi; }); this.skin.userData.u.hairC.value.set(hc); this.skin.userData.u.beard.value = o.barba ?? 0.35;
@@ -56,7 +57,7 @@ export class ToreroModel {
       case 'saludo': { const w = Math.sin(this.t * 2.2) * 0.1; P.Rx = -0.42 + w; P.Ry = 1.72; P.Rz = 0.2; P.Lx = 0.42 + w; P.Ly = st.trofeo ? 1.72 : 0.95; P.Lz = 0.18; P.hp = -0.2; break; }
       case 'banderillas': { const g = smooth(0.4, 0.75, p) * smooth(1, 0.9, p); P.Lx = 0.13; P.Rx = -0.13; P.Ly = P.Ry = lerp(1.55, 1.85, smooth(0, 0.4, p)) - g * 0.5; P.Lz = P.Rz = 0.34 + g * 0.25; P.lean = g * 0.3; P.fLy = P.fRy = g * 0.12; break; }
       case 'caido': { P.drop = 0.79; P.tilt = 1.5; P.Lx = 0.4; P.Ly = 0.66; P.Lz = 0.72; P.Rx = -0.42; P.Ry = 0.64; P.Rz = 0.5; P.sp = 0.25; P.hy = 0.7; P.fLz = 0.25; P.fRz = -0.05; break; }
-      case 'montado': { P.fLx = 0.34; P.fRx = -0.34; P.fLy = P.fRy = 0.28; P.fLz = P.fRz = 0.16; P.Rx = -0.42; P.Ry = 1.18; P.Rz = 0.18; P.Lx = 0.16; P.Ly = 1.08; P.Lz = 0.34; P.lean = 0.12 + (st.p || 0) * 0.16; P.side = 0.12 + (st.p || 0) * 0.1; break; }
+      case 'montado': { P.fLx = 0.29; P.fRx = -0.29; P.fLy = P.fRy = 0.28; P.fLz = P.fRz = 0.16; P.Rx = -0.42; P.Ry = 1.18; P.Rz = 0.18; P.Lx = 0.16; P.Ly = 1.08; P.Lz = 0.34; P.lean = 0.12 + (st.p || 0) * 0.16; P.side = 0.12 + (st.p || 0) * 0.1; break; }
       case 'hombros': { P.fLx = 0.15; P.fRx = -0.15; P.fLy = P.fRy = 0.34; P.fLz = P.fRz = 0.3; const w = Math.sin(this.t * 2.2) * 0.08; P.Rx = -0.46 + w; P.Ry = 1.74; P.Rz = 0.18; P.Lx = 0.46 + w; P.Ly = 1.7; P.Lz = 0.18; P.hp = -0.12; P.lean = -0.03; break; }
       case 'posado': { P.fLx = 0.07; P.fLz = 0.1; P.fRz = -0.04; P.fLr = 0.35; P.Lx = 0.21; P.Ly = 1.0; P.Lz = 0.05; P.Rx = -0.27; P.Ry = 0.88; P.Rz = 0.05; P.hip = -0.12; P.hp = -0.05; P.lean = -0.02; P.hy = Math.sin(this.t * 0.4) * 0.12; break; }
       default: { // desplazamiento libre con el engaño recogido

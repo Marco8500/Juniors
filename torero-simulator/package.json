@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "models": "node tools/sculpt.mjs",
+    "models": "cd tools && python3 toro.py && python3 torero.py && python3 publico.py && python3 caballo.py",
     "build": "vite build",
     "preview": "vite preview",
     "test": "node --test tests/*.test.mjs"

@@ -250,6 +250,14 @@ hc = B[(RG == 0) & (B[:, 1] > ec[1] + .03)]; bc = B[BM['joints']['oris05____head
 tk = np.load(AQ + '/fuentes/tocados.npz'); cz = (cr['z0'] + cr['z1']) / 2; toc = []
 for n, a, sc, dy in (('montera', 'm', TOC[0], TOC[1]), ('castoreno', 'c', TOC[2], TOC[3])):
     P = tk[a + 'P'].astype(float); P = (P - [0, 1.62, -.01]) * [sc[0], sc[1], sc[2]] + [0, dy, cz + sc[3]]; w = np.zeros((len(P), len(hn))); w[:, hn.index('head')] = 1; toc.append(dict(name=n, P=P, I=tk[a + 'I'].astype(int), W=w))
-empaqueta(AQ + '/../public/models/man.bin', [traje, cab, mano, cejas, pest, p1, p2] + toc)
+import fast_simplification as fs
+def ligero(p, nombre, n):
+    # prenda a prenda, para que ningún color salte de una a otra
+    zo = np.c_[np.round(p['col'][:, 0] * 16), p['col'][:, 2] > .5] @ [2, 1]; zt = zo[p['I']].astype(int); Ps, Is, ix, o = [], [], [], 0
+    for z in np.unique(zt[:, 0]):
+        ti = p['I'][zt[:, 0] == z]; u = np.unique(ti); q, j = compactar(p['P'], ti); q, j = soldar(q, j, 1e-5); a, b = fs.simplify(q.astype(np.float32), j.astype(np.int32), max(0, 1 - n / len(p['I'])), agg=3.0); a = a.astype(float); N1 = normales(a, b)
+        ix.append(u[cKDTree(np.c_[p['P'][u], p['N'][u] * .01]).query(np.c_[a, N1 * .01])[1]]); Ps.append(a); Is.append(b + o); o += len(a)
+    ix = np.concatenate(ix); return dict(name=nombre, P=np.vstack(Ps), I=np.vstack(Is).astype(int), N=p['N'][ix], W=p['W'][ix], **{k: p[k][ix] for k in ('uv', 'ao', 'col') if k in p}, morfos={k: d[ix] for k, d in p.get('morfos', {}).items()})
+empaqueta(AQ + '/../public/models/man.bin', [ligero(traje, 'trajeLo', 22000), traje, cab, mano, cejas, pest, p1, p2] + toc)
 open(AQ + '/../src/man.js', 'w').write('// Generado por tools/torero.py: articulaciones medidas sobre la anatomía\nexport const MAN = ' + json.dumps(MAN) + ';\nexport const OJOS = ' + json.dumps(dict(c=[round(x, 4) for x in ec], r=round(float(er), 4))) + ', AGARRE = ' + json.dumps([round(float(x), 4) for x in agarre]) + ', CRANEO = ' + json.dumps({k: round(v, 4) for k, v in cr.items()}) + ';\n')
 np.savez(os.environ.get('TMPD', '/tmp') + '/torero.npz', B=B); print('suelo', B[usados].min(0), 'altura caderas', yc); print(open(AQ + '/../src/man.js').read()[-400:])

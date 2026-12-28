@@ -135,3 +135,26 @@ export function clothMaterial(front) {
   return restMat({ uniforms: { nt: T(noiseTex()) }, physical: true, base: { color: front, roughness: 0.62, side: THREE.DoubleSide, sheen: 0.6, sheenRoughness: 0.5, sheenColor: new THREE.Color(front).lerp(new THREE.Color('#fff'), 0.3) },
     frag: `vec2 uv2=P.xy; float wv=texture2D(nt,uv2*vec2(9.,9.)).b; col*=.86+.24*texture2D(nt,uv2*1.7).g; rough=.55+.2*wv;` });
 }
+
+// Caballo de picar: capa torda de la malla CC0, venda, cabezada, cuello y cola con movimiento; peto acolchado y cuero
+export function caballoMaterials() {
+  const u = { uT: { value: 0 }, uOn: { value: 0 } }, L = new THREE.TextureLoader(), map = L.load('/tex/caballo.jpg'); map.flipY = false; map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
+  const caballo = new THREE.MeshStandardMaterial({ map, roughness: 0.62, color: '#cfcac4' });
+  caballo.onBeforeCompile = (s) => { Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT,uOn; attribute float ao; varying vec3 vR; varying float vAo;').replace('#include <begin_vertex>', `#include <begin_vertex>
+      vR=position; vAo=ao; float cu=smoothstep(.55,1.15,position.z)*smoothstep(1.15,1.6,position.y); float an=sin(uT*.9)*.045+sin(uT*2.1)*.015-uOn*.16; vec2 d=vec2(position.z-.62,position.y-1.45); transformed.z+=cu*(-d.y*an); transformed.y+=cu*d.x*an; transformed.x+=cu*sin(uT*.6)*.05*d.x;
+      float co=smoothstep(-.82,-1.02,position.z)*smoothstep(1.45,.9,position.y); transformed.x+=co*sin(uT*1.6+position.y*2.)*.07; transformed.x*=1.+.012*sin(uT*2.)*smoothstep(1.,1.2,position.y)*smoothstep(.5,.2,abs(position.z));
+      { vec2 e=normalize(vec2(.23,-.37)); float t=dot(position.zy-vec2(1.02,1.82),e); if(position.z>.9&&position.y>1.4) transformed+=normal*(.007*smoothstep(-.085,-.07,t)*smoothstep(.1,.085,t)*step(position.y,1.93)+.005*smoothstep(.235,.24,t)*smoothstep(.275,.27,t)); }`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vR; varying float vAo;').replace('#include <map_fragment>', `#include <map_fragment>
+      diffuseColor.rgb*=mix(.35,1.,vAo); vec2 e=normalize(vec2(.23,-.37)); float t=dot(vR.zy-vec2(1.02,1.82),e); if(vR.z>.9&&vR.y>1.4){ float v=smoothstep(-.08,-.075,t)*smoothstep(.095,.09,t)*step(vR.y,1.93); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.15,.012,.02)*(.85+.15*sin(vR.y*900.)),v); float c=smoothstep(.236,.24,t)*smoothstep(.274,.27,t); c=max(c,smoothstep(.014,.010,abs(dot(vR.zy-vec2(1.02,1.74),vec2(e.y,-e.x))))*step(.09,t)*step(t,.24)*step(.03,abs(vR.x))); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.045,.02,.01),c); }`); };
+  // acolchado en rombos: relieve calculado, lona gastada y ribete de cuero
+  const peto = new THREE.MeshStandardMaterial({ color: '#b08a4e', roughness: 0.93, side: THREE.DoubleSide });
+  peto.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vQ;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvQ=vec2(uv.x*44.,uv.y*10.);');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec2 vQ; float hq(vec2 q){ vec2 r=vec2(q.x+q.y,q.x-q.y)*.5; vec2 f=abs(sin(r*3.14159)); float m=min(f.x,f.y); return pow(m,.45); }
+      float rn(vec2 p){ return fract(sin(dot(floor(p),vec2(12.9898,78.233)))*43758.5453); } float vn(vec2 p){ vec2 f=fract(p); f=f*f*(3.-2.*f); return mix(mix(rn(p),rn(p+vec2(1,0)),f.x),mix(rn(p+vec2(0,1)),rn(p+1.),f.x),f.y); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      float hh=hq(vQ), su=vn(vQ*.6)*.5+vn(vQ*2.3)*.3+vn(vQ*7.)*.2; diffuseColor.rgb*=(.5+.5*hh)*(.72+.45*su); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.09,.05,.03),smoothstep(.5,.8,vn(vQ*.45+7.))*.45*smoothstep(8.,1.,vQ.y)); float ri=max(smoothstep(.55,.5,vQ.y),smoothstep(9.45,9.5,vQ.y)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.045,.02),ri);`)
+      .replace('#include <normal_fragment_maps>', `{ vec3 dx=dFdx(-vViewPosition), dy=dFdy(-vViewPosition); float k=.022*(1.-ri), a=k*dFdx(hh), b=k*dFdy(hh); vec3 r1=cross(dy,normal), r2=cross(normal,dx); float det=dot(dx,r1)*faceDirection; vec3 g=sign(det)*(a*r1+b*r2); normal=normalize(abs(det)*normal-g); }`); };
+  const cuero = new THREE.MeshStandardMaterial({ color: '#4a2412', roughness: 0.42, side: THREE.DoubleSide });
+  return { u, caballo, peto, cuero };
+}
