@@ -11,14 +11,15 @@ const OFF = { FL: [0.25, 0.5, 0.42], FR: [0.75, 0, 0.55], HL: [0, 0, 0], HR: [0.
 
 // Encornaduras: se deforma el asta base a lo largo de su recorrido (u: 0 cepa, 1 pitón)
 const ASTAS = { abierto: [0.11, -0.05, 0.0, 1], veleto: [-0.01, 0.07, -0.05, 1], cornidelantero: [-0.05, -0.08, 0.08, 0.95], gacho: [0.03, -0.27, 0.07, 1], astifino: [0.02, -0.03, 0.04, 0.8] };
-const HC = ['#9b8b68', '#d9ccae', '#2b241d'].map((c) => new THREE.Color(c)), _hc = new THREE.Color();
+const HC = ['#7d6f56', '#ad9c7c', '#17130f'].map((c) => new THREE.Color(c)), _hc = new THREE.Color();
 function hornGeo(base, type, len, seed) {
   const g = new THREE.BufferGeometry(), P = base.attributes.position.array.slice(), u = base.attributes.ao.array, o = ASTAS[type] || ASTAS.astifino, col = new Float32Array(P.length), B = 16, C = [new Float32Array(B * 3), new Float32Array(B * 3)], n = [new Float32Array(B), new Float32Array(B)]; const k = u.length;
   for (let i = 0; i < k; i++) { const s = P[i * 3] > 0 ? 0 : 1, b = Math.min(B - 1, Math.floor((u[i] / 254) * B)); n[s][b]++; for (let a = 0; a < 3; a++) C[s][b * 3 + a] += P[i * 3 + a]; }
   for (let s = 0; s < 2; s++) for (let b = 0; b < B; b++) for (let a = 0; a < 3; a++) C[s][b * 3 + a] /= n[s][b] || 1;
   for (let i = 0; i < k; i++) {
     const s = P[i * 3] > 0 ? 0 : 1, sg = s ? -1 : 1, t = u[i] / 254, f = clamp(t * B - 0.5, 0, B - 1.001), b = Math.floor(f), w = Math.pow(t, 1.5), r = lerp(0.84, o[3] * 0.92, smooth(0, 0.4, t)), as = 1 + (s ? -1 : 1) * ((seed % 7) - 3) * 0.012;
-    for (let a = 0; a < 3; a++) { const c = lerp(C[s][b * 3 + a], C[s][(b + 1) * 3 + a], f - b), c0 = C[s][a], d = P[i * 3 + a] - c, L = lerp(1, len * as, smooth(0, 0.25, t)); P[i * 3 + a] = c0 + (c - c0) * L + d * r + o[a] * w * (a ? 1 : sg) - (a ? 0 : sg * 0.022 * (1 - smooth(0, 0.1, t))); }
+    let dl = 0; for (let a = 0; a < 3; a++) dl += (P[i * 3 + a] - lerp(C[s][b * 3 + a], C[s][(b + 1) * 3 + a], f - b)) ** 2; dl = Math.sqrt(dl); const lim = t < 0.3 && dl > 0.05 ? 0.05 / dl : 1; // cepa sin esquirlas
+    for (let a = 0; a < 3; a++) { const c = lerp(C[s][b * 3 + a], C[s][(b + 1) * 3 + a], f - b), c0 = C[s][a], d = (P[i * 3 + a] - c) * lim, L = lerp(1, len * as, smooth(0, 0.25, t)); P[i * 3 + a] = c0 + (c - c0) * L + d * r + o[a] * w * (a ? 1 : sg) - (a ? 0 : sg * 0.022 * (1 - smooth(0, 0.1, t))); }
     _hc.copy(HC[0]).lerp(HC[1], smooth(0.02, 0.2, t)).lerp(HC[2], smooth(0.62, 0.9, t)); const v2 = 1 - 0.1 * (0.5 + 0.5 * Math.sin(t * 150)) * smooth(0.3, 0.05, t); col[i * 3] = _hc.r * v2; col[i * 3 + 1] = _hc.g * v2; col[i * 3 + 2] = _hc.b * v2;
   }
   g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(base.index); g.computeVertexNormals(); return g;
@@ -27,7 +28,8 @@ export class BullModel {
   constructor(models, scene) {
     this.rig = new Rig(BULL); this.group = this.rig.group; this.mat = bullMaterial(); this.mesh = this.rig.mesh(models.bodyLo, this.mat); this.geos = models;
     this.hornMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.32 }); this.horns = [];
-    const em = new THREE.MeshStandardMaterial({ color: '#0a0605', roughness: 0.06 }); for (const s of [1, -1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.024, 20, 14), em); e.position.set(s * 0.112, 1.282, 1.083); this.rig.attach('head', e); }
+    const em = new THREE.MeshStandardMaterial({ color: '#0a0605', roughness: 0.06 }); for (const s of [1, -1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.024, 20, 14), em); e.position.set(s * 0.1055, 1.282, 1.083); this.rig.attach('head', e);
+      for (const [r, y0, y1, up] of [[0.0272, 0, 1.12, 1], [0.0268, 0, 0.82, -1]]) { const l = new THREE.Mesh(new THREE.SphereGeometry(r, 22, 10, 0, TAU, y0, y1), this.parp ||= new THREE.MeshStandardMaterial({ color: '#0c0a09', roughness: 0.6, side: 2 })); l.position.copy(e.position); l.quaternion.setFromUnitVectors(v(0, 1, 0), v(s * -0.12, up, -0.18).normalize()); this.rig.attach('head', l); } } // párpados: el globo queda dentro de la cuenca
     this.steps = []; this.sticks = []; this.stickGeo = new THREE.CylinderGeometry(0.009, 0.009, 0.68, 6); const r = rng(4), pal = ['#e8e4da', '#c9202c', '#e6b32a', '#2a7a3c', '#2c55a8', '#e8e4da'];
     for (let i = 0; i < 6; i++) { const s = new THREE.Group(), m = new THREE.Mesh(this.stickGeo, new THREE.MeshStandardMaterial({ color: pal[i >> 1], roughness: 0.9 })); m.position.y = 0.34; m.castShadow = true; const n = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.05, 0.03), new THREE.MeshStandardMaterial({ color: pal[(i >> 1) + 1], roughness: 1, side: 2 }), 46); const M = new THREE.Matrix4(); for (let q = 0; q < 46; q++) { M.makeRotationFromEuler(new THREE.Euler(r(), r() * 6, r())); M.setPosition((r() - 0.5) * 0.03, 0.06 + q * 0.0125, (r() - 0.5) * 0.03); n.setMatrixAt(q, M); } s.add(m, n); s.position.set((i % 2 ? 1 : -1) * (0.045 + (i >> 1) * 0.02), 1.36, 0.5 - (i >> 1) * 0.05); s.rotation.set(-0.7, 0, (i % 2 ? -1 : 1) * 0.55); s.visible = false; this.rig.attach('chest', s); this.sticks.push(s); }
     this.s = { ph: 0, v: 0, low: 0, yaw: 0, turn: 0, toss: 0, down: 0, breath: 0, t: 0, w: [1, 0, 0], tail: 0, tailV: 0 };
@@ -35,7 +37,7 @@ export class BullModel {
   }
   detalle(alto) { this.mesh.geometry = alto ? this.geos.body : this.geos.bodyLo; }
   setLook(b) {
-    const u = this.mat.userData.u, c = COATS[b.pelaje] || COATS.negro; u.cA.value.set(c[0]); u.cB.value.set(c[1]); u.pat.value = c[2]; u.seed.value = (hash(b.nombre) % 97) * 0.137; u.dust.value = 0.15;
+    const u = this.mat.userData.u, c = COATS[b.pelaje] || COATS.negro; u.cA.value.set(c[0]); u.cB.value.set(c[1]); u.pat.value = c[2]; this.parp.color.set(c[2] === 2 || c[2] === 3 ? c[1] : c[0]).multiplyScalar(0.7); u.seed.value = (hash(b.nombre) % 97) * 0.137; u.dust.value = 0.15;
     const w = clamp((b.peso - 420) / 220), tr = b.trapio / 100, mu = b.musculatura / 100; this.scale = lerp(0.9, 1.05, w * 0.6 + tr * 0.4); this.group.scale.setScalar(this.scale); u.fat.value = lerp(-0.022, 0.028, w); u.hump.value = lerp(-0.02, 0.05, mu); u.largo.value = lerp(-0.04, 0.05, (hash(b.nombre + 'l') % 100) / 100); u.ancho.value = lerp(-0.06, 0.09, w * 0.6 + mu * 0.4);
     for (const h of this.horns) { h.parent.remove(h); h.geometry.dispose(); } { const m = new THREE.Mesh(hornGeo(this.geos.horns, b.encornadura, lerp(0.74, 1.0, tr), hash(b.nombre)), this.hornMat); m.castShadow = true; this.rig.attach('head', m); this.horns = [m]; } this.setSticks(0);
   }
@@ -44,8 +46,8 @@ export class BullModel {
   update(st, dt) {
     this.steps.length = 0; const s = this.s, r = this.rig, b = r.b; s.t += dt;
     s.v = damp(s.v, st.v, 9, dt); s.low = damp(s.low, st.low, 7, dt); s.yaw = damp(s.yaw, clamp(st.yaw || 0, -0.9, 0.9), 8, dt); s.turn = damp(s.turn, clamp(st.turn || 0, -2.2, 2.2), 5, dt); s.toss = damp(s.toss, st.toss || 0, 12, dt); s.down = damp(s.down, st.down || 0, 2.4, dt); s.kneel = damp(s.kneel || 0, st.kneel || 0, 5, dt);
-    const V0 = s.v / this.scale, f = V0 < 0.05 ? 0 : clamp(0.72 + 0.27 * V0, 0.7, 2.25), g = smooth(2.1, 3.3, V0), tr = smooth(1.2, 1.9, V0) * (1 - g), wk = 1 - g - tr; s.ph = (s.ph + f * dt) % 1;
-    const mv = smooth(0.05, 0.6, V0), duty = lerp(lerp(0.62, 0.5, tr), 0.33, g), S = f ? Math.min((V0 / f) * duty, lerp(0.72, 0.86, g)) : 0;
+    const V0 = s.v / this.scale, f = V0 < 0.05 ? 0 : clamp(0.72 + 0.27 * V0, 0.7, 2.6), g = smooth(2.1, 3.3, V0), tr = smooth(1.2, 1.9, V0) * (1 - g), wk = 1 - g - tr; s.ph = (s.ph + f * dt) % 1;
+    const mv = smooth(0.05, 0.6, V0), duty = lerp(lerp(0.62, 0.5, tr), lerp(0.33, 0.2, smooth(5, 10, V0)), g), S = f ? Math.min((V0 / f) * duty, lerp(0.72, 0.86, g)) : 0;
     this.group.position.set(st.x, 0, st.z); this.group.rotation.set(0, st.h, 0);
     const ph = s.ph * TAU, idle = 1 - mv, br = Math.sin(s.t * lerp(2.2, 5, st.tired || 0)) * 0.008;
     const pitch = Math.sin(ph + 0.6) * 0.075 * g + Math.sin(ph * 2) * 0.012 * wk * mv, bob = (Math.sin(ph) * 0.045 * g + Math.abs(Math.sin(ph)) * 0.03 * tr) - s.low * 0.05 - S * S * 0.12 - s.kneel * 0.22; const D = s.down;
@@ -58,10 +60,11 @@ export class BullModel {
     const want = -s.turn * 0.25 + Math.sin(s.t * 1.9) * 0.28 * (0.4 + 0.6 * idle); s.tailV += ((want - s.tail) * 40 - s.tailV * 5) * dt; s.tail += s.tailV * dt; const lift = g * 0.55 + tr * 0.15;
     r.fk(b.tail1, lift * 0.7 + 0.03, 0, s.tail * 0.5); r.fk(b.tail2, lift * 0.45 + Math.sin(ph) * 0.12 * g, 0, s.tail * 0.8); r.fk(b.tail3, lift * 0.2 + Math.sin(ph - 1) * 0.15 * g, 0, s.tail); r.fk(b.tail4, Math.sin(ph - 2) * 0.2 * g, 0, s.tail * 1.1);
     for (const [k, up, mid, low, hoof] of LEGS) {
-      const F = k[0] === 'F', U = b[up], M = b[mid], C = b[low], H = b[hoof], o = OFF[k], off = o[0] * wk + o[1] * tr + o[2] * g, u = (s.ph + off + 1) % 1; let z, y = 0, sw = 0; if (u < (s['u' + k] ?? 0) - 0.4 && mv > 0.3) this.steps.push(k); s['u' + k] = u;
-      if (u < duty) z = S * (0.5 - u / duty); else { sw = (u - duty) / (1 - duty); const e = sw * sw * (3 - 2 * sw); z = S * (e - 0.5); y = Math.sin(sw * Math.PI) * lerp(0.11, 0.24, g) * mv; }
+      const F = k[0] === 'F', U = b[up], M = b[mid], C = b[low], H = b[hoof], o = OFF[k], off = o[0] * wk + o[1] * tr + o[2] * g, u = (s.ph + off + 1) % 1; let z, q = 0, y = 0, sw = 0; if (u < (s['u' + k] ?? 0) - 0.4 && mv > 0.3) this.steps.push(k); s['u' + k] = u;
+      if (u < duty) q = 0.5 - u / duty; else { sw = (u - duty) / (1 - duty); const e = sw * sw * (3 - 2 * sw); q = e - 0.5; y = Math.sin(sw * Math.PI) * lerp(0.11, 0.24, g) * mv; }
+      z = S * q; const gx = f ? clamp(s.turn * H.rest.z * (duty / f) * q, -0.16, 0.16) : 0, gz = f ? clamp(-s.turn * H.rest.x * (duty / f) * q, -0.1, 0.1) : 0; // al girar, cada pata deshace el giro mientras pisa
       if (idle > 0.5 && st.paw && k === 'FR') { const q = (s.t * 1.1) % 1; z = Math.sin(q * TAU) * -0.16; y = Math.max(0, Math.cos(q * TAU)) * 0.13; }
-      const bias = F ? 0.03 + g * 0.1 : g * 0.12; const tgt = _t.copy(H.rest); tgt.z += z + bias * mv; tgt.y += y; tgt.x += Math.sin(s.turn * 0.3) * 0.05; if (s.kneel > 0.05 && F) { tgt.z -= 0.25 * s.kneel; }
+      const bias = F ? 0.03 + g * 0.1 : g * 0.12; const tgt = _t.copy(H.rest); tgt.z += z + gz + bias * mv; tgt.y += y; tgt.x += gx; if (s.kneel > 0.05 && F) { tgt.z -= 0.25 * s.kneel; }
       const swing = clamp(z * (F ? 0.85 : 0.75), -0.45, 0.45); r.fk(U, -swing - (F ? s.low * 0.08 : 0) - y * (F ? 0.8 : 0.5) - s.kneel * (F ? 0.5 : 0) - pitch * 0.4, 0, 0);
       if (D > 0.01) { const c = lerp(0, 0.75, D) * (F ? 1 : 0.7); r.fk(M, F ? c : c * 0.8, 0, 0); r.fk(C, F ? -c * 0.9 : -c, 0, 0); r.fk(H, 0, 0, 0); if (D > 0.02) { _q.copy(M.q); } }
       if (D <= 0.6) { const qm = _q1.copy(M.q), qc = _q2.copy(C.q); r.up(U); r.ik(M, C, H.rest, tgt, F ? FWD : BACK, F ? FWD : BACK); if (D > 0.01) { M.q.slerp(qm, D / 0.6); C.q.slerp(qc, D / 0.6); r.up(M); r.up(C); } }

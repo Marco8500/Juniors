@@ -22,6 +22,19 @@ def cepas(P, I, tapa):
             P = np.vstack([P, c + eje * .016]); I.append(np.c_[prev[sg], prev, np.full(len(L), len(P) - 1)])
     return P, np.vstack(I)
 BP, BI = cepas(BP, BI, True); HP, HI = cepas(HP, HI, False)
+# pecho: se borra el surco central del escaneo; rabo: caña fina y borlón de cerdas en la punta
+mk = np.exp(-(BP[:, 0] / .055) ** 2) * (BP[:, 2] > .28) * np.clip((1.02 - BP[:, 1]) / .1, 0, 1) * (BP[:, 1] > .4); BP = suaviza(BP, BI, 26, .5, None, mk)
+esr = lambda p: (np.abs(p[:, 0]) < .06) & (p[:, 2] < -.69) & (p[:, 1] < .97)
+q = esr(BP); y = BP[q, 1]; act = np.interp(y, [.25, .32, .4, .48, .56, .64, .72, .9], [.010, .018, .028, .038, .040, .022, .022, .030]); obj = np.interp(y, [.25, .30, .38, .46, .54, .64, .8, .9], [.012, .022, .026, .019, .0145, .0155, .021, .030]); k = np.minimum(obj / act, 1.05); BP[q, 0] *= k; BP[q, 2] = -.748 + (BP[q, 2] + .748) * k
+rn = np.random.default_rng(5); CP, CI = [], []; o = len(BP)
+for m in range(46):
+    a, R0 = rn.uniform(0, 2 * np.pi), .021 * rn.uniform(.2, 1) ** .5; y0, y1 = rn.uniform(.36, .5), rn.uniform(.13, .23); w0 = rn.uniform(.0035, .006); on = rn.uniform(-.012, .012, 2)
+    for e, t in enumerate((0, .35, .7, 1)):
+        ab = R0 * (.75 + .65 * np.sin(np.pi * min(t, .85))); c = np.array([np.cos(a) * ab, y0 + (y1 - y0) * t, -.748 + np.sin(a) * ab]) + np.array([on[0], 0, on[1]]) * t * t; w = w0 * (1 - t) ** .6 + .0004
+        for j in range(3): CP.append(c + w * np.array([np.cos(j * 2.094 + a), 0, np.sin(j * 2.094 + a)]))
+    for e in range(3):
+        for j in range(3): A, B = o + m * 12 + e * 3 + j, o + m * 12 + e * 3 + (j + 1) % 3; CI += [[A, B, A + 3], [B, B + 3, A + 3]]
+BP = np.vstack([BP, CP]); BI = np.vstack([BI, CI])
 B1, J1 = loop(BP, BI); B1 = suaviza(B1, J1, 1, 0.35)
 HP2, HI2 = loop(HP, HI)
 def recorrido(P, I):

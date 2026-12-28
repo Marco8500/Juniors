@@ -55,3 +55,8 @@ Fluidez en tarjetas gráficas y móviles reales, y escucha del sonido: el desarr
 - El bordado de los trajes se genera con `tools/bordado.py` (hilo, cordoncillo, rosetas y lentejuelas con relieve propio); hombreras, machos, alamares y cuello son malla, en `tools/torero.py`.
 - Capote con esclavina, muleta con palillo y los dos estoques (ayuda y matar): `src/cloth.js` y `src/trastos.js`.
 - Los fotogramas por segundo en teléfonos reales no se han podido medir desde el entorno de desarrollo.
+
+## Auditoría visual (28-12-2026)
+
+- Corregido: zapatilla (boca limpia, suela plana, lazada negra), medias lisas, chaleco, castañeta, fajín; toro sin surco en el pecho, con ollares, boca, párpados y borlón; apoyo de las pezuñas al galope y al girar; pliegues de capote y muleta; corte de cámara al salir del callejón.
+- Sin resolver del todo: roces momentáneos de tela de hasta unos 7 cm en remates rápidos; las caras no son retratos de los toreros.
