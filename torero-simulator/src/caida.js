@@ -17,15 +17,15 @@ export class Suelo {
     this.base = por.map((ids) => { const S = new Set(); if (ids.length) for (const d of dirs) { let b = -1, m = -1e9; for (const i of ids) { const v = P.getX(i) * d[0] + P.getY(i) * d[1] + P.getZ(i) * d[2]; if (v > m) { m = v; b = i; } } S.add(b); } return [...S].map((i) => ({ p: new V3(P.getX(i), P.getY(i), P.getZ(i)), n: new V3(N.getX(i), N.getY(i), N.getZ(i)).normalize(), j: [0, 1, 2, 3].map((k) => J.getComponent(i, k)), w: [0, 1, 2, 3].map((k) => W.getComponent(i, k)), v: new V3() })); });
     for (const l of this.base) for (const q of l) { const s = q.w.reduce((a, b) => a + b, 0) || 1; q.w = q.w.map((x) => x / s); q.o = q.p.clone(); } this.pt = {}; L.forEach((e, i) => { this.pt[e.name] = this.base[i]; }); this.asta = [];
   }
-  // La lámina de cada toro engorda la malla en el sombreador: los puntos llevan el mismo abultado
-  ajusta(u, astas) {
-    const S = smooth; for (const l of this.base) for (const q of l) { const { x, y, z } = q.o, hb = S(1.05, 1.36, y) * S(0.12, 0.45, z) * (1 - S(0.72, 0.95, z)), bl = S(0.42, 0.6, y) * (1 - S(0.95, 1.15, y)) * S(-0.75, -0.4, z) * (1 - S(0.3, 0.6, z)), f = u.fat.value, g = f * bl + u.hump.value * hb + f * 0.35 * S(0.5, 0.75, y) * (1 - S(0.75, 0.95, z)); q.p.set(x * (1 + u.ancho.value * bl), y, z + u.largo.value * Math.min(0, z - 0.3)).addScaledVector(q.n, g); }
+  // Los puntos de apoyo llevan la misma forma que la piel de este toro
+  ajusta(W, astas) {
+    const o = [0, 0, 0]; for (const l of this.base) for (const q of l) { W(q.o.x, q.o.y, q.o.z, o); q.p.set(o[0], o[1], o[2]); }
     const P = astas.attributes.position, n = this.r.list.indexOf(this.r.b.head); this.asta = []; for (let i = 0; i < P.count; i += 41) this.asta.push({ p: new V3().fromBufferAttribute(P, i), j: [n, n, n, n], w: [1, 0, 0, 0], v: new V3() });
   }
-  // Altura de la piel, ya engordada, sobre un punto del lomo (postura de reposo)
-  cima(u, x0, z0) { // se corta el triángulo que hay justo en esa vertical
-    const G = this.geo, I = G.index, P = G.attributes.position, N = G.attributes.normal, S = smooth, f = u.fat.value, c = [0, 1, 2].map(() => new V3()); let m = 0;
-    for (let i = 0; i < I.count; i += 3) { let fuera = false; for (let k = 0; k < 3 && !fuera; k++) { const n = I.getX(i + k), q = c[k].fromBufferAttribute(P, n); if (q.y < 0.9 || Math.abs(q.z - z0) > 0.2 || Math.abs(q.x - x0) > 0.2) { fuera = true; break; } const hb = S(1.05, 1.36, q.y) * S(0.12, 0.45, q.z) * (1 - S(0.72, 0.95, q.z)), g = u.hump.value * hb + f * 0.35 * S(0.5, 0.75, q.y) * (1 - S(0.75, 0.95, q.z)); q.x += N.getX(n) * g; q.y += N.getY(n) * g; q.z += N.getZ(n) * g; } if (fuera) continue;
+  // Altura de la piel sobre un punto del lomo (postura de reposo)
+  cima(x0, z0) { // se corta el triángulo que hay justo en esa vertical
+    const G = this.geo, I = G.index, P = G.attributes.position, c = [0, 1, 2].map(() => new V3()); let m = 0;
+    for (let i = 0; i < I.count; i += 3) { let fuera = false; for (let k = 0; k < 3 && !fuera; k++) { const n = I.getX(i + k), q = c[k].fromBufferAttribute(P, n); if (q.y < 0.9 || Math.abs(q.z - z0) > 0.2 || Math.abs(q.x - x0) > 0.2) { fuera = true; break; } } if (fuera) continue;
       const [a, b, d] = c, D = (b.z - d.z) * (a.x - d.x) + (d.x - b.x) * (a.z - d.z); if (Math.abs(D) < 1e-12) continue; const l = ((b.z - d.z) * (x0 - d.x) + (d.x - b.x) * (z0 - d.z)) / D, e = ((d.z - a.z) * (x0 - d.x) + (a.x - d.x) * (z0 - d.z)) / D; if (l < 0 || e < 0 || l + e > 1) continue; m = Math.max(m, l * a.y + e * b.y + (1 - l - e) * d.y); } return m;
   }
   punto(q) { const L = this.r.list; q.v.set(0, 0, 0); for (let k = 0; k < 4; k++) { const w = q.w[k]; if (w < 0.02) continue; const e = L[q.j[k]]; q.v.addScaledVector(_p.copy(q.p).sub(e.rest).applyQuaternion(e.mq).add(e.mp), w); } return q.v; }
@@ -43,6 +43,7 @@ export class Suelo {
 const abs0 = {}; // ángulo de reposo de cada tramo
 const reposo = (r, C, k) => abs0[k] ||= C.map((n, i) => { const e = r.b[n].rest, f = i < 3 ? r.b[C[i + 1]].rest : { y: e.y - 0.105, z: e.z + 0.08 }; return atan2(-(f.z - e.z), -(f.y - e.y)); });
 
+export const olvida = () => { for (const k in abs0) delete abs0[k]; }; // al cambiar de toro cambian los tramos
 export const Caida = {
   // Altura del cuerpo: de las patas a quedar posado en la arena
   posa(D, V) {

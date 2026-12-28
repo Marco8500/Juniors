@@ -29,7 +29,8 @@ export const Tercios = {
   },
   tercioVaras() { if (this.sub === 'colocar' && !this.ayudan) { this.ayudan = true; this.guiar(this.spot.x, this.spot.z, 4.6, atan2(this.cab.x - this.spot.x, this.cab.z - this.spot.z)); this.di('La cuadrilla pone el toro en suerte'); } else if (this.sub === 'elige') this.ir('banderillas'); },
   varas(dt) {
-    const S = this.sim, B = S.B, T = S.T, c = this.cab, p = this.puya, I = S.input, s = this.sub; p.t += dt; c.ofr = max(0, (c.ofr || 0) - dt * 0.6); if (s === 'salir' && T.act === 'media') { T.p = clamp(p.t / 0.95); T.theta = lerp(0.6, 2.3, T.p); T.v = 0; if (T.p >= 1) { T.act = null; T.p = 0; } } else if (['salir', 'cita', 'viene', 'puya'].includes(s) && this.sitio) S.ve(T, this.sitio.x, this.sitio.z, 3.2, dt, atan2(B.x - T.x, B.z - T.z));
+    const S = this.sim, B = S.B, T = S.T, c = this.cab, p = this.puya, I = S.input, s = this.sub; if (this.auto && s !== 'colocar') I.mx = I.mz = 0; p.t += dt; c.ofr = max(0, (c.ofr || 0) - dt * 0.6); if (s === 'salir' && T.act === 'media') { T.p = clamp(p.t / 0.95); T.theta = lerp(0.6, 2.3, T.p); T.v = 0; if (T.p >= 1) { T.act = null; T.p = 0; } } else if (['salir', 'cita', 'viene', 'puya'].includes(s) && this.sitio) { this.fueraCab(this.sitio, 1.4); S.inside(this.sitio, 1.4); const q = this.salida(this.sitio); S.ve(T, q.x, q.z, 3.2, dt, atan2(B.x - T.x, B.z - T.z)); }
+    if (s !== 'colocar') for (const o of [T, ...(S.ps || [])]) { this.fueraCab(o, 0.35); S.inside(o, 0.9); }
     if (s === 'colocar') this.colocar(dt, B, T, c, p, I);
     else if (s === 'salir') { if (p.t > 2.5) { this.sub = 'cita'; p.t = 0; p.uc = -1; this.corte = true; B.st = 'sujeto'; B.glow = 0.12; this.ui('modo', { gordo: 'Citar<br>Picar', ter: null, guia: 'Mueve el caballo, preséntale el peto y cita al toro' }); this.di('Ahora mandas en el picador', 'oro'); } }
     else if (s === 'cita') {
@@ -56,10 +57,14 @@ export const Tercios = {
   // Galleo por chicuelinas: el matador anda hacia el caballo dándole la cara al toro, gira envuelto en el capote y el toro sigue el vuelo de un lado a otro
   galleo(dt, B, T, I, d) {
     if (T.st !== 'libre') return; const g = this.gal, m = hypot(I.mx, I.mz), va = m > 0.2 && B.st === 'sigue' && !this.ayudan; T.handY = 0.85; T.rad = 1.1; if (m > 0.75) { I.mx *= 0.75 / m; I.mz *= 0.75 / m; } if (va && d < 7) I.run = false;
-    if (!g) { B.sig = null; B.cerca = 2.5; T.act = B.st === 'sigue' && d < 8.5 ? 'quite' : null; T.theta = 0.55 + 0.4 * sin(this.t * 2.1); T.p = 0; const aleja = cos(wrap(atan2(I.mx, I.mz) - atan2(T.x - B.x, T.z - B.z))) > 0.1; if (va && aleja && d < 3.6) { this.gal = { t: 0, s: (this.galS = -(this.galS || 1)), D: 1.35 }; T.side = this.galS; this.a.tela(); } return; }
-    g.t += dt; const u = clamp(g.t / g.D), k = sin(u * PI), a = atan2(T.x - B.x, T.z - B.z); T.act = 'chicuelina'; T.side = g.s; T.p = u; T.theta = 0.6 + 0.9 * u; B.cerca = 1.95 + 0.25 * (1 - k); const l = 0.95 * k * g.s, o = this.galP = this.galP || {}; o.x = T.x - cos(a) * l; o.z = T.z + sin(a) * l; B.sig = o; B.llama = 1; // el toro pasa por el lado contrario al giro
+    const q0 = this.puya; q0.sale ??= d < 2.6 && B.v > 1; // viene del remate con el toro aún en la jurisdicción: primero se le deja salir
+    if (q0.sale) { q0.tS = (q0.tS || 0) + dt; const o = this.galP = this.galP || {}; o.x = B.x + sin(B.h) * 7; o.z = B.z + cos(B.h) * 7; B.sig = o; B.cerca = 0; T.act = null; I.mx = I.mz = 0; if (d < 3.1 && q0.tS < 1.6) return; q0.sale = false; B.sig = null; }
+    if (!g) { B.sig = null; B.cerca = 2.5; T.act = B.st === 'sigue' && d < 8.5 ? 'quite' : null; T.theta = 0.55 + 0.4 * sin(this.t * 2.1); T.p = 0; const aleja = cos(wrap(atan2(I.mx, I.mz) - atan2(T.x - B.x, T.z - B.z))) > 0.1; if (va && aleja && d > 2.2 && d < 3.6) { this.gal = { t: 0, s: (this.galS = -(this.galS || 1)), D: 1.35 }; T.side = this.galS; this.a.tela(); } return; }
+    g.t += dt; const u = clamp(g.t / g.D), k = sin(u * PI), a = atan2(T.x - B.x, T.z - B.z); T.act = 'galleo'; T.side = g.s; T.p = u; T.theta = 0.6 + 0.9 * u; B.cerca = 2.08 + 0.22 * (1 - k); const l = 0.95 * k * g.s, o = this.galP = this.galP || {}; o.x = T.x - cos(a) * l; o.z = T.z + sin(a) * l; B.sig = o; B.llama = 1; // el toro pasa por el lado contrario al giro
     if (u > 0.55 && !g.o) { g.o = true; const S = this.sim; this.nGal = (this.nGal || 0) + 1; this.a.ole(clamp(0.3 + this.nGal * 0.1, 0, 0.75)); this.oleT = 0.4; S.emocion = clamp(S.emocion + 1.4, 0, 100); if (this.nGal === 1) this.di('Galleo por chicuelinas', 'oro'); } if (u >= 1) { if (va && d < 5) { this.gal = { t: 0, s: (this.galS = -g.s), D: 1.35 }; this.a.tela(); } else { this.gal = null; B.sig = null; } }
   },
+  // De la cara del toro se sale hacia delante y de costado: en línea recta se quedaría enganchado en la cuna, entre los pitones
+  salida(q) { const { B, T } = this.sim, f = sin(B.h), g = cos(B.h), dx = T.x - B.x, dz = T.z - B.z, av = dx * f + dz * g, l = dx * g - dz * f, s = (q.x - B.x) * g - (q.z - B.z) * f >= 0 ? 1 : -1; if (av < 0.3 || av > 4 || l * s > 1.3) return q; const a = l * s < 0.7 ? max(av + 1, 2.5) : max(av, 2.3), b = 2.2 * s; return { x: B.x + f * a + g * b, z: B.z + g * a - f * b }; },
   fueraCab(o, r) { const c = this.cab, fx = sin(c.h), fz = cos(c.h), t = clamp((o.x - c.x) * fx + (o.z - c.z) * fz, -0.95, 1.15), dx = o.x - c.x - fx * t, dz = o.z - c.z - fz * t, l = hypot(dx, dz) || 1e-3, m = r + 0.46; if (l < m) { o.x += dx / l * (m - l); o.z += dz / l * (m - l); } },
   // El caballo anda hacia donde se le manda y, parado, da el costado del peto al toro
   mueveCab(dt, I, k = 1) {
@@ -189,22 +194,22 @@ export const Tercios = {
 
   // ================= PAÑUELOS, PALCO Y TROFEOS =================
   presi() { return this.e.plaza.userData.presi; },
-  finPalco() { for (const m of this.presi()?.pan || []) { m.visible = false; m.scale.y = 0.001; } this.app.ayudaMano(null); this.aceroOn = false; },
+  finPalco() { for (const m of this.presi()?.pan || []) { m.visible = false; m.scale.y = 0.001; } this.panNaranja(false); this.app.ayudaMano(null); this.aceroOn = false; },
   acto_(a) { this.acto = a; this.tA = 0; this.corteF = true; },
   saltaActo() { if (this.tA < 0.7) return; if (this.acto === 'arrastre') this.finArrastre(); else if (this.acto === 'panuelos') this.iniPalco(); else if (this.acto === 'palco') this.iniEntrega(); else if (this.acto === 'entrega' && !this.dado) this.solo = true; },
-  iniPalco() { this.acto_('palco'); const n = this.res.orejas + (this.res.rabo ? 1 : 0); this.app.bull.group.visible = false; this.nPan = n; this.di(n ? 'La presidencia decide…' : 'La presidencia no concede la oreja', n ? 'oro' : 'mal'); if (!n) this.a.pitos(); },
+  iniPalco() { this.acto_('palco'); const n = this.res.orejas + (this.res.rabo ? 1 : 0); this.app.bull.group.visible = false; this.nPan = n; this.di(this.res.indulto ? 'El premio al torero…' : n ? 'La presidencia decide…' : 'La presidencia no concede la oreja', n ? 'oro' : 'mal'); if (!n) this.a.pitos(); },
   iniEntrega() {
     if (!this.res.orejas) return this.iniVuelta(); this.acto_('entrega'); const S = this.sim, T = S.T, A = this.app, a = PI / 2 - 0.42; this.dado = 0; this.solo = !!this.auto; this.quietoT = 0; this.alg = { x: sin(a) * (S.R - 3.4) * S.ex, z: cos(a) * (S.R - 3.4), h: a + PI }; T.x = sin(a) * (S.R - 12.5) * S.ex; T.z = cos(a) * (S.R - 12.5); T.h = a; T.v = 0; T.st = 'libre'; T.act = null; T.p = 0; T.paseo = 0; S.B.st = 'fuera'; S.psFijo = true; A.tor.yaw = null; const m = this.mozo = A.alguacil(); m.setTool('none'); m.show(true); m.yaw = null; this.panV = 0.25; this.ap = 0.9;
-    this.ui('modo', { gordo: 'Que vaya solo', guia: 'Acércate a recoger los trofeos' }); this.di(this.res.rabo ? '¡Dos orejas y rabo!' : this.res.orejas > 1 ? '¡Dos orejas!' : '¡Una oreja!', 'oro');
+    this.ui('modo', { gordo: 'Que vaya solo', guia: this.res.indulto ? 'El toro vive: acércate, que la entrega es simbólica' : 'Acércate a recoger los trofeos' }); this.di(this.res.indulto ? this.res.res : this.res.rabo ? '¡Dos orejas y rabo!' : this.res.orejas > 1 ? '¡Dos orejas!' : '¡Una oreja!', 'oro');
   },
-  iniVuelta() { this.acto_('vuelta'); this.panV = this.res.orejas ? 0.3 : 0.2; if (this.res.orejas) this.a.musica(true); const T = this.sim.T; T.st = 'fijo'; T.act = 'saludo'; T.trofeo = this.res.orejas > 0; this.ui('modo', { guia: '' }); this.ui('finVer'); this.app.marca(null); },
+  iniVuelta() { this.acto_('vuelta'); this.panV = this.res.orejas ? 0.3 : 0.2; if (this.res.orejas) this.a.musica(true); const T = this.sim.T; T.st = 'fijo'; T.act = 'saludo'; T.trofeo = this.res.orejas > 0 && !this.res.indulto; this.ui('modo', { guia: '' }); this.ui('finVer'); this.app.marca(null); },
   ceremonia(d) {
     const S = this.sim, T = S.T, A = this.app; this.tA += d; if (this.acto === 'arrastre') { this.arrastreStep(d); return; }
     if (this.acto === 'panuelos') { if (this.tA > 4.4) this.iniPalco(); return; }
     if (this.acto === 'palco') { const P = this.presi()?.pan || [], n = this.nPan; P.forEach((m, i) => { const t = this.tA - 1.1 - i * 0.75; if (i < n && t > 0) { if (!m.visible) { m.visible = true; this.a.ole(0.6 + i * 0.2); this.ap = 1; this.di(['¡Una oreja!', '¡Dos orejas!', '¡Y el rabo!'][i], 'oro'); } m.scale.y = max(0.001, smooth(0, 0.35, t)); } }); if (this.tA > (n ? 3 + n * 0.75 : 3)) this.iniEntrega(); return; }
     if (this.acto === 'entrega') {
       const g = this.alg, I = S.input, dx = g.x - T.x, dz = g.z - T.z, l = hypot(dx, dz); if (!this.dado) { const m = hypot(I.mx, I.mz); this.quietoT = m > 0.15 ? 0 : this.quietoT + d; if (this.solo || (!this.auto && this.quietoT > 5)) { I.mx = dx / l * 0.75; I.mz = dz / l * 0.75; I.run = false; } S.torero(d); T.look = 0; A.marca(g.x + sin(g.h) * 1.05, g.z + cos(g.h) * 1.05, 0.8, true, this.t); if (l < 1.35) { this.dado = 0.001; T.st = 'fijo'; T.v = 0; A.marca(null); this.ui('modo', { guia: '' }); } }
-      else { this.dado += d; T.st = 'fijo'; T.v = 0; const f = [g.x + sin(g.h) * 1.12, g.z + cos(g.h) * 1.12], k = 1 - Math.exp(-6 * d); T.x += (f[0] - T.x) * k; T.z += (f[1] - T.z) * k; T.h = g.h + PI; T.act = 'recoge'; T.p = smooth(0.1, 0.7, this.dado) * (1 - smooth(1.7, 2.2, this.dado)); if (this.dado > 1.1 && !T.trofeo) { T.trofeo = true; this.a.ole(1); this.ap = 1; } if (this.dado > 2.3) this.iniVuelta(); }
+      else { this.dado += d; T.st = 'fijo'; T.v = 0; const f = [g.x + sin(g.h) * 1.12, g.z + cos(g.h) * 1.12], k = 1 - Math.exp(-6 * d); T.x += (f[0] - T.x) * k; T.z += (f[1] - T.z) * k; T.h = g.h + PI; T.act = 'recoge'; T.p = smooth(0.1, 0.7, this.dado) * (1 - smooth(1.7, 2.2, this.dado)); if (this.dado > 1.1 && !this.yaDado) { this.yaDado = true; T.trofeo = !this.res.indulto; this.a.ole(1); this.ap = 1; } if (this.dado > 2.3) this.iniVuelta(); }
       return;
     }
     this.pasear(d);
@@ -215,7 +220,7 @@ export const Tercios = {
     if (this.res.orejas && !this.hombro && this.o.hombros?.(this.res)) { this.hombro = true; this.app.peon.show(true); this.app.peon.setTool('none'); }
   },
   visFin(d) {
-    const A = this.app, S = this.sim, g = this.alg, m = this.mozo; if (!this.res) return; if (this.acto === 'arrastre') { this.visArrastre(d); return; } const n = this.res.orejas, rb = this.res.rabo; if (this.acto === 'entrega') { if (!m.group.visible) m.show(true); m.mira = null; m.update({ x: g.x, z: g.z, h: g.h, v: 0, act: 'ofrece', p: this.dado ? 1 : 0.35, trofeo: true }, d); A.premio(S.T.trofeo ? A.tor : m, n, rb); } else if (this.acto === 'vuelta' && n) { if (this.tA < 6) m.update({ x: g.x, z: g.z, h: g.h, v: 0, act: null, p: 0 }, d); else if (this.tA < 6.2) m.show(false); A.premio(A.tor, n, rb); }
+    const A = this.app, S = this.sim, g = this.alg, m = this.mozo; if (!this.res) return; if (this.acto === 'arrastre') { this.visArrastre(d); return; } const n = this.res.orejas, rb = this.res.rabo; if (this.acto === 'entrega') { if (!m.group.visible) m.show(true); m.mira = null; m.update({ x: g.x, z: g.z, h: g.h, v: 0, act: 'ofrece', p: this.dado ? 1 : 0.35, trofeo: !this.res.indulto }, d); if (!this.res.indulto) A.premio(S.T.trofeo ? A.tor : m, n, rb); } else if (this.acto === 'vuelta' && n) { if (this.tA < 6) { const r = this.tA < 2.4 ? 1.3 : 0; g.x -= sin(g.h) * r * d; g.z -= cos(g.h) * r * d; } if (this.tA < 6) m.update({ x: g.x, z: g.z, h: g.h, v: this.tA < 2.4 ? 1.3 : 0, back: true, act: null, p: 0 }, d); else if (this.tA < 6.2) m.show(false); if (!this.res.indulto) A.premio(A.tor, n, rb); }
   },
   camFin(o) {
     const S = this.sim, T = S.T, t = this.tA, R = S.R, port = innerWidth < innerHeight; o.modo = 'libre'; if (this.corteF) { this.corteF = false; o.corte = true; }

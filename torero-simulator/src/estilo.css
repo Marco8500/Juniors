@@ -198,3 +198,9 @@ table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nu
 .h-esp.baja .btn:not(.gr) { background: rgba(18, 12, 10, .72); } .tapado .h-ctl, .tapado .malla, .tapado .ter, .tapado:not(.gay) .gordo, .gay .h-guia:empty { display: none; }
 @media (orientation: portrait) { .tactil .h-esp.baja { bottom: calc(10.8rem + env(safe-area-inset-bottom)); } .tactil .h-esp.lado { left: 1rem; transform: none; width: auto; } }
 .reu .aro { transition: opacity .3s .12s; } .reu.bien .aro, .reu.tarde .aro { opacity: 0; }
+/* Petición de indulto: en pantallas táctiles va arriba, lejos de los botones de las suertes */
+.tactil .h-esp.alto { bottom: auto; top: 30%; left: 50%; transform: translateX(-50%); width: min(92vw, 30rem); } @media (orientation: landscape) { .tactil .h-esp.alto { top: auto; bottom: max(1rem, env(safe-area-inset-bottom)); left: calc(50% - 82px); width: min(24rem, 46vw); font-size: .95em; } .tactil .zurdo .h-esp.alto, .tactil .zurdo.h-esp.alto { left: calc(50% + 82px); } .tactil .h-esp.alto .btn { padding-inline: .9rem; } }
+@media (orientation: landscape) and (max-height: 440px) { .tactil [data-f=muleta] .malla { gap: .28rem .35rem; } .tactil [data-f=muleta] .malla button { min-height: 40px; } }
+@media (orientation: portrait) { .tactil :is([data-f=capote], [data-f=muleta]) .malla { grid-template-columns: repeat(3, 78px); } .tactil :is([data-f=capote], [data-f=muleta]) .h-cen { bottom: calc(22.6rem + env(safe-area-inset-bottom)); } }
+@media (orientation: landscape) and (max-width: 760px) { .tactil .h-esp.alto { left: 38%; width: 13.5rem; } .tactil .h-esp.alto .fila { flex-direction: column; gap: .35rem; } .tactil .zurdo .h-esp.alto, .tactil .zurdo.h-esp.alto { left: 62%; } }
+.eleg .btn:not(.gr) { background: rgba(18, 12, 10, .72); }

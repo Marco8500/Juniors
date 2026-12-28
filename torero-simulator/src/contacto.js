@@ -15,7 +15,10 @@ export const Contacto = {
     const B = this.B, k = B.esc, s = sin(B.h), c = cos(B.h), P = (x, z) => [B.x + (s * z + c * x) * k, B.z + (c * z - s * x) * k], low = clamp(B.low), y = clamp(B.yaw, -0.9, 0.9);
     const giro = (x, z) => { const a = y, dz = z - 0.72; return P(x * cos(a) + dz * sin(a), 0.72 + dz * cos(a) - x * sin(a)); }, cap = (a, b, r, tipo, lado = 0) => [...a, ...b, r * k, tipo, lado], punta = lerp(1.36, 1.24, low), hocico = lerp(1.27, 1.06, low);
     if (B.down) return [cap(P(0, -0.7), P(0, 0.9), 0.78, 'cuerpo')];
-    return [cap(P(0, -0.5), P(0, 0.42), 0.37, 'cuerpo'), cap(P(0, 0.42), giro(0, 0.86), 0.29, 'cuerpo'), cap(giro(0, 0.86), giro(0, hocico - 0.12), 0.15, 'cabeza'), cap(giro(0.16, 1.0), giro(0.4, punta), 0.05, 'asta', 1), cap(giro(-0.16, 1.0), giro(-0.4, punta), 0.05, 'asta', -1)];
+    if (!B.m) return [cap(P(0, -0.5), P(0, 0.42), 0.37, 'cuerpo'), cap(P(0, 0.42), giro(0, 0.86), 0.29, 'cuerpo'), cap(giro(0, 0.86), giro(0, hocico - 0.12), 0.15, 'cabeza'), cap(giro(0.16, 1.0), giro(0.4, punta), 0.05, 'asta', 1), cap(giro(-0.16, 1.0), giro(-0.4, punta), 0.05, 'asta', -1)];
+    // Con la lámina del toro: ancho de la caja, largo del cuello y hasta dónde llegan sus pitones (medido sobre el modelo con la cara a cada altura)
+    const m = B.m, l2 = low * low, nk = 0.86 + m.cu * 0.7, zb = 1 + m.cu * 0.9 - 0.12 * l2, zx = m.zx + 0.1 - 0.21 * l2 + m.sx * low * 0.5, zt = m.az + 0.13 - 0.22 * l2 + max(0, m.sz - 0.2) * (0.5 + low), o = [cap(P(0, -0.5 - m.la), P(0, 0.42), 0.37 * m.an, 'cuerpo'), cap(P(0, 0.42), giro(0, nk), 0.28, 'cuerpo'), cap(giro(0, nk), giro(0, 1.12 + m.n - 0.42 * l2), 0.15, 'cabeza')];
+    for (const s of [1, -1]) { o.push(cap(giro(0.16 * s, zb), giro(m.ax * s, zx), 0.045, 'asta', s)); if (zt > zx + 0.03) o.push(cap(giro(m.ax * s, zx), giro(m.xz * s, zt), 0.03, 'asta', s)); } return o;
   },
   // Contacto más profundo de un círculo con el toro; d<0 es solape y (nx,nz) la salida
   contacto(o, r = R_TORERO) {
@@ -28,7 +31,7 @@ export const Contacto = {
 
   colision(dt) {
     const T = this.T, B = this.B; if (B.st === 'fuera' || T.st === 'burladero') return; if (T.st === 'caido') { if (T.f !== 'prendido' && T.f !== 'vuelo') this.respeta(); return; }
-    const c = this.contacto(T); if (!c) return; const lidia = !['fuera', 'muerto', 'quieto', 'guiado', 'sigue', 'sujeto', 'quite'].includes(B.st) && !['matar', 'fijo'].includes(T.st);
+    const c = this.contacto(T); if (!c) return; const lidia = !['fuera', 'muerto', 'quieto', 'guiado', 'sigue', 'sujeto', 'quite', 'entra'].includes(B.st) && !['matar', 'fijo'].includes(T.st);
     if (c.d >= 0) { // el toro bien toreado pasa ceñido pero se ajusta al hueco
       if (this.P && c.d < 0.1 && B.vicio !== 'cuela') { const e = min(0.1 - c.d, (0.55 + 0.6 * B.nobleza) * clamp(1.05 - max(0, -this.P.x - 0.1) * 1.7 - this.P.enganche * 0.45 - (this.P.tarde ? 0.5 : 0)) * dt); B.x -= c.nx * e; B.z -= c.nz * e; } return; }
     const vx = sin(B.h) * B.v + cos(B.h) * B.turn * 0.6, vz = cos(B.h) * B.v - sin(B.h) * B.turn * 0.6, golpe = vx * c.nx + vz * c.nz;

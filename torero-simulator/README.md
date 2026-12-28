@@ -15,8 +15,10 @@ Parámetros de URL: `?calidad=0..3`, `?plaza=ventas`.
 
 - Salida del toro: se empieza en el burladero. Se puede soltar al toro y esperar a que se temple, salir y volver a entrar (`B` o botón), o irse a porta gayola: el torero espera de rodillas y hay que dar un toque (Espacio o «Citar») justo cuando el toro llega. A destiempo, lo coge.
 - WASD mover, Mayús correr, Espacio citar y templar (o clic izquierdo; clic derecho y arrastrar gira la cámara).
-- Capote: H recibo, J verónica, K chicuelina, L gaonera, U media, I revolera.
-- Muleta: J derechazo, K natural, L pecho, U cambio de mano, I molinete, O manoletina, H trincherazo, P desplante.
+- Capote: H recibo, J verónica, K chicuelina, L gaonera, U media, I revolera, O farol, P tafallera, Y larga cordobesa.
+- Muleta: J derechazo, K natural, L pecho, U cambio de mano, I molinete, O manoletina, H trincherazo, N estatuario, Y afarolado, M arrucina, P desplante.
+- Novillada sin picadores (Carrera, primera etapa, o Prepara la corrida → Festejo): erales de dos años y sin tercio de varas; del capote se pasa a banderillas.
+- Indulto: con un toro «de bandera», en plaza de primera o segunda y tras una gran faena, el tendido lo pide. T lo solicita al palco; B va a por la espada. El palco puede negarse y hay que seguir toreando. Si saca el pañuelo naranja, se simula la suerte con una banderilla y el toro vuelve vivo a los corrales.
 - Varas: primero se lleva al toro en el capote (WASD; Espacio lo llama) hasta el círculo, delante del caballo, y Espacio lo deja en suerte. Luego se manda en el picador: WASD mueve el caballo, que parado da el costado del peto; Espacio cita y, al llegar el toro, mantener pica; moverlo tapa la salida. Andando hacia el caballo el torero lo lleva galleando por chicuelinas y lo deja en suerte con la media. T: que lo ponga la cuadrilla.
 - Banderillas: un solo lidiador lleva al toro en el capote y lo deja en el tercio mirando a los medios; el banderillero viene de los medios, lo llama (Espacio), cuartea y clava al coincidir los aros. Sale hacia tablas y otro peón hace el quite. T: que sigan los peones.
 - Muleta: tandas de hasta 8 pases. Al rematar (o al octavo) toro y torero se separan y se vuelve a citar cuando se quiera. T, cuando se quiera, abre el tercio de muerte: el torero va andando a tablas, el mozo de espadas le cambia la ayuda por el acero desde el callejón y vuelve al toro para la última tanda.
@@ -38,6 +40,9 @@ Parámetros de URL: `?calidad=0..3`, `?plaza=ventas`.
 | `src/suprema.js` | Suerte suprema: cuadrar, perfilarse, volapié a cámara lenta y entrada de la espada |
 | `src/remate.js` | Lo que sigue a la estocada: doblar, descabello y puntilla |
 | `src/arrastre.js` | Mulillas, mulilleros y alguacilillo |
+| `src/indulto.js` | Petición, pañuelo naranja, simulacro con banderilla y vuelta del toro a los corrales |
+| `src/lamina.js` | Hechuras de cada toro según su ganadería: alzada, largo, cuello, morrillo, caja, cabeza y forma de las astas; también las usa la simulación |
+| `src/vuelos.js` | Trayectoria de la tela y giro del torero en chicuelina, revolera, farol, afarolado, tafallera, cordobesa y estatuario |
 | `src/caida.js` | Apoyo del toro caído: mide la piel contra la arena para que ni se hunda ni flote |
 | `src/sangre.js` | Gotas, manchas y reguero en la arena (la del pelo está en `src/materials.js`) |
 | `src/foto.js` | Materiales y cielos fotografiados: carga, calidad por nivel y valores de reserva |
@@ -75,6 +80,11 @@ Fluidez en tarjetas gráficas y móviles reales, y escucha del sonido: el desarr
 
 ## Auditoría visual (28-12-2026)
 
+Cuarta ronda (pases, toros e indulto):
+- Suertes nuevas: farol, tafallera, larga cordobesa, estatuario, afarolado y arrucina. Chicuelina y revolera rehechas.
+- Toros: morrillo y cuello distintos en cada hierro, once tipos de encornadura, y cuello que se tiende al humillar en vez de abombarse. Los hierros siguen el prototipo racial del Real Decreto 60/2001; las proporciones exactas son una interpretación.
+- Corregido: el galleo hacia el caballo empezaba con el toro encima y la cabeza cruzaba el capote; el matador podía quedar enganchado entre los pitones camino del caballo; Roca Rey salía repetido en el cartel inicial.
+
 Tercera ronda (contraste con vídeos de corridas):
 - Lidia: banderillas, cambio de espada y suerte suprema rehechos; galleo por chicuelinas al caballo.
 - Materia fotografiada en arena, ladrillo, piedra, teja, madera y cielo (mañana, tarde, ocaso y nublado, con el sol en su sitio).
@@ -93,4 +103,4 @@ Segunda ronda:
 Primera ronda:
 
 - Corregido: zapatilla (boca limpia, suela plana, lazada negra), medias lisas, chaleco, castañeta, fajín; toro sin surco en el pecho, con ollares, boca, párpados y borlón; apoyo de las pezuñas al galope y al girar; pliegues de capote y muleta; corte de cámara al salir del callejón.
-- Sin resolver del todo: roces momentáneos de tela de hasta unos 7 cm en remates rápidos; las caras no son retratos de los toreros.
+- Sin resolver del todo: roces momentáneos de tela con las astas de unos 5 cm en algunos lances; las caras no son retratos de los toreros.

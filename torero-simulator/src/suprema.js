@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { clamp, lerp, damp, smooth } from './rig.js';
 import { BASTA } from './remate.js';
+import { PALO } from './indulto.js';
 const v3 = (x, y, z) => new THREE.Vector3(x, y, z), { sin, cos, atan2, hypot, PI, abs, min, max, sign } = Math;
 const wrap = (a) => { a = (a + PI) % (2 * PI); return (a < 0 ? a + 2 * PI : a) - PI; };
 const D0 = 2.75; // del centro del toro al torero perfilado: poco más de un metro del hocico
@@ -13,9 +14,9 @@ export const VISTAS = { tercera: 'Tercera persona', primera: 'Primera persona' }
 
 export const Suprema = {
   iniMatar(otra) {
-    const S = this.sim, T = S.T, B = S.B, A = this.app; if (!otra) { S.serieFin(); S.setTool('muleta'); this.musicaOff(); this.kq = null; } A.tor.setTool('muleta'); A.tor.swordOff = false; A.marca(null); this.aceroOn = true; this.silencio = 1; this.lento = 1; S.psFijo = false; S.lidiando = false; S.P = null; this.clavada = null; this.verdugo = null; this.pinchazo = false; A.acero(null); A.prepara();
+    const S = this.sim, T = S.T, B = S.B, A = this.app; if (!otra) { S.serieFin(); S.setTool('muleta'); this.musicaOff(); this.kq = null; } A.tor.setTool('muleta'); A.tor.swordOff = false; A.marca(null); this.aceroOn = this.ind?.simula ? 3 : true; this.silencio = 1; this.lento = 1; S.psFijo = false; S.lidiando = false; S.P = null; this.clavada = null; this.verdugo = null; this.pinchazo = false; A.acero(null); A.prepara();
     Object.assign(T, { st: 'matar', act: 'igualar', side: 1, p: 1, paseo: 0, back: false, look: 0, theta: 0.6 }); Object.assign(B, { st: 'sujeto', gh: B.h, gyaw: 0, glow: 0.4, pies: 0, tamb: 0 }); if (S.inside(B, 3.6)) this.corte = true; if (S.dist > 12) { T.x = B.x + sin(B.h) * 5; T.z = B.z + cos(B.h) * 5; A.tor.yaw = null; this.corte = true; }
-    const c = (S.r() < 0.5 ? -1 : 1) * (0.65 + 0.45 * S.r()); this.k = { paso: 0, t: 0, c, m: c, uT: -9, n: 0, mal: 0, val: [], ax: 0.3, ay: 0.2, px: 0, py: 0, cr: 0, f1: S.r() * 6, f2: S.r() * 6, late: 0 }; this.cam = null; this.ui('matar', this.k); this.ui('modo', { gordo: 'Tocar', ter: '', guia: '', pulso: false }); if (!otra) this.di('Cuádralo: que junte las manos', 'oro');
+    const c = (S.r() < 0.5 ? -1 : 1) * (0.65 + 0.45 * S.r()); this.k = { paso: 0, t: 0, c, m: c, uT: -9, n: 0, mal: 0, val: [], ax: 0.3, ay: 0.2, px: 0, py: 0, cr: 0, f1: S.r() * 6, f2: S.r() * 6, late: 0 }; this.cam = null; this.ui('matar', this.k); this.ui('modo', { gordo: 'Tocar', ter: '', guia: this.ind?.simula ? 'Es un simulacro: la suerte entera, pero con una banderilla' : '', pulso: false }); if (!otra) this.di('Cuádralo: que junte las manos', 'oro');
   },
   // Una sola orden para toda la suerte; cada momento le da su sentido
   estoque() { const k = this.k; if (!k) return; if (k.paso === 0) this.tocar(); else if (k.paso === 1) this.entrar(); else if (k.paso === 2) this.cruzar(); else if (k.paso === 3) this.saltaRemate(k); else if (k.paso === 5) this.golpeDesc(); },
@@ -28,7 +29,7 @@ export const Suprema = {
     const k = this.k; if (k.t < 0.7) return; const e = hypot(k.ax, k.ay); k.val[1] = clamp(1.1 - e / 0.27) * (k.t < 1.4 ? 0.85 : 1); this.intentos++; k.paso = 2; k.t = 0; this.ui('matar', k); this.ui('modo', { gordo: 'Cruzar', ter: '', pulso: false });
   },
   cruzar() { const k = this.k, u = k.t / VUELO; if (k.cp !== undefined || u < 0.1 || u > HIERE) return; k.cp = u; k.val[2] = clamp(1.1 - abs(u - CRUCE) / (0.17 * (0.7 + 0.3 * this.sim.dif.banda))); this.a.tela(); this.ui('cruce', k.val[2]); this.ui('modo', { gordo: '' }); },
-  cruz(out) { return this.app.bull.point('chest', this.app.bull.cruz, out); },
+  cruz(out) { return this.app.bull.punto('chest', this.app.bull.cruz, out); },
   hoja(out) { const g = this.app.bull.rig.b.chest; return out.copy(HOJA).applyQuaternion(g.mq).applyQuaternion(this.app.bull.group.quaternion).normalize(); },
   matarStep(d) {
     const S = this.sim, B = S.B, T = S.T, k = this.k, I = S.input; k.t += d;
@@ -52,30 +53,31 @@ export const Suprema = {
   },
   volapie(d, k, B, T, S) { // la izquierda vacía al toro por la derecha del torero y el cuerpo pasa por encima del pitón derecho
     this.aparte(d); const u = clamp(k.t / VUELO), a = B.h, f = u < HIERE ? lerp(D0, 1.22, (u / HIERE) ** 1.25) : lerp(1.22, -1.5, ((u - HIERE) / (1 - HIERE)) ** 1.25), l = -(lerp(0.2, 0.52, smooth(0.08, 0.42, u)) + 0.55 * smooth(0.5, 0.85, u)), x = B.x + sin(a) * f + cos(a) * l, z = B.z + cos(a) * f - sin(a) * l; if (this.auto && u > CRUCE - 0.02 + (k.f1 - 3) * 0.02 * (1 - (this.o.hab ?? 0.85))) this.cruzar();
-    T.v = hypot(x - T.x, z - T.z) / max(d, 1e-4); T.v = min(T.v, 5); T.x = x; T.z = z; T.h = wrap(a + PI + 0.25 * smooth(0.2, 0.5, u) * (1 - smooth(0.6, 0.9, u))); T.act = 'volapie'; T.p = u; k.cr = damp(k.cr, k.cp !== undefined && u < 0.72 ? 1 : 0, u < 0.72 ? 15 : 7, d); k.ax *= 1 - 3 * d; k.ay *= 1 - 3 * d; B.glow = lerp(0.5, 1, max(k.cr, smooth(0.2, 0.5, u) * 0.5)); B.gyaw = 0.62 * k.cr * (1 - smooth(0.8, 1, u) * 0.4); this.ui('cruza', u, CRUCE); if (u >= HIERE && !k.hit) this.hiere(k, B, T, S); if (k.hit && !k.den && k.q >= 3.6 && u >= HONDO) this.dentro(k); if (k.den) B.gyaw += 0.12 * sin(k.t * 40) * (1 - smooth(HONDO, HONDO + 0.2, u)); if (k.paso === 2 && u >= 1) { k.paso = k.q >= 3.6 ? 3 : 4; k.t = 0; k.h0 = B.h; T.act = null; this.ui('matar', k); this.ui('modo', { gordo: k.paso === 3 ? 'Seguir' : '' }); }
+    T.v = hypot(x - T.x, z - T.z) / max(d, 1e-4); T.v = min(T.v, 5); T.x = x; T.z = z; T.h = wrap(a + PI + 0.25 * smooth(0.2, 0.5, u) * (1 - smooth(0.6, 0.9, u))); T.act = 'volapie'; T.p = u; k.cr = damp(k.cr, k.cp !== undefined && u < 0.72 ? 1 : 0, u < 0.72 ? 15 : 7, d); k.ax *= 1 - 3 * d; k.ay *= 1 - 3 * d; B.glow = lerp(0.5, 1, max(k.cr, smooth(0.2, 0.5, u) * 0.5)); B.gyaw = 0.62 * k.cr * (1 - smooth(0.8, 1, u) * 0.4); this.ui('cruza', u, CRUCE); if (u >= HIERE && !k.hit) this.hiere(k, B, T, S); if (k.paso === 2 && u >= 1 && this.ind?.simula) { this.estoc = k.q; T.act = null; this.ui('matar', { paso: 9 }); this.ir('indulto'); return; } if (k.hit && !k.den && k.q >= 3.6 && u >= HONDO) this.dentro(k); if (k.den) B.gyaw += 0.12 * sin(k.t * 40) * (1 - smooth(HONDO, HONDO + 0.2, u)); if (k.paso === 2 && u >= 1) { k.paso = k.q >= 3.6 ? 3 : 4; k.t = 0; k.h0 = B.h; T.act = null; this.ui('matar', k); this.ui('modo', { gordo: k.paso === 3 ? 'Seguir' : '' }); }
   },
   // Al entrar a matar la cuadrilla se queda lejos y por detrás: nadie se mueve en la cara del toro
   aparte(d) { const S = this.sim, B = S.B; S.psFijo = true; (S.ps || []).forEach((p, i) => { p.act = null; p.back = false; p.suelto = false; const b = B.h + [1.75, 2.35, -2.75][i], r = 7 + i * 0.6; S.ve(p, B.x + sin(b) * r, B.z + cos(b) * r, 2.2, d, atan2(B.x - p.x, B.z - p.z)); }); },
   hiere(k, B, T, S) {
+    if (this.ind?.simula) { k.hit = true; k.q = clamp((k.val[0] * 0.2 + k.val[1] * 0.45 + (k.val[2] ?? 0) * 0.35) * 9.2, 5, 10); k.fondo = PALO - 0.05; this.a.filo(); this.e.shake = 0.15; return; }
     k.hit = true; const v = [k.val[0], k.val[1], k.val[2] ?? 0], m = v[0] * 0.2 + v[1] * 0.45 + v[2] * 0.35, mn = min(...v); let q = clamp((m * 0.7 + mn * 0.3) * 9.2 + (S.st.valor - 80) * 0.03 + (S.dominio() - 0.6) * 0.8, 0, 10); const sin_ = v[2] < 0.12; if (sin_) q = min(q, 3.2); else if (q < 3.6 && this.intentos > 1) q = 3.7; k.q = this.kq = q; this.pinchazo = true; this.e.shake = 0.25; this.ui('cruza', null);
     if (sin_ && S.r() < 0.55 * S.dif.peligro) { this.di('No vacías al toro y te prende', 'mal'); this.lento = 1; T.st = 'libre'; T.act = null; const c = S.contacto(T) || { nx: 0, nz: 1, lado: -1, tipo: 'asta' }; S.cogida({ ...c, lado: -1 }, 0.55 + 0.25 * S.r()); return; }
     k.fondo = q > 8 ? 0.12 : q >= BASTA ? 0.17 : 0.46; if (q >= 3.6) this.a.acero(); else { this.a.filo(); this.a.uy(); this.di('Pinchazo en hueso', 'mal'); this.e.sangre.chorro(this.cruz(_c), -sin(B.h), -cos(B.h), 3, 0.4); }
   },
   // La mano llega al pelo: la espada se queda en el toro
   dentro(k) {
-    const q = k.q, B = this.sim.B; k.den = true; this.app.tor.swordOff = true; this.clavada = k.fondo; this.a.acero(); this.e.shake = 0.3; this.a.ole(clamp(q / 10)); this.e.sangre.chorro(this.cruz(_c), -sin(B.h) - cos(B.h) * 0.6, -cos(B.h) + sin(B.h) * 0.6, q >= BASTA ? 8 : 5, 0.55); this.di(q > 8.2 ? '¡Estocada en todo lo alto!' : q >= BASTA ? 'Estocada entera' : q > 3.75 ? 'Media estocada' : 'Estocada defectuosa', q >= BASTA ? 'oro' : '');
+    const q = k.q, B = this.sim.B; k.den = true; this.app.tor.swordOff = true; this.clavada = k.fondo; if (this.ind?.simula) { this.a.ole(1); this.ap = 1; this.di('¡Suerte simulada! El toro vive', 'oro'); return; } this.a.acero(); this.e.shake = 0.3; this.a.ole(clamp(q / 10)); this.e.sangre.chorro(this.cruz(_c), -sin(B.h) - cos(B.h) * 0.6, -cos(B.h) + sin(B.h) * 0.6, q >= BASTA ? 8 : 5, 0.55); this.di(q > 8.2 ? '¡Estocada en todo lo alto!' : q >= BASTA ? 'Estocada entera' : q > 3.75 ? 'Media estocada' : 'Estocada defectuosa', q >= BASTA ? 'oro' : '');
   },
   // Lo que la espada y los ojos necesitan saber del toro antes de dibujar al torero
   datosMatar() {
     const k = this.k; if (this.fase !== 'matar' || !k || k.paso < 1) return null; const o = this.oM = this.oM || { apunta: v3(0, 0, 0), mano: v3(0, 0, 0), cruza: 0, mW: 0 }; if (k.paso === 5) return k.sub === 'trae' ? null : this.datosDescabello(o); if (k.paso > 2) return null;
     const c = this.cruz(_c), h = this.sim.T.h, u = k.paso === 2 ? k.t / VUELO : 0, g = this.app.tor.gR, e = 1 - smooth(0, TOCA, u); o.apunta.copy(c); o.apunta.x -= cos(h) * k.ax * e; o.apunta.z += sin(h) * k.ax * e; o.apunta.y += k.ay * e; if (k.paso === 1) return { apunta: o.apunta };
     if (u < TOCA || !k.dir) { k.dir = (k.dir || v3(0, 0, 0)).subVectors(c, g).setY(0).normalize(); k.dir.y = -0.4; k.dir.normalize(); } // por donde viene la hoja; al hundirse toma la inclinación del morrillo
-    const d = _p.copy(k.dir).lerp(this.hoja(_h), smooth(TOCA - 0.02, HONDO, u)).normalize(), pin = k.q !== undefined && k.q < 3.6, l = u < HIERE ? lerp(LARGO, LARGO - 0.06, smooth(TOCA, HIERE, u)) : pin ? lerp(LARGO - 0.06, LARGO + 0.12, smooth(HIERE, HIERE + 0.07, u)) : lerp(LARGO - 0.06, k.fondo ?? 0.1, smooth(HIERE, HONDO, u) ** 0.8);
+    const d = _p.copy(k.dir).lerp(this.hoja(_h), smooth(TOCA - 0.02, HONDO, u)).normalize(), pin = k.q !== undefined && k.q < 3.6, l = this.ind?.simula ? PALO - 0.05 * smooth(TOCA, HIERE, u) : u < HIERE ? lerp(LARGO, LARGO - 0.06, smooth(TOCA, HIERE, u)) : pin ? lerp(LARGO - 0.06, LARGO + 0.12, smooth(HIERE, HIERE + 0.07, u)) : lerp(LARGO - 0.06, k.fondo ?? 0.1, smooth(HIERE, HONDO, u) ** 0.8);
     o.mano.copy(c).addScaledVector(d, -l); o.mW = smooth(0.26, TOCA - 0.02, u) * (1 - smooth(HONDO + 0.02, HONDO + 0.15, u)) * (pin ? 1 - smooth(HIERE + 0.05, HIERE + 0.15, u) : 1); if (u > 0.3) o.apunta.addScaledVector(d, 0.8 * smooth(0.3, TOCA, u)); if (pin && u > HIERE + 0.05) o.apunta.lerp(_o.copy(g).add(_o2.set(sin(h) * 0.4, 0.9, cos(h) * 0.4)), smooth(HIERE + 0.05, HIERE + 0.2, u)); o.cruza = k.cr; return o;
   },
   visMatar() {
     const A = this.app, k = this.k; A.ayudaMano(null); if (this.verdugo === 'peon' && this.fase === 'matar' && A.peones[0].group.visible) { const m = A.peones[0]; A.ayudaMano(m.gR, _h.set(sin(m.yaw + 1.2) * 0.35, 1, cos(m.yaw + 1.2) * 0.35), 2); }
-    A.puntilla(this.fase === 'matar' && k?.tc !== undefined ? this.sim.ps?.[2] : null); if (this.clavada === null || this.clavada === undefined) return; if (!A.bull.group.visible) { A.acero(null); return; } this.cruz(_c); this.hoja(_h); A.acero(_c.addScaledVector(_h, -this.clavada), _h, true);
+    A.puntilla(this.fase === 'matar' && k?.tc !== undefined ? this.sim.ps?.[2] : null); if (this.clavada === null || this.clavada === undefined) return; if (!A.bull.group.visible) { A.acero(null); return; } this.cruz(_c); this.hoja(_h); A.acero(_c.addScaledVector(_h, -this.clavada), _h, this.ind?.simula ? 3 : true);
   },
   camMatar(o) {
     const S = this.sim, T = S.T, B = S.B, k = this.k, port = innerWidth < innerHeight, A = this.app; if (!k || k.paso === 0 || k.paso === 9) { this.cM = null; return; } o.modo = 'libre'; const pri = A.save.ajustes.vistaMatar === 'primera' && !this.auto, y = this.e.orbit;

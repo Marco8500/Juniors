@@ -38,7 +38,9 @@ export class Rig {
   mesh(geo, mat, shadow = true) { const m = new THREE.SkinnedMesh(geo, mat); m.bind(this.skel, new THREE.Matrix4()); m.boundingSphere = ESF; m.castShadow = shadow; m.receiveShadow = true; this.group.add(m); return m; }
   // Cinemática directa de un hueso. rot en espacio local.
   fk(e, x = 0, y = 0, z = 0) { e.q.setFromEuler(_e.set(x, y, z, 'YXZ')); return this.up(e); }
-  up(e) { const p = e.parent; if (p) { e.mq.copy(p.mq).multiply(e.q); e.mp.copy(e.off).applyQuaternion(p.mq).add(p.mp); } else { e.mq.copy(e.q); e.mp.copy(e.off).add(this.rootOff); } return e; }
+  up(e) { const p = e.parent; if (p) { e.mq.copy(p.mq).multiply(e.q); e.mp.copy(e.off); if (e.desl) e.mp.addScaledVector(e.desl, this.corre); e.mp.applyQuaternion(p.mq).add(p.mp); } else { e.mq.copy(e.q); e.mp.copy(e.off).add(this.rootOff); } return e; }
+  // Articulaciones que además de girar se deslizan (el cuello del toro al humillar): v es cuánto del recorrido
+  desliza(v) { if (!this.des) return; this.corre = v; for (const e of this.des) e.bone.position.copy(e.off).addScaledVector(e.desl, v); }
   // Orienta un hueso en espacio de modelo
   aim(e, restDir, restPole, dir, pole) { basis(restDir, restPole, _q); basis(dir, pole, _q2); e.mq.copy(_q2).multiply(_q.invert()); if (e.parent) { e.q.copy(e.parent.mq).invert().multiply(e.mq); e.mp.copy(e.off).applyQuaternion(e.parent.mq).add(e.parent.mp); } else e.q.copy(e.mq); return e; }
   // IK de dos huesos: a -> b -> objetivo
@@ -49,11 +51,13 @@ export class Rig {
     this.aim(a, b.off, restPole, up, pole); this.aim(b, tr, restPole, _t7.copy(tip).sub(k), pole);
   }
   commit() { for (const e of this.list) e.bone.quaternion.copy(e.q); this.list[0].bone.position.copy(this.list[0].mp); }
-  attach(name, obj) { const e = this.b[name]; const g = new THREE.Group(); g.position.copy(e.rest).negate(); g.add(obj); e.bone.add(g); return obj; }
+  attach(name, obj) { const e = this.b[name]; const g = new THREE.Group(); g.position.copy(e.rest).negate(); g.add(obj); e.bone.add(g); (this.pegas ||= []).push([g, e]); return obj; }
+  // Lleva las articulaciones a otras proporciones: W(punto original, destino)
+  remide(W) { this.list.forEach((e, i) => { W(e.r0 ||= e.rest.clone(), e.rest); e.off.copy(e.rest); if (e.parent) e.off.sub(e.parent.rest); e.bone.position.copy(e.off); this.skel.boneInverses[i].makeTranslation(-e.rest.x, -e.rest.y, -e.rest.z); }); this.pegas = (this.pegas || []).filter(([g, e]) => g.children.length && g.position.copy(e.rest).negate()); }
   modelPoint(e, restPoint, out) { return out.copy(restPoint).sub(e.rest).applyQuaternion(e.mq).add(e.mp); }
-  save(a, o) { const p = this.group.position; a[o++] = p.x; a[o++] = p.y; a[o++] = p.z; this.group.quaternion.toArray(a, o); o += 4; const r = this.list[0].bone.position; a[o++] = r.x; a[o++] = r.y; a[o++] = r.z; for (const e of this.list) { e.bone.quaternion.toArray(a, o); o += 4; } return o; }
-  load(a, b, t, o) { const L = (i) => a[i] + (b[i] - a[i]) * t; this.group.position.set(L(o), L(o + 1), L(o + 2)); o += 3; const sq = (q) => { q.fromArray(a, o); _q.fromArray(b, o); q.slerp(_q, t); o += 4; }; sq(this.group.quaternion); this.list[0].bone.position.set(L(o), L(o + 1), L(o + 2)); o += 3; for (const e of this.list) sq(e.bone.quaternion); return o; }
-  get size() { return 10 + this.list.length * 4; }
+  save(a, o) { const p = this.group.position; a[o++] = p.x; a[o++] = p.y; a[o++] = p.z; this.group.quaternion.toArray(a, o); o += 4; const r = this.list[0].bone.position; a[o++] = r.x; a[o++] = r.y; a[o++] = r.z; a[o++] = this.corre || 0; for (const e of this.list) { e.bone.quaternion.toArray(a, o); o += 4; } return o; }
+  load(a, b, t, o) { const L = (i) => a[i] + (b[i] - a[i]) * t; this.group.position.set(L(o), L(o + 1), L(o + 2)); o += 3; const sq = (q) => { q.fromArray(a, o); _q.fromArray(b, o); q.slerp(_q, t); o += 4; }; sq(this.group.quaternion); this.list[0].bone.position.set(L(o), L(o + 1), L(o + 2)); o += 3; this.desliza(L(o)); o++; for (const e of this.list) sq(e.bone.quaternion); return o; }
+  get size() { return 11 + this.list.length * 4; }
 }
 const ESF = new THREE.Sphere(new V(0, 0.95, 0.1), 2.1); // envolvente holgada: lo que queda fuera de cámara no se dibuja
 const _e = new THREE.Euler(), _t1 = new V(), _t2 = new V(), _t3 = new V(), _t4 = new V(), _t5 = new V(), _t6 = new V(), _t7 = new V();

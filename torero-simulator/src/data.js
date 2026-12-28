@@ -71,18 +71,18 @@ export const PLAZAS = [
 // medias de atributos: fuerza, bravura, nobleza, movilidad, trapío, musculatura, sentido (peligro)
 const G = (id, nombre, encaste, prov, a, peso, pelajes, cuernos, desc) => ({ id, nombre, encaste, prov, a: { fuerza: a[0], bravura: a[1], nobleza: a[2], movilidad: a[3], trapio: a[4], musculatura: a[5], sentido: a[6] }, peso, pelajes, cuernos, desc });
 export const GANADERIAS = [
-  G('victoriano', 'Victoriano del Río', 'Domecq', 'Madrid', [80, 86, 78, 86, 82, 78, 40], 545, ['negro', 'negro mulato', 'colorado', 'castaño'], ['astifino', 'cornidelantero'], 'Bravura con motor y repetición.'),
-  G('cuvillo', 'Núñez del Cuvillo', 'Domecq', 'Cádiz', [72, 80, 90, 80, 74, 68, 24], 520, ['negro', 'colorado', 'jabonero', 'melocotón', 'castaño'], ['astifino', 'gacho'], 'Nobleza y calidad para el toreo artista.'),
-  G('garcigrande', 'Garcigrande', 'Domecq', 'Salamanca', [76, 86, 88, 84, 77, 74, 26], 530, ['negro', 'negro mulato', 'castaño'], ['cornidelantero', 'astifino'], 'Clase y durada en la muleta.'),
-  G('jandilla', 'Jandilla', 'Domecq', 'Badajoz', [78, 85, 82, 86, 78, 74, 34], 530, ['negro', 'colorado', 'castaño', 'chorreado'], ['astifino'], 'Alegres, prontos y con transmisión.'),
-  G('miura', 'Miura', 'Cabrera–Gallardo', 'Sevilla', [88, 74, 42, 74, 97, 72, 88], 610, ['negro', 'cárdeno', 'colorado', 'berrendo en negro', 'castaño'], ['abierto', 'veleto'], 'Leyenda: altos, agalgados y con mucho sentido.'),
-  G('victorino', 'Victorino Martín', 'Albaserrada', 'Cáceres', [84, 90, 60, 76, 90, 70, 72], 540, ['cárdeno', 'cárdeno oscuro', 'negro'], ['veleto', 'astifino'], 'Cárdenos encastados: humillan… o te buscan.'),
-  G('laquinta', 'La Quinta', 'Santa Coloma–Buendía', 'Sevilla', [70, 86, 86, 76, 76, 66, 42], 505, ['cárdeno', 'cárdeno oscuro', 'negro'], ['astifino', 'cornidelantero'], 'Finos, humilladores y exigentes de temple.'),
-  G('fuenteymbro', 'Fuente Ymbro', 'Domecq', 'Cádiz', [86, 88, 72, 88, 84, 82, 48], 550, ['negro', 'colorado', 'castaño', 'melocotón'], ['astifino', 'veleto'], 'Poder, casta y embestidas exigentes.'),
-  G('alcurrucen', 'Alcurrucén', 'Núñez', 'Toledo', [78, 82, 78, 80, 82, 78, 44], 555, ['colorado', 'negro', 'burraco', 'berrendo en colorado', 'castaño'], ['gacho', 'cornidelantero'], 'Fríos de salida, van a más.'),
-  G('jpdomecq', 'Juan Pedro Domecq', 'Domecq', 'Sevilla', [68, 78, 94, 78, 74, 72, 18], 525, ['negro', 'colorado', 'jabonero', 'ensabanado', 'negro bragado'], ['gacho', 'astifino'], 'Dulzura y nobleza; hay que cuidarlos.'),
-  G('sdomecq', 'Santiago Domecq', 'Domecq', 'Cádiz', [80, 90, 82, 86, 80, 74, 36], 530, ['negro', 'negro bragado', 'colorado'], ['astifino'], 'Bravura completa: galope y humillación.'),
-  G('elpilar', 'El Pilar', 'Aldeanueva', 'Salamanca', [74, 76, 82, 76, 88, 80, 38], 580, ['colorado', 'castaño', 'negro'], ['abierto', 'cornidelantero'], 'Grandes, altos y nobles.'),
+  G('victoriano', 'Victoriano del Río', 'Domecq', 'Madrid', [80, 86, 78, 86, 82, 78, 40], 545, ['negro', 'negro mulato', 'colorado', 'castaño'], ['astifino', 'cornidelantero', 'veleto'], 'Bravura con motor y repetición.'),
+  G('cuvillo', 'Núñez del Cuvillo', 'Domecq', 'Cádiz', [72, 80, 90, 80, 74, 68, 24], 520, ['negro', 'colorado', 'jabonero', 'melocotón', 'castaño'], ['gacho', 'brocho', 'astifino'], 'Nobleza y calidad para el toreo artista.'),
+  G('garcigrande', 'Garcigrande', 'Domecq', 'Salamanca', [76, 86, 88, 84, 77, 74, 26], 530, ['negro', 'negro mulato', 'castaño'], ['cornidelantero', 'astifino', 'gacho'], 'Clase y durada en la muleta.'),
+  G('jandilla', 'Jandilla', 'Domecq', 'Badajoz', [78, 85, 82, 86, 78, 74, 34], 530, ['negro', 'colorado', 'castaño', 'chorreado'], ['astifino', 'veleto', 'cornidelantero'], 'Alegres, prontos y con transmisión.'),
+  G('miura', 'Miura', 'Cabrera–Gallardo', 'Sevilla', [88, 74, 42, 74, 97, 72, 88], 610, ['negro', 'cárdeno', 'colorado', 'berrendo en negro', 'castaño'], ['abierto', 'veleto', 'cornipaso', 'playero'], 'Leyenda: altos, agalgados y con mucho sentido.'),
+  G('victorino', 'Victorino Martín', 'Albaserrada', 'Cáceres', [84, 90, 60, 76, 90, 70, 72], 540, ['cárdeno', 'cárdeno oscuro', 'negro'], ['veleto', 'cornivuelto', 'cornipaso'], 'Cárdenos encastados: humillan… o te buscan.'),
+  G('laquinta', 'La Quinta', 'Santa Coloma–Buendía', 'Sevilla', [70, 86, 86, 76, 76, 66, 42], 505, ['cárdeno', 'cárdeno oscuro', 'negro'], ['cornidelantero', 'corniapretado', 'veleto'], 'Finos, humilladores y exigentes de temple.'),
+  G('fuenteymbro', 'Fuente Ymbro', 'Domecq', 'Cádiz', [86, 88, 72, 88, 84, 82, 48], 550, ['negro', 'colorado', 'castaño', 'melocotón'], ['astifino', 'veleto', 'abierto'], 'Poder, casta y embestidas exigentes.'),
+  G('alcurrucen', 'Alcurrucén', 'Núñez', 'Toledo', [78, 82, 78, 80, 82, 78, 44], 555, ['colorado', 'negro', 'burraco', 'berrendo en colorado', 'castaño'], ['acapachado', 'gacho', 'veleto'], 'Fríos de salida, van a más.'),
+  G('jpdomecq', 'Juan Pedro Domecq', 'Domecq', 'Sevilla', [68, 78, 94, 78, 74, 72, 18], 525, ['negro', 'colorado', 'jabonero', 'ensabanado', 'negro bragado'], ['gacho', 'astifino', 'brocho'], 'Dulzura y nobleza; hay que cuidarlos.'),
+  G('sdomecq', 'Santiago Domecq', 'Domecq', 'Cádiz', [80, 90, 82, 86, 80, 74, 36], 530, ['negro', 'negro bragado', 'colorado'], ['astifino', 'cornidelantero'], 'Bravura completa: galope y humillación.'),
+  G('elpilar', 'El Pilar', 'Aldeanueva', 'Salamanca', [74, 76, 82, 76, 88, 80, 38], 580, ['colorado', 'castaño', 'negro'], ['abierto', 'playero', 'cornidelantero'], 'Grandes, altos y nobles.'),
 ];
 export const NOMBRES_TORO = 'Relicario,Centinela,Farolero,Aguador,Bailaor,Cantapájaros,Duende,Escribiente,Faraón,Gavilán,Histórico,Impresionante,Jabalino,Lagartijo,Madroño,Navajito,Orgulloso,Perdigón,Quejoso,Ruiseñor,Soleares,Tamborilero,Ventolera,Zapatero,Almirante,Botijero,Caminante,Dormidero,Embajador,Fandanguero,Guitarrero,Herrero,Ilustre,Jilguero,Lunero,Mesonero,Naranjito,Olivero,Pocosprisas,Rondeño,Sacristán,Tabernero,Vinatero,Yegüero,Cobradiezmos II,Labrador,Mirlo,Pregonero,Tomillero,Veleta'.split(',');
 export const FERIAS = [
@@ -101,10 +101,13 @@ export const FERIAS = [
 export const SUERTES = {
   recibo: { n: 'Lance de recibo', t: 'capote', mec: 'temple', dif: 0.35, val: 0.8, radio: 1.25, pistas: 'Genuflexo para fijar al toro de salida.' },
   veronica: { n: 'Verónica', t: 'capote', mec: 'temple', dif: 0.45, val: 1.0, radio: 1.15, pistas: 'Mantén y modula para llevarlo embebido.' },
-  chicuelina: { n: 'Chicuelina', t: 'capote', mec: 'toque', dif: 0.6, val: 1.05, radio: 1.05, pistas: 'Un toque justo cuando llega: gira con el capote.' },
+  chicuelina: { n: 'Chicuelina', t: 'capote', mec: 'toque', dif: 0.6, val: 1.05, radio: 1.05, fin: 0.5, pistas: 'Un toque justo cuando llega: giras al revés que el toro y te envuelves en el capote.' },
   gaonera: { n: 'Gaonera', t: 'capote', mec: 'toque', dif: 0.72, val: 1.2, radio: 0.98, pistas: 'Capote a la espalda. Toque preciso y quieto.' },
   media: { n: 'Media verónica', t: 'capote', mec: 'soltar', dif: 0.5, val: 1.15, radio: 1.1, remate: true, pistas: 'Remate: mantén y suelta en la marca dorada.' },
-  revolera: { n: 'Revolera', t: 'capote', mec: 'toque', dif: 0.5, val: 1.0, radio: 1.2, remate: true, pistas: 'Remate de capote al vuelo.' },
+  revolera: { n: 'Revolera', t: 'capote', mec: 'toque', dif: 0.5, val: 1.05, radio: 1.15, remate: true, fin: 1.05, pistas: 'Remate: un toque al llegar y el capote vuela alrededor de la cintura, de mano a mano.' },
+  farol: { n: 'Farol', t: 'capote', mec: 'subir', dif: 0.65, val: 1.2, radio: 1.12, fin: 0.95, pistas: 'Empieza como la verónica: mantén y empuja hacia arriba para pasar el capote por encima de tu cabeza.' },
+  tafallera: { n: 'Tafallera', t: 'capote', mec: 'subir', dif: 0.5, val: 1.0, radio: 1.0, pistas: 'A pies juntos: mantén y sube los brazos para que el toro pase por debajo del capote.' },
+  cordobesa: { n: 'Larga cordobesa', t: 'capote', mec: 'soltar', dif: 0.6, val: 1.2, radio: 1.2, remate: true, fin: 1.15, pistas: 'Remate a una mano: mantén, suelta en la marca y échate el capote al hombro.' },
   larga: { n: 'Larga cambiada', t: 'capote', mec: 'toque', dif: 0.95, val: 1.9, radio: 1.2, pistas: 'A porta gayola, de rodillas: un toque cuando llega.' },
   derechazo: { n: 'Derechazo', t: 'muleta', mec: 'temple', dif: 0.45, val: 1.0, radio: 1.15, mano: -1, pistas: 'Mano derecha, con la espada de ayuda.' },
   natural: { n: 'Natural', t: 'muleta', mec: 'temple', dif: 0.58, val: 1.18, radio: 1.1, mano: 1, pistas: 'Mano izquierda: el toreo fundamental.' },
@@ -113,10 +116,13 @@ export const SUERTES = {
   molinete: { n: 'Molinete', t: 'muleta', mec: 'toque', dif: 0.55, val: 0.95, radio: 1.08, pistas: 'Giro en sentido contrario al viaje.' },
   manoletina: { n: 'Manoletina', t: 'muleta', mec: 'toque', dif: 0.7, val: 1.08, radio: 0.96, pistas: 'Muleta a la espalda, ceñidísima.' },
   trincherazo: { n: 'Trincherazo', t: 'muleta', mec: 'soltar', dif: 0.5, val: 1.12, radio: 1.1, mano: -1, remate: true, pistas: 'Remate por bajo: mantén y suelta en la marca.' },
+  estatuario: { n: 'Estatuario', t: 'muleta', mec: 'subir', dif: 0.55, val: 1.05, radio: 1.0, pistas: 'Por alto y sin mover los pies: mantén y empuja hacia arriba.' },
+  afarolado: { n: 'Afarolado', t: 'muleta', mec: 'subir', dif: 0.68, val: 1.18, radio: 1.08, fin: 0.7, pistas: 'Mantén y empuja hacia arriba: la muleta da la vuelta por encima de tu cabeza.' },
+  arrucina: { n: 'Arrucina', t: 'muleta', mec: 'toque', dif: 0.78, val: 1.2, radio: 0.96, pistas: 'La muleta por detrás del cuerpo, sin cambiarla de mano. Un toque justo cuando llega.' },
   desplante: { n: 'Desplante', t: 'muleta', mec: 'adorno', dif: 0.6, val: 0.9, radio: 1, pistas: 'Solo con el toro parado y sometido, muy cerca.' },
 };
 export const MEC = { temple: 'Mantener y templar', toque: 'Toque preciso', subir: 'Mantener + ↑', cambio: 'Encadenar', soltar: 'Mantener y soltar', adorno: 'Adorno' };
-export const TECLAS = { arriba: 'KeyW', abajo: 'KeyS', izquierda: 'KeyA', derecha: 'KeyD', correr: 'ShiftLeft', citar: 'Space', recibo: 'KeyH', veronica: 'KeyJ', chicuelina: 'KeyK', gaonera: 'KeyL', media: 'KeyU', revolera: 'KeyI', derechazo: 'KeyJ', natural: 'KeyK', pecho: 'KeyL', cambio: 'KeyU', molinete: 'KeyI', manoletina: 'KeyO', trincherazo: 'KeyH', desplante: 'KeyP', tercio: 'KeyT', burladero: 'KeyB', camara: 'KeyC', repeticion: 'KeyR', pausa: 'Escape' };
+export const TECLAS = { arriba: 'KeyW', abajo: 'KeyS', izquierda: 'KeyA', derecha: 'KeyD', correr: 'ShiftLeft', citar: 'Space', recibo: 'KeyH', veronica: 'KeyJ', chicuelina: 'KeyK', gaonera: 'KeyL', media: 'KeyU', revolera: 'KeyI', farol: 'KeyO', tafallera: 'KeyP', cordobesa: 'KeyY', derechazo: 'KeyJ', natural: 'KeyK', pecho: 'KeyL', cambio: 'KeyU', molinete: 'KeyI', manoletina: 'KeyO', trincherazo: 'KeyH', desplante: 'KeyP', afarolado: 'KeyY', estatuario: 'KeyN', arrucina: 'KeyM', tercio: 'KeyT', burladero: 'KeyB', camara: 'KeyC', repeticion: 'KeyR', pausa: 'Escape' };
 
 const R = (id, nombre, desc, x) => ({ id, nombre, desc, ...x });
 export const RETOS = [
@@ -138,10 +144,12 @@ export const ETAPAS = [
 ];
 export const by = (L, id) => L.find((x) => x.id === id) || (L === TOREROS ? OTROS.find((x) => x.id === id) : undefined);
 const num = (n) => Math.round(n);
+// Toro de bandera: bravo, noble y con fondo. Es el único que puede ganarse el indulto
+export const deBandera = (t) => t.edad >= 3 && t.bravura >= 86 && t.nobleza >= 84 && t.bravura * 0.34 + t.nobleza * 0.3 + t.movilidad * 0.16 + t.fuerza * 0.1 + t.trapio * 0.1 >= 87;
 export function crearToro(gan, r, { novillo = 0, dif = 1 } = {}) {
   const g = typeof gan === 'string' ? by(GANADERIAS, gan) : gan, v = (k, s = 11) => Math.max(12, Math.min(99, num(g.a[k] + (r() + r() + r() - 1.5) * s * 1.6)));
-  const t = { nombre: NOMBRES_TORO[(r() * NOMBRES_TORO.length) | 0], numero: 1 + ((r() * 98) | 0), ganaderia: g.id, edad: novillo ? 3 : r() < 0.65 ? 4 : 5, peso: num(g.peso + (r() - 0.5) * 70 + novillo), pelaje: g.pelajes[(r() * g.pelajes.length) | 0], encornadura: g.cuernos[(r() * g.cuernos.length) | 0], trapio: v('trapio', 8), musculatura: v('musculatura', 9), fuerza: v('fuerza'), bravura: v('bravura'), nobleza: v('nobleza'), movilidad: v('movilidad'), sentido: num(v('sentido') * (novillo ? 0.75 : 1) * dif) };
+  const t = { nombre: NOMBRES_TORO[(r() * NOMBRES_TORO.length) | 0], numero: 1 + ((r() * 98) | 0), ganaderia: g.id, edad: novillo ? (novillo < -90 ? 2 : 3) : r() < 0.65 ? 4 : 5, peso: num(g.peso + (r() - 0.5) * 70 + novillo), pelaje: g.pelajes[(r() * g.pelajes.length) | 0], encornadura: g.cuernos[(r() * g.cuernos.length) | 0], trapio: v('trapio', 8), musculatura: v('musculatura', 9), fuerza: v('fuerza') - (novillo < -90 ? 8 : 0), bravura: v('bravura'), nobleza: v('nobleza'), movilidad: v('movilidad'), sentido: num(v('sentido') * (novillo ? 0.75 : 1) * dif) };
   t.embestida = t.nobleza > 80 ? (t.bravura > 82 ? 'Humillada y larga' : 'Suave y al paso') : t.sentido > 65 ? 'Corta y buscando' : t.movilidad > 84 ? 'Galopada y repetidora' : 'Brusca, con la cara alta';
-  t.comportamiento = t.sentido > 65 ? 'Con sentido: aprende rápido' : t.bravura > 84 ? 'Bravo: se crece' : t.nobleza > 84 ? 'Noble y franco' : t.fuerza < 66 ? 'Justo de fuerzas' : 'Manejable';
+  t.comportamiento = deBandera(t) ? 'De bandera: puede ganarse el indulto' : t.sentido > 65 ? 'Con sentido: aprende rápido' : t.bravura > 84 ? 'Bravo: se crece' : t.nobleza > 84 ? 'Noble y franco' : t.fuerza < 66 ? 'Justo de fuerzas' : 'Manejable';
   return t;
 }

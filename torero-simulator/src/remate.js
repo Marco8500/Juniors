@@ -7,7 +7,7 @@ const FRENTE = 2.05, _n = v3(0, 0, 0), _d = v3(0, 0, 0), _g = v3(0, 0, 0), T1 = 
 export const BASTA = 6; // por debajo de esta nota la espada no es suficiente y hay que descabellar
 
 export const Remate = {
-  nuca(out) { return this.app.bull.point('neck2', this.app.bull.nuca, out); },
+  nuca(out) { return this.app.bull.punto('neck2', this.app.bull.nuca, out); },
   // ---- Espera con la espada dentro: anda dos pasos tras los capotes, se para y se tambalea
   dobla(d, k, B, T, S) {
     if (!k.T1) { k.T1 = k.q > 8.2 ? 2.6 : k.q > BASTA ? 4 : 5.2; S.psFijo = true; k.xm = B.x; k.zm = B.z; k.nd ??= 0; } const t = k.t, P = S.ps || [], cae = k.tc !== undefined; if (!cae && t > k.T1) { if (k.q >= BASTA) { k.tc = 0; k.T0 = 1.25; } else return this.iniDescabello(k); } if (k.tc !== undefined) k.tc += d;
@@ -81,7 +81,7 @@ export const Remate = {
   herida(out) { return this.app.bull.point('chest', v3(-0.16, 1.1, 0.34), out); },
   vSangre(d) {
     const A = this.app, S = this.sim, B = S.B, u = A.bull.mat.userData.u.san.value, g = this.sg = this.sg || { x: 0, y: 0, z: 0, w: 0 }, E = this.e, le = max(0.2, this.lento || 1), va = (k, q, v) => { g[k] += clamp(q - g[k], -v * d, v * d); }; if (!A.bull.group.visible) { u.set(g.x, g.y, g.z, g.w); return; }
-    const pu = this.puyazos.reduce((a, b) => a + b, 0) + (this.sub === 'puya' && this.puya?.on ? this.puya.c : 0); va('x', pu ? clamp(0.3 + pu * 0.75) : 0, 0.07); let n = 0; for (const s of A.bull.sticks) if (s.visible) n++; if (this.fase !== 'fin') va('y', n / 6 * 0.85, 0.05); const esp = this.clavada ? 1 : this.pinchazo ? 0.35 : g.z; va('z', esp, 0.16 / le); va('w', this.clavada && this.kq < 7.4 ? 0.85 : this.clavada ? 0.35 : g.w, 0.07); u.set(g.x, g.y, g.z, g.w);
+    const pu = this.puyazos.reduce((a, b) => a + b, 0) + (this.sub === 'puya' && this.puya?.on ? this.puya.c : 0); va('x', pu ? clamp(0.3 + pu * 0.75) : 0, 0.07); let n = 0; for (const s of A.bull.sticks) if (s.visible) n++; if (this.fase !== 'fin') va('y', n / 6 * 0.85, 0.05); const esp = this.clavada ? (this.ind?.simula ? 0.12 : 1) : this.pinchazo ? 0.35 : g.z; va('z', esp, 0.16 / le); va('w', this.ind?.simula ? 0 : this.clavada && this.kq < 7.4 ? 0.85 : this.clavada ? 0.35 : g.w, 0.07); u.set(g.x, g.y, g.z, g.w);
     const f = (g.x * 0.9 + g.z * 5 * (1 - (B.lado || 0))) * (B.echa ? 0.4 : 1); if (random() < d * f && this.fase !== 'fin') { const l = random() < 0.5 ? 1 : -1; A.bull.point('chest', v3(l * (0.2 + 0.08 * random()), 0.6 + 0.12 * random(), 0.32 + 0.2 * random()), _g); if (_g.y > 0.1) E.sangre.gota(_g, sin(B.h) * B.v * 0.8, 0, cos(B.h) * B.v * 0.8); } if (g.w > 0.3 && this.fase !== 'fin' && random() < d * g.w * 5) { A.bull.point('head', v3((random() - 0.5) * 0.06, 1.09, 1.25), _g); if (_g.y > 0.05) E.sangre.gota(_g, sin(B.h) * B.v, -0.2, cos(B.h) * B.v); }
     if (this.sub === 'puya' && this.puya?.on && random() < d * 7) { A.bull.point('chest', v3(0, 1.4, 0.4), _g); E.sangre.chorro(_g, sin(this.t * 9) * 0.5, cos(this.t * 9) * 0.5, 1, 0.5); }
   },
