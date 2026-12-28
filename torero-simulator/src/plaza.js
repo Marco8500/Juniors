@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { BURLADEROS, BSEP } from './salida.js';
 import { noiseTex, sandTex, pisadasTex, rng, hash, canvasTex } from './textures.js';
 import { LIG } from './materials.js';
+import { MUROS, traeMuros, traeArena, cielo } from './foto.js';
 import { materialGentio, sector } from './gentio.js';
 const TAU = Math.PI * 2, { sin, cos, max, min, abs } = Math;
 const col = (c) => (c.isColor ? c : new THREE.Color(c));
@@ -41,24 +42,29 @@ export const AMBIENTE = { aCie: { value: new THREE.Color('#9fb4c8') }, aSue: { v
 const mate = (o) => { if (!LIG.on) return new THREE.MeshStandardMaterial(o); const { roughness, ...x } = o, m = new THREE.MeshLambertMaterial(x); m.defines = { LIGERO: 1 }; return m; };
 const luzCielo = (s) => { if (!LIG.on) return; Object.assign(s.uniforms, AMBIENTE); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 aCie,aSue;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*mix(aSue,aCie,.5+.5*dot(normal,(viewMatrix*vec4(0.,1.,0.,0.)).xyz));'); };
 export function archMaterial() {
-  const m = mate({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide }), U = { nt: { value: noiseTex() }, lamp: { value: 0 } }; m.userData.U = U;
+  const m = mate({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide }), U = { nt: { value: noiseTex() }, lamp: { value: 0 }, fc: MUROS.c, fn: MUROS.n }; m.userData.U = U;
   m.onBeforeCompile = (s) => { luzCielo(s);
     Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float kind; varying float vK; varying vec3 vW; varying vec3 vWN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvK=kind; vW=(modelMatrix*vec4(position,1.)).xyz; vWN=normal;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vK; varying vec3 vW; varying vec3 vWN; uniform sampler2D nt; uniform float lamp;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vK; varying vec3 vW; varying vec3 vWN; uniform sampler2D nt; uniform float lamp; uniform mediump sampler2DArray fc,fn; vec3 fN;\n#define FOTO(q,l) textureGrad(q,vec3(fu,l),gx,gy)')
       .replace('#include <color_fragment>', `#include <color_fragment>
-        vec3 an=abs(vWN); float ang=atan(vW.x,vW.z); vec2 uvw=an.y>.6?vW.xz:vec2(ang*length(vW.xz),vW.y); vec4 n1=texture2D(nt,uvw*.045), n2=texture2D(nt,uvw*.4); float k=floor(vK+.5), rg=.88; float dist=length(vViewPosition), fade=smoothstep(70.,18.,dist);
-        diffuseColor.rgb*=.72+.32*n1.g+.24*n2.g; diffuseColor.rgb*=1.-.22*smoothstep(.55,.8,texture2D(nt,vec2(uvw.x*.2,uvw.y*.02)).g)*step(an.y,.5);
-        if(k==1.){ fade*=smoothstep(.55,.22,fwidth(uvw.y)*13.); vec2 b=uvw*vec2(4.,13.); b.x+=.5*step(.5,fract(b.y*.5)); vec2 f=fract(b); float mo=max(smoothstep(.06,.02,f.x)+smoothstep(.94,.98,f.x),smoothstep(.14,.06,f.y)+smoothstep(.86,.94,f.y)); float id=fract(sin(dot(floor(b),vec2(12.9,78.2)))*43758.5); diffuseColor.rgb*=mix(1.,(.8+.4*id),fade); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.6,.52,.42),clamp(mo,0.,1.)*.55*fade); }
-        else if(k==2.){ float rows=length(vW.xz)*2.6; float f=fract(ang*220.), g=fract(rows); diffuseColor.rgb*=mix(1.,(.55+.6*sin(f*3.14159))*(.7+.45*g),smoothstep(90.,25.,dist)); }
-        else if(k==3.){ vec2 b=uvw*vec2(5.,1.); float id=fract(sin(floor(b.x)*91.7)*4375.5); diffuseColor.rgb*=.8+.3*id*fade; diffuseColor.rgb*=1.-.5*fade*smoothstep(.05,.01,min(fract(b.x),1.-fract(b.x))); diffuseColor.rgb*=.85+.3*texture2D(nt,uvw*vec2(3.,.15)).b; rg=.42+.25*n2.g; }
-        else if(k==4.){ vec2 b=uvw*vec2(1.,1.9); b.x+=.5*step(.5,fract(b.y*.5)); vec2 f=fract(b); float mo=smoothstep(.04,.01,min(min(f.x,1.-f.x),min(f.y,1.-f.y)*.6)); float id=fract(sin(dot(floor(b),vec2(12.9,78.2)))*43758.5); diffuseColor.rgb*=(.78+.36*id)*(1.-.45*mo*fade)*(.75+.5*n2.b); }`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=rg;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif(k==6.) totalEmissiveRadiance+=vec3(1.,.86,.62)*lamp;');
+        vec3 an=abs(vWN); float ang=atan(vW.x,vW.z); vec2 uvw=an.y>.6?vW.xz:vec2(ang*length(vW.xz),vW.y); vec4 n1=texture2D(nt,uvw*.045), n2=texture2D(nt,uvw*.4); float k=floor(vK+.5), rg=.88; float dist=length(vViewPosition), fade=smoothstep(70.,18.,dist); fN=vec3(0.);
+        fN=vec3(0.); diffuseColor.rgb*=.8+.4*n1.g; diffuseColor.rgb*=1.-.2*smoothstep(.55,.8,texture2D(nt,vec2(uvw.x*.2,uvw.y*.02)).g)*step(an.y,.5); // chorretones
+        if(k==3.) rg=.5+.2*n2.g;
+        if(k<5.5){ // losa fotografiada: el color lo pone cada plaza y la foto, la materia
+          float te=k==0.?3.:k==1.?1.15:k==2.?2.2:k==3.?1.5:k==4.?3.:2.5; vec2 fu=(k==2.?vec2(ang*30.,length(vW.xz)):uvw)/te; fu.y=-fu.y;
+          vec2 gx=dFdx(fu), gy=dFdy(fu); float vu=(k==2.?30.:an.y>.6?0.:length(vW.xz))*6.28318/te; if(vu>0.){ gx.x-=vu*floor(gx.x/vu+.5); gy.x-=vu*floor(gy.x/vu+.5); }
+          vec3 fo=FOTO(fc,k).rgb/.32; diffuseColor.rgb*=mix(vec3(dot(fo,vec3(.33))),fo,k==3.?.45:.8);
+          #ifndef LIGERO
+            vec2 fr=FOTO(fn,k).xy*2.-1.; vec3 ta=an.y>.6?vec3(1.,0.,0.):vec3(cos(ang),0.,-sin(ang)), bi=an.y>.6?vec3(0.,0.,1.):vec3(0.,1.,0.); fN=(ta*fr.x+bi*fr.y)*1.15;
+          #endif
+        }`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=rg;').replace('#include <normal_fragment_maps>', '#ifndef LIGERO\nnormal=normalize(normal+(viewMatrix*vec4(fN,0.)).xyz);\n#endif').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif(k==6.) totalEmissiveRadiance+=vec3(1.,.86,.62)*lamp;');
   };
   return m;
 }
 function sandMaterial(albero, r, ex, hi) {
   const m = mate({ color: new THREE.Color(albero).lerp(new THREE.Color('#a8957a'), 0.62), roughness: 0.97 }), cv = document.createElement('canvas'); cv.width = cv.height = hi ? 2048 : 1024; const cx = cv.getContext('2d'); cx.fillStyle = '#808080'; cx.fillRect(0, 0, cv.width, cv.width);
-  const tr = new THREE.CanvasTexture(cv); tr.anisotropy = 4; const U = { st: { value: sandTex(1024) }, hu: { value: pisadasTex() }, nt: { value: noiseTex() }, tr: { value: tr }, R: { value: r }, ex: { value: ex }, wet: { value: 0 } }; m.userData = { U, cx, cv, tr, r: r + 1 };
+  const tr = new THREE.CanvasTexture(cv); tr.anisotropy = 4; traeMuros(hi && !LIG.on); traeArena(sandTex(1024), LIG.on ? 512 : 1024); const U = { st: { value: sandTex(1024) }, hu: { value: pisadasTex() }, nt: { value: noiseTex() }, tr: { value: tr }, R: { value: r }, ex: { value: ex }, wet: { value: 0 } }; m.userData = { U, cx, cv, tr, r: r + 1 };
   m.onBeforeCompile = (s) => { luzCielo(s);
     Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xyz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; uniform sampler2D st,nt,tr,hu; uniform float R,ex; vec3 sN;')
@@ -70,7 +76,7 @@ function sandMaterial(albero, r, ex, hi) {
           vec4 b=texture2D(st,p.yx*.117+.3), c=texture2D(st,p*1.7), n2=texture2D(nt,p*.09), H=mix(texture2D(hu,p*.1667),texture2D(hu,mat2(.45,.89,-.89,.45)*p*.139+.37),smoothstep(.42,.58,n.g));
         #endif
         vec2 tuv=vec2(p.x/ex,p.y)/(2.*(R+1.))+.5; float t0=texture2D(tr,tuv).r, e=1./1400.; vec2 tg=vec2(texture2D(tr,tuv+vec2(e,0.)).r-t0,texture2D(tr,tuv+vec2(0.,e)).r-t0);
-        float h=a.a*.55+b.a*.25+c.a*.2; diffuseColor.rgb*=.62+.62*h; { float hum=smoothstep(.42,.72,n2.r*.6+n.g*.4); diffuseColor.rgb*=mix(vec3(1.1,1.08,1.06),vec3(.8,.76,.71),hum*.75); diffuseColor.rgb*=.9+.2*n.r+.12*(n2.g-.5); } float pisa=(.35+.65*smoothstep(.3,.6,n.b))*(1.-.75*smoothstep(R-2.2,R-.4,length(vec2(p.x/ex,p.y)))), hoyo=H.b*pisa; diffuseColor.rgb*=(1.-.5*hoyo)*(1.+.22*(H.a-.5)*pisa); diffuseColor.rgb*=mix(1.,clamp(t0*2.,.45,1.25),.85); { float q=length(vec2(p.x/ex,p.y)), l=min(abs(q-(R-7.)),abs(q-(R-10.))); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.78,.73),smoothstep(.075,.05,l)*clamp(.35+h*.7,0.,.82)*(1.-.75*smoothstep(.1,.5,hoyo))); } // las dos rayas del tercio de varas
+        float h=a.a*.55+b.a*.25+c.a*.2; diffuseColor.rgb*=.62+.62*h; { float hum=smoothstep(.42,.72,n2.r*.6+n.g*.4); diffuseColor.rgb*=mix(vec3(1.1,1.08,1.06),vec3(.8,.76,.71),hum*.75); diffuseColor.rgb*=.9+.2*n.r+.12*(n2.g-.5); } float pisa=(.22+.55*smoothstep(.3,.6,n.b))*(1.-.75*smoothstep(R-2.2,R-.4,length(vec2(p.x/ex,p.y)))), hoyo=H.b*pisa; diffuseColor.rgb*=(1.-.5*hoyo)*(1.+.22*(H.a-.5)*pisa); diffuseColor.rgb*=mix(1.,clamp(t0*2.,.45,1.25),.85); { float q=length(vec2(p.x/ex,p.y)), l=min(abs(q-(R-7.)),abs(q-(R-10.))); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.78,.73),smoothstep(.075,.05,l)*clamp(.35+h*.7,0.,.82)*(1.-.75*smoothstep(.1,.5,hoyo))); } // las dos rayas del tercio de varas
 
         float rr=length(vec2(p.x/ex,p.y)); float w=max(.055+.02*n2.b,fwidth(rr)*.9); float l=smoothstep(w,w*.55,abs(rr-(R-7.)))+smoothstep(w,w*.55,abs(rr-(R-10.))); l*=(1.-.8*smoothstep(.08,.4,hoyo))*smoothstep(.2,.45,a.a+n2.b*.4)*(t0>.55||t0<.45?.35:1.); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.83,.77),clamp(l,0.,1.)*.8);
         diffuseColor.rgb*=1.-.35*smoothstep(R-1.2,R,rr);
@@ -183,26 +189,32 @@ export function clearSand(root) { const { cx, cv, tr } = root.userData.sand.user
 
 // ---------- Cielo ----------
 export const HORAS = {
-  manana: { sun: [0.9, 0.62], sc: '#fff1da', si: 3.6, top: '#2f6fb8', hor: '#bcd6ea', cloud: 0.35, amb: 0.75, exp: 0.86, fog: '#cfdde6' },
-  tarde: { sun: [2.35, 0.72], sc: '#fff0db', si: 4.0, top: '#2867b0', hor: '#c6d8e4', cloud: 0.28, amb: 0.7, exp: 0.84, fog: '#d5dde0' },
-  ocaso: { sun: [2.2, 0.42], sc: '#ffd2a0', si: 3.8, top: '#3f6399', hor: '#efc398', cloud: 0.5, amb: 0.7, exp: 0.95, fog: '#e6bd96' },
-  nublado: { sun: [2.3, 0.85], sc: '#eef0f2', si: 1.7, top: '#8796a5', hor: '#c3cbd1', cloud: 1, amb: 1.15, exp: 0.95, fog: '#bfc7cc' },
+  manana: { fa: 'manana', sun: [0.9, 0.62], sc: '#fff1da', si: 3.6, top: '#2f6fb8', hor: '#bcd6ea', cloud: 0.35, amb: 0.75, exp: 0.86, fog: '#cfdde6' },
+  tarde: { fa: 'tarde', sun: [2.35, 0.72], sc: '#fff0db', si: 4.0, top: '#2867b0', hor: '#c6d8e4', cloud: 0.28, amb: 0.7, exp: 0.84, fog: '#d5dde0' },
+  ocaso: { fa: 'ocaso', sun: [2.2, 0.42], sc: '#ffd2a0', si: 3.8, top: '#3f6399', hor: '#efc398', cloud: 0.5, amb: 0.7, exp: 0.95, fog: '#e6bd96' },
+  nublado: { fa: 'nublado', sun: [2.3, 0.85], sc: '#eef0f2', si: 1.7, top: '#8796a5', hor: '#c3cbd1', cloud: 1, amb: 1.15, exp: 0.95, fog: '#bfc7cc' },
   noche: { sun: [2.5, 1.05], sc: '#fff0d4', si: 3.0, top: '#050912', hor: '#1a2234', cloud: 0.1, amb: 0.42, exp: 1.0, fog: '#0c111c', night: 1 },
   cubierta: { sun: [2.5, 1.2], sc: '#fff4e2', si: 2.5, top: '#6f8296', hor: '#c9d1d6', cloud: 0.7, amb: 1.0, exp: 0.95, fog: '#c9cfd2' },
 };
 // Hora del día según avanza la corrida: la tarde baja hacia el ocaso, la mañana sube y la noche no cambia
 export function horaEn(hora, k = 0) {
-  const a = HORAS[hora] || HORAS.tarde; if (!k || a.night || hora === 'cubierta') return a; const b = a === HORAS.tarde ? HORAS.ocaso : { ...a, sun: hora === 'manana' ? [1.5, 1.0] : [a.sun[0] - 0.12, a.sun[1] - 0.12] }, m = (x, y) => x + (y - x) * k, c = (x, y) => '#' + new THREE.Color(x).lerp(new THREE.Color(y), k).getHexString();
-  return { sun: [m(a.sun[0], b.sun[0]), m(a.sun[1], b.sun[1])], sc: c(a.sc, b.sc), si: m(a.si, b.si), top: c(a.top, b.top), hor: c(a.hor, b.hor), cloud: m(a.cloud, b.cloud), amb: m(a.amb, b.amb), exp: m(a.exp, b.exp), fog: c(a.fog, b.fog) };
+  const a = HORAS[hora] || HORAS.tarde; if (!k || a.night || hora === 'cubierta') return a; const pf = a === HORAS.tarde, b = pf ? HORAS.ocaso : { ...a, sun: hora === 'manana' ? [1.5, 1.0] : [a.sun[0] - 0.12, a.sun[1] - 0.12] }, m = (x, y) => x + (y - x) * k, c = (x, y) => '#' + new THREE.Color(x).lerp(new THREE.Color(y), k).getHexString();
+  return { fa: a.fa, fb: pf ? 'ocaso' : null, fk: pf ? k : 0, sun: [m(a.sun[0], b.sun[0]), m(a.sun[1], b.sun[1])], sc: c(a.sc, b.sc), si: m(a.si, b.si), top: c(a.top, b.top), hor: c(a.hor, b.hor), cloud: m(a.cloud, b.cloud), amb: m(a.amb, b.amb), exp: m(a.exp, b.exp), fog: c(a.fog, b.fog) };
 }
-export function skyDome(h) {
-  const s = new THREE.Vector3(sin(h.sun[0]) * cos(h.sun[1]), sin(h.sun[1]), cos(h.sun[0]) * cos(h.sun[1])); const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { top: { value: col(h.top) }, hor: { value: col(h.hor) }, sun: { value: s }, sc: { value: col(h.sc) }, cl: { value: h.cloud }, ng: { value: h.night || 0 }, nt: { value: noiseTex() }, uT: CROWD.uT },
+// Dos fotos de cielo (la de la hora y la de la siguiente) giradas y ajustadas para que su sol coincida con el de la plaza; sin foto, cielo calculado
+export function skyDome(h, fino = false, foto = true) {
+  const s = new THREE.Vector3(sin(h.sun[0]) * cos(h.sun[1]), sin(h.sun[1]), cos(h.sun[0]) * cos(h.sun[1])); const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { top: { value: col(h.top) }, hor: { value: col(h.hor) }, sun: { value: s }, sc: { value: col(h.sc) }, cl: { value: h.cloud }, ng: { value: h.night || 0 }, nt: { value: noiseTex() }, uT: CROWD.uT, fa: { value: null }, fb: { value: null }, sa: { value: new THREE.Vector4() }, sb: { value: new THREE.Vector4() }, fk: { value: h.fk || 0 }, fh: { value: 0 }, fg: { value: h.fg || 1 } },
     vertexShader: 'varying vec3 d; void main(){ d=position; vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.); gl_Position=p.xyww; }',
-    fragmentShader: `varying vec3 d; uniform vec3 top,hor,sun,sc; uniform float cl,ng,uT; uniform sampler2D nt;
-      void main(){ vec3 v=normalize(d); float y=max(v.y,0.); vec3 c=mix(hor,top,pow(y,.48)); float a=max(dot(v,sun),0.); c+=sc*(pow(a,700.)*8.+pow(a,24.)*.22+pow(a,5.)*.12)*(1.-ng);
-      if(v.y>.01){ vec2 p=v.xz/(v.y+.18)*.13+uT*.0006; float n=texture2D(nt,p).r*.55+texture2D(nt,p*2.7+.2).g*.3+texture2D(nt,p*7.).b*.15; float k=smoothstep(.62-cl*.3,.86-cl*.24,n)*smoothstep(.0,.16,v.y); float lit=texture2D(nt,p+sun.xz*.012).r-texture2D(nt,p).r; vec3 cc=mix(hor*1.05,vec3(1.)*mix(vec3(1.),sc,.5),clamp(.62-lit*4.,0.,1.))*(1.-ng*.93); c=mix(c,cc,k*.88); vec2 g=floor(v.xz/(v.y+.3)*190.); float st=step(.9975,fract(sin(dot(g,vec2(12.98,78.23)))*43758.5)); c+=st*ng*(1.-k)*.8; }
-      gl_FragColor=vec4(c,1.); #include <tonemapping_fragment>
+    fragmentShader: `varying vec3 d; uniform vec3 top,hor,sun,sc; uniform float cl,ng,uT,fk,fh,fg; uniform sampler2D nt,fa,fb; uniform vec4 sa,sb;
+      vec3 foto(sampler2D t,vec3 v,vec4 s){ float e=asin(clamp(v.y,0.,1.)), q=e<s.w?e*s.y/s.w:s.y+(e-s.w)*(1.5708-s.y)/(1.5708-s.w); float a=(atan(v.x,v.z)-s.z)/6.28318; vec3 c=textureLod(t,vec2(s.x-a,clamp(1.-q/1.5708,.002,.998)),0.).rgb; return c/(1.12-.72*c); }
+      void main(){ vec3 v=normalize(d);
+      if(fh>.999){ vec3 c=foto(fa,v,sa); if(fk>.01) c=mix(c,foto(fb,v,sb),fk); gl_FragColor=vec4(c*fg,1.); } else { float y=max(v.y,0.); vec3 c=mix(hor,top,pow(y,.48)); float a=max(dot(v,sun),0.); c+=sc*(pow(a,700.)*8.+pow(a,24.)*.22+pow(a,5.)*.12)*(1.-ng);
+      if(v.y>.01){ vec2 p=v.xz/(v.y+.18)*.13+uT*.0006; float n=texture2D(nt,p).r*.55+texture2D(nt,p*2.7+.2).g*.3+texture2D(nt,p*7.).b*.15; float k=smoothstep(.62-cl*.3,.86-cl*.24,n)*smoothstep(.0,.16,v.y); float lit=texture2D(nt,p+sun.xz*.012).r-texture2D(nt,p).r; vec3 cc=mix(hor*1.05,vec3(1.)*mix(vec3(1.),sc,.5),clamp(.62-lit*4.,0.,1.))*(1.-ng*.93); c=mix(c,cc,k*.88); vec2 g0=v.xz/(v.y+.3)*260., g=floor(g0); float sr=fract(sin(dot(g,vec2(12.98,78.23)))*43758.5), st=smoothstep(.9985,1.,sr)*.45*smoothstep(.32,.05,length(fract(g0)-.5)); c+=st*ng*(1.-k)*.8; }
+      gl_FragColor=vec4(c,1.); }
+      #include <tonemapping_fragment>
       #include <colorspace_fragment>
       }`.replace(/; #include/g, ';\n#include') });
-  const mesh = new THREE.Mesh(new THREE.SphereGeometry(900, 32, 20), m); mesh.frustumCulled = false; mesh.renderOrder = 60; /* tras lo opaco: solo se calcula el cielo que se ve */ mesh.userData.sun = s; return mesh;
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(900, 32, 20), m); mesh.frustumCulled = false; mesh.renderOrder = 60; /* tras lo opaco: solo se calcula el cielo que se ve */ mesh.userData.sun = s;
+  if (foto && h.fa) { const U = m.uniforms, A = cielo(h.fa, fino), B = h.fk > 0.01 && cielo(h.fb, fino); Promise.all([A.lista, B && B.lista]).then(() => { if (!A.hay || (B && !B.hay)) return; U.fa.value = A.t; U.sa.value.set(...A.sol, h.sun[0], h.sun[1]); U.fb.value = (B || A).t; U.sb.value.set(...(B || A).sol, h.sun[0], h.sun[1]); U.fh.value = 1; }); }
+  return mesh;
 }

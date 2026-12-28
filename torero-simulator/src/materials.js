@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { CRANEO, MAN } from './man.js';
-import { noiseTex, noiseGrad, peloTex } from './textures.js';
+import { noiseTex, noiseGrad, peloTex, arrugasTex } from './textures.js';
 
 // Versión ligera (móviles): una lectura por el eje dominante en vez de tres
 export const LIG = { on: false }; const vivos = new Set();
@@ -68,7 +68,7 @@ export function bullMaterial(base) { // con base: capas de pelo que comparten su
       vec4 fA=mix(sA,sL,lg), fur=fA*w.x+sB*w.y+sC*w.z; vec2 gA=sA.xy*2.-1., gL=sL.xy*2.-1., gB=sB.xy*2.-1., gC=sC.xy*2.-1.;
       vec3 fg=mix(vec3(0.,gA.x,gA.y),vec3(0.,gL.y,gL.x),lg)*w.x+vec3(gB.x,0.,gB.y)*w.y+vec3(gC.x,gC.y,0.)*w.z;
 #endif
-` + (pelaje ? `{ float me=smoothstep(1.12,1.32,P.y)*smoothstep(.3,.55,P.z)*(1.-smoothstep(1.02,1.1,P.z)); if(fur.b*.62+tri(nt,P*mix(7.,4.2,me)+seed,RN).b*.5<.26+.62*vCapa) discard; }
+` + (pelaje ? `{ float me=smoothstep(1.12,1.32,P.y)*smoothstep(.3,.55,P.z)*(1.-smoothstep(1.02,1.1,P.z)); if(fur.b*.5+tri(nt,P*vec3(17.,11.,8.)+seed,RN).b*.62<.26+mix(.72,.62,me)*vCapa+.5*vCapa*smoothstep(.45,.08,abs(dot(normalize(vNormal),normalize(vViewPosition))))) discard; }
 ` : '') + `      col=cA*(.72+.56*n2.g); float m=0.;
       if(pat<.5) m=smoothstep(.5,.75,n1.r)*.3;
       else if(pat<1.5) m=smoothstep(.0,-.05,P.y-.52+.1*(n2.r-.5))*step(-.55,P.z)*(1.-smoothstep(.3,.42,P.z))*smoothstep(.36,.42,P.y)*step(abs(P.x),.24);
@@ -183,12 +183,29 @@ export function eyeTexture(iris = '#3d2413') {
 }
 // Percal y franela: trama, arrugas menudas y dobladillo con pespunte (P.xy = patrón en metros, P.z = distancia al borde)
 export function clothMaterial(front) {
-  return restMat({ uniforms: { nt: T(noiseTex()), ng: T(noiseGrad()) }, physical: true, base: { color: front, roughness: 0.62, side: THREE.DoubleSide, sheen: 0.6, sheenRoughness: 0.5, sheenColor: new THREE.Color(front).lerp(new THREE.Color('#fff'), 0.3) },
-    frag: `vec2 q=P.xy; vec4 a=texture2D(nt,q*1.7), b=texture2D(nt,q*9.); float d=P.z, dob=smoothstep(.0215,.0195,d); col*=.84+.22*a.g+.08*b.b; float hilo=smoothstep(.0012,.0005,abs(d-.0185))*step(.35,fract((q.x+q.y)*130.)); col=mix(col*(1.-.13*dob),col*1.25+.05,hilo*.7); rough=.56+.2*b.b;
-#ifndef LIGERO
-      vec3 vx=dFdx(-vViewPosition), vy=dFdy(-vViewPosition); vec2 g=(texture2D(ng,q*2.3).rg*2.-1.)*.17+(texture2D(ng,q*11.).rg*2.-1.)*.08; vec2 ux=dFdx(q), uy=dFdy(q); float e=ux.x*uy.y-uy.x*ux.y; if(abs(e)>1e-12){ float s=sign(e); vec3 ta=(vx*uy.y-vy*ux.y)*s, tb=(vy*ux.x-vx*uy.x)*s; nv=-(ta/(length(ta)+1e-9)*g.x+tb/(length(tb)+1e-9)*g.y); }
+  const m = restMat({ uniforms: { nt: T(noiseTex()), ng: T(noiseGrad()), ar: T(arrugasTex()) }, physical: true, base: { color: front, roughness: 0.62, side: THREE.DoubleSide, sheen: 0.5, sheenRoughness: 0.45, sheenColor: new THREE.Color(front).lerp(new THREE.Color('#fff'), 0.25) },
+    frag: `vec2 q=P.xy; vec4 a=texture2D(nt,q*1.7), b=texture2D(nt,q*9.); float d=P.z, dob=smoothstep(.0215,.0195,d);
+#ifdef LIGERO
+      vec4 A=texture2D(ar,q*.62);
+#else
+      vec4 A=texture2D(ar,q*.62), B=texture2D(ar,vec2(q.y,-q.x)*1.13+.31); A=mix(A,B,.35);
 #endif
-` });
+      col*=.86+.12*a.g+.05*b.b; col*=.8+.4*A.b; float hilo=smoothstep(.0012,.0005,abs(d-.0185))*step(.35,fract((q.x+q.y)*130.)); col=mix(col*(1.-.13*dob),col*1.25+.05,hilo*.7); rough=.54+.12*b.b-.1*(A.b-.5); vec2 g=(A.rg*2.-1.)*.85;
+#ifndef LIGERO
+      g+=(texture2D(ng,q*11.).rg*2.-1.)*.035;
+#endif
+      vec3 vx=dFdx(-vViewPosition), vy=dFdy(-vViewPosition); vec2 ux=dFdx(q), uy=dFdy(q); float e=ux.x*uy.y-uy.x*ux.y; if(abs(e)>1e-12){ float s=sign(e); vec3 ta=(vx*uy.y-vy*ux.y)*s, tb=(vy*ux.x-vx*uy.x)*s; nv=-(ta/(length(ta)+1e-9)*g.x+tb/(length(tb)+1e-9)*g.y); }
+` }), f = m.onBeforeCompile;
+  // a contraluz la tela deja pasar el sol: se suma la luz (ya con su sombra) que entra por la otra cara
+  m.onBeforeCompile = (s) => { f(s); s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+#if NUM_DIR_LIGHTS > 0
+      vec3 tras=directLight.color;
+#ifdef LIGERO
+      tras=mix(tras,directionalLights[0].color,.75)*.7; // la sombra de baja resolución raya la tela a contraluz
+#endif
+      reflectedLight.directDiffuse+=tras*saturate(-dot(normal,directLight.direction))*.42*RECIPROCAL_PI*diffuseColor.rgb*mix(vec3(1.),diffuseColor.rgb/(max(max(diffuseColor.r,diffuseColor.g),diffuseColor.b)+1e-3),.6);
+#endif`); };
+  return m;
 }
 
 // Caballo de picar: capa torda de la malla CC0, venda, cabezada, cuello y cola con movimiento; peto acolchado y cuero

@@ -2,6 +2,7 @@ import './estilo.css';
 import * as THREE from 'three';
 import { Engine, Replay, detectQuality, mideHz, esMovil, QUALITY } from './engine.js';
 import { caballoMaterials, texturasListas } from './materials.js';
+import { fotosListas } from './foto.js';
 import { setPublico } from './plaza.js';
 import { loadModel, damp, clamp, smooth, lerp } from './rig.js';
 import { BullModel } from './bull.js';
@@ -30,7 +31,7 @@ class App {
      this.tor = new ToreroModel(m.man, E.scene); this.peon = new ToreroModel(m.man, E.scene); this.peones = [this.peon, new ToreroModel(m.man, E.scene), new ToreroModel(m.man, E.scene)]; this.picador = new ToreroModel(m.man, E.scene, { cloths: false, montera: 'castoreno' }); E.onQ = (q) => { this.bull.detalle(q >= 2); this.tor.detalle(q >= 2); this.peones.forEach((x) => x.detalle(q >= 2, false)); this.picador.detalle(q >= 2, false); }; E.onQ(E.q.level); this.peon.dress({ traje: '#1f2f52', bordado: '#c9ccd2', barba: 0.5, rostro: 'recio', peinado: 'ondulado', piel: 2, capote: '#c1107a', capoteVuelta: '#d6a32a' }); this.peones[1].dress({ traje: '#5a1230', bordado: '#c9ccd2', barba: 0.2, rostro: 'afilado', piel: 1, altura: 1.78, constitucion: 'delgado', capote: '#c1107a', capoteVuelta: '#d6a32a' }); this.peones[2].dress({ traje: '#1f3d2c', bordado: '#1c1a1c', barba: 0.75, rostro: 'veterano', pelo: 'canoso', piel: 1, altura: 1.72, constitucion: 'fuerte', capote: '#c1107a', capoteVuelta: '#d6a32a' }); this.picador.dress({ traje: '#6b4a1e', bordado: '#d9a441', constitucion: 'fuerte', medias: '#c9bfa6', barba: 0.7, rostro: 'veterano', pelo: 'canoso' });
     this.montura(); this.ocultarExtras(); this.replay = new Replay(this.bull, this.tor); this.progreso(0.62, 'Regando el albero'); await pinta();
     this.toroMenu = crearToro('victorino', semilla(12)); this.bull.setLook(this.toroMenu); const u = this.save.ultimo; const p0 = by(PLAZAS, qs.get('plaza') || u.plaza) || by(PLAZAS, 'sevilla'); E.setPlaza(p0, E.q.level === 0 ? 'tarde' : 'ocaso'); this.progreso(0.85, 'Abriendo los tendidos'); await pinta();
-    this.ui = new UI(this); this.entrada = new Entrada(this); this.ui.modoTactil(this.entrada.tactil); this.vitrina({ modo: 'menu', torero: this.miTorero() }); E.camera(0, { x: 0, z: 0 }, { x: 0, z: 5, h: 0 }, { ...this.camVit(0), corte: true }); await texturasListas(5000); E.r.compile(E.scene, E.cam); E.render(0.016, 0); this.progreso(1); await espera(120); const c = document.getElementById('carga'); c.classList.add('fuera'); setTimeout(() => c.remove(), 900); this.ui.go('inicio');
+    this.ui = new UI(this); this.entrada = new Entrada(this); this.ui.modoTactil(this.entrada.tactil); this.vitrina({ modo: 'menu', torero: this.miTorero() }); E.camera(0, { x: 0, z: 0 }, { x: 0, z: 5, h: 0 }, { ...this.camVit(0), corte: true }); await Promise.all([texturasListas(5000), fotosListas(5000)]); E.r.compile(E.scene, E.cam); E.render(0.016, 0); this.progreso(1); await espera(120); const c = document.getElementById('carga'); c.classList.add('fuera'); setTimeout(() => c.remove(), 900); this.ui.go('inicio');
     addEventListener('visibilitychange', () => { if (document.hidden) { guardar(this.save, true); if (this.dir && !this.pausado && !this.dir.auto) this.pausa(true); this.audio.ctx?.suspend(); } else this.audio.ctx?.resume(); }); addEventListener('pagehide', () => guardar(this.save, true));
     let last = performance.now(); const bucle = (t) => { requestAnimationFrame(bucle); const real = Math.min(0.25, (t - last) / 1000); last = t; try { this.frame(real); } catch (e) { if (!this.err) { this.err = true; console.error(e); this.ui.aviso('Ha ocurrido un error y se ha parado la escena. Vuelve al menú para continuar.'); } } }; requestAnimationFrame(bucle);
   }
@@ -95,7 +96,7 @@ class App {
   // ---- Partida ----
   async jugar(o) {
     this.ui.telon(true, o.titulo || by(PLAZAS, o.plaza).nombre, o.sub || by(GANADERIAS, o.toro.ganaderia).nombre); await espera(420); this.cargando = true; await pinta(); this.cerrar(); const E = this.engine, P = by(PLAZAS, o.plaza); clearTimeout(this.tP); this.ui.velo(false); if (E.sobra && E.auto !== false && E.q.level > 0) E.setQuality(E.q.level - 1); E.setPlaza(P, o.hora, false, E.diaDe(o)); E.modo = o.ver ? 'cine' : this.save.ajustes.camara; E.orbit.yaw = E.orbit.pitch = 0; E.aBase = undefined; await pinta();
-    this.op = o; this.ui.go('ruedo', o); this.entrada.suelta(); this.dir = new DireccionLidia(this, { ...o, plaza: P, dificultad: o.dificultad || this.save.ajustes.dificultad }); this.dir.update(0.016, 0); this.cargando = false; this.pausado = false; await espera(60); this.ui.telon(false);
+    this.op = o; this.ui.go('ruedo', o); this.entrada.suelta(); this.dir = new DireccionLidia(this, { ...o, plaza: P, dificultad: o.dificultad || this.save.ajustes.dificultad }); this.dir.update(0.016, 0); await fotosListas(1500); this.cargando = false; this.pausado = false; await espera(60); this.ui.telon(false);
   }
   cerrar() { if (!this.dir) return; this.dir.destroy(); this.dir = null; this.pausado = false; this.audio.musica(false); }
   salir(a = 'menu', p) { this.cerrar(); this.vit.modo = ''; this.ui.go(a, p); }

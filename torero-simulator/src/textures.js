@@ -50,6 +50,19 @@ export const sandTex = (n = 1024) => memo('sand' + n, () => {
   }
   return tex(d, n, 16);
 });
+// Tela trabajada: dobleces del planchado y de llevarla liada, arrugas quebradas y bolsas suaves en una losa. RG normal, B altura
+export const arrugasTex = () => memo('arrugas', () => {
+  const n = 1024, r = rng(77), h = new Float32Array(n * n), f = fbm(n, 5, 4, 71, 0.5), f2 = fbm(n, 14, 3, 72, 0.5), W = (v) => ((v % n) + n) % n;
+  const raya = (x, y, a, L, w, k, q) => { for (let t = 0, m = Math.ceil(L / 1.5); t <= m; t++) { const u = t / m, e = Math.sin(u * Math.PI) ** 0.7, nx = -Math.sin(a), ny = Math.cos(a), R = Math.ceil(w * 4); for (let i = -R; i <= R; i++) { const d = Math.abs(i) / w, p = W(Math.round(y + ny * i)) * n + W(Math.round(x + nx * i)), v = k * e * Math.exp(-d) * (i > 0 ? 1 : 0.7); if (Math.abs(v) > Math.abs(h2[p])) h2[p] = v; } x += Math.cos(a) * 1.5; y += Math.sin(a) * 1.5; a += (r() - 0.5) * q; if (r() < 0.006) a += (r() - 0.5) * 1.1; } };
+  let h2; const suma = () => { for (let i = 0; i < h.length; i++) h[i] += h2[i]; };
+  for (let c = 0; c < 4; c++) { h2 = new Float32Array(n * n); for (let i = 0; i < 26; i++) { const s = r() < 0.5 ? -1 : 1; raya(r() * n, r() * n, r() * 6.283, n * (0.1 + 0.32 * r()), 4 + r() * 13, s * (0.25 + 0.5 * r()), 0.035); } suma(); }
+  h2 = new Float32Array(n * n); for (let i = 0; i < 90; i++) raya(r() * n, r() * n, r() * 6.283, n * (0.03 + 0.09 * r()), 2 + r() * 4, (r() < 0.5 ? -1 : 1) * (0.1 + 0.14 * r()), 0.06); suma();
+  for (let i = 0; i < h.length; i++) h[i] += (f[i] - 0.5) * 2.2 + (f2[i] - 0.5) * 0.7;
+  let q = h; for (let k = 0; k < 6; k++) { const o = new Float32Array(n * n), e = k % 2 ? n : 1; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const a = e === 1 ? y * n + W(x + 1) : W(y + 1) * n + x, b = e === 1 ? y * n + W(x - 1) : W(y - 1) * n + x; o[y * n + x] = q[y * n + x] * 0.4 + (q[a] + q[b]) * 0.3; } q = o; } // sin escalones de trazo
+  const d = new Uint8Array(n * n * 4), at = (x, y) => q[W(y) * n + W(x)];
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = y * n + x, dx = (at(x + 1, y) - at(x - 1, y)) * 4.2, dy = (at(x, y + 1) - at(x, y - 1)) * 4.2, l = Math.hypot(dx, dy, 1); d.set([(-dx / l * 0.5 + 0.5) * 255, (-dy / l * 0.5 + 0.5) * 255, Math.min(255, Math.max(0, 128 + q[i] * 70)), 255], i * 4); }
+  return tex(d, n, 8);
+});
 // Albero pisado: pezuñas hendidas, zapatillas, arrastres y terrones en una losa de seis metros. RG normal, B hondura, A altura
 export const pisadasTex = () => memo('pisadas', () => {
   const n = 1024, k = n / 6, r = rng(41), h = new Float32Array(n * n), f = fbm(n, 12, 5, 23, 0.6), f2 = fbm(n, 48, 4, 29, 0.62), w = (x, y, v) => { h[(((y | 0) % n) + n) % n * n + (((x | 0) % n) + n) % n] += v; };

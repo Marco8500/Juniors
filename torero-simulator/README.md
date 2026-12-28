@@ -17,12 +17,14 @@ Parámetros de URL: `?calidad=0..3`, `?plaza=ventas`.
 - WASD mover, Mayús correr, Espacio citar y templar (o clic izquierdo; clic derecho y arrastrar gira la cámara).
 - Capote: H recibo, J verónica, K chicuelina, L gaonera, U media, I revolera.
 - Muleta: J derechazo, K natural, L pecho, U cambio de mano, I molinete, O manoletina, H trincherazo, P desplante.
-- Varas: primero se lleva al toro en el capote (WASD; Espacio lo llama) hasta el círculo, delante del caballo, y Espacio lo deja en suerte. Luego se manda en el picador: WASD mueve el caballo, que parado da el costado del peto; Espacio cita y, al llegar el toro, mantener pica; moverlo tapa la salida. T: que lo ponga la cuadrilla.
-- Banderillas (tú mismo): la cuadrilla sujeta al toro en tablas; moverse delante de él y llamarlo (Espacio) sube su atención hasta que se arranca, y Espacio clava al coincidir los aros. T: que sigan los peones.
-- Muleta: tandas de hasta 8 pases. Al rematar (o al octavo) toro y torero se separan y se vuelve a citar cuando se quiera. T, cuando se quiera, abre el tercio de muerte: se ve el cambio de la ayuda por el estoque de matar.
+- Varas: primero se lleva al toro en el capote (WASD; Espacio lo llama) hasta el círculo, delante del caballo, y Espacio lo deja en suerte. Luego se manda en el picador: WASD mueve el caballo, que parado da el costado del peto; Espacio cita y, al llegar el toro, mantener pica; moverlo tapa la salida. Andando hacia el caballo el torero lo lleva galleando por chicuelinas y lo deja en suerte con la media. T: que lo ponga la cuadrilla.
+- Banderillas: un solo lidiador lleva al toro en el capote y lo deja en el tercio mirando a los medios; el banderillero viene de los medios, lo llama (Espacio), cuartea y clava al coincidir los aros. Sale hacia tablas y otro peón hace el quite. T: que sigan los peones.
+- Muleta: tandas de hasta 8 pases. Al rematar (o al octavo) toro y torero se separan y se vuelve a citar cuando se quiera. T, cuando se quiera, abre el tercio de muerte: el torero va andando a tablas, el mozo de espadas le cambia la ayuda por el acero desde el callejón y vuelve al toro para la última tanda.
+- Suerte suprema: acercarse al toro (WASD) y cuadrarlo a toques de muleta (Espacio), perfilarse corrigiendo el pulso de la espada, y entrar. La entrada va a cámara lenta: Espacio cruza la muleta cuando los aros coinciden. Sin vaciar al toro puede prender; en hueso, se repite.
 - Tras la muerte, si hay petición: pañuelos en el tendido, el palco concede con pañuelos blancos y se va andando a recoger orejas y rabo (WASD, o Espacio para que vaya solo).
 - T cambia de tercio, C cámara, R repetición, Esc pausa. Todo se reasigna en Ajustes.
 - Móvil: joystick, botón grande para citar y templar, un botón por suerte.
+- Al entrar a matar, C (o el botón de cámara) alterna tercera y primera persona. Se elige la de partida en Ajustes → «Al entrar a matar».
 
 ## Código
 
@@ -31,6 +33,8 @@ Parámetros de URL: `?calidad=0..3`, `?plaza=ventas`.
 | `src/sim.js` | Simulación determinista: toro, torero, temple, colisiones, valoración, piloto |
 | `src/lidia.js` | Fases de la lidia, cámaras de realización, repeticiones |
 | `src/tercios.js` | Varas, banderillas, cambio de espada, palco y entrega de trofeos |
+| `src/suprema.js` | Suerte suprema: cuadrar, perfilarse, volapié a cámara lenta, muerte y puntilla |
+| `src/foto.js` | Materiales y cielos fotografiados: carga, calidad por nivel y valores de reserva |
 | `src/career.js`, `src/save.js` | Carrera, festejos y guardado en localStorage |
 | `src/data.js` | Toreros, plazas, ganaderías, ferias, suertes, desafíos |
 | `src/engine.js`, `src/plaza.js`, `src/materials.js` | Render, plazas, público y materiales |
@@ -50,6 +54,7 @@ Parámetros de URL: `?calidad=0..3`, `?plaza=ventas`.
 
 - Figuras humanas, ropa del público y peinados: MakeHuman (Data Collection AB, Joel Palmius, Jonas Hauquier) y paquetes de la comunidad de Margaret Toigo, Elvaerwyn, culturalibre, RehmanPolanski, aethelraed, mindfront y wdg. CC0 1.0.
 - Toro y caballo: mint.gg, [bull](https://mint.gg/free-3d-models/bull) y [percheron-horse](https://mint.gg/free-3d-models/percheron-horse). CC0 1.0.
+- Arena, muros, madera, teja y cielos: fotografías de [Poly Haven](https://polyhaven.com) (Dimitrios Savva, Rob Tuytel, Amal Kumar, Rico Cilliers, Dario Barresi, Greg Zaal, Jarod Guest). CC0 1.0. Se empaquetan con `tools/foto.py`.
 - Tipografías: Bodoni Moda y Barlow Condensed (OFL).
 
 ## Pendiente de comprobar
@@ -63,6 +68,13 @@ Fluidez en tarjetas gráficas y móviles reales, y escucha del sonido: el desarr
 - Los fotogramas por segundo en teléfonos reales no se han podido medir desde el entorno de desarrollo.
 
 ## Auditoría visual (28-12-2026)
+
+Tercera ronda (contraste con vídeos de corridas):
+- Lidia: banderillas, cambio de espada y suerte suprema rehechos; galleo por chicuelinas al caballo.
+- Materia fotografiada en arena, ladrillo, piedra, teja, madera y cielo (mañana, tarde, ocaso y nublado, con el sol en su sitio).
+- Telas con dobleces y arrugas, y sol al trasluz. Pitones menos cerrados.
+- Corregido en Ultra: parte del público salía negro y el lomo del toro tenía un borde dentado (el sombreado de contacto usaba una escena sin deformar).
+- El mozo de espadas usa el cuerpo del torero con traje oscuro liso; se le notan las hombreras.
 
 Segunda ronda:
 - Toro: capa con cabos oscuros y vetas, arrugas de cuello y codillo, astas y pezuñas de queratina, y pelo con volumen en primeros planos (solo Ultra; se apaga si faltan fotogramas).
