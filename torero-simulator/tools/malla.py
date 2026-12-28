@@ -83,7 +83,7 @@ def empaqueta(f, partes):
         h = dict(name=p['name'], n=n, t=int(I.size), lo=lo.round(6).tolist(), hi=hi.round(6).tolist(), p=add(Q), nr=add(M))
         if 'W' in p: J, K = cuatro(p['W']); h['j'], h['w'] = add(J), add(K)
         if 'uv' in p: h['uv'] = add(np.round(np.clip(p['uv'], 0, 1) * 65535).astype('<u2'))
-        if 'col' in p: h['c'] = add(np.c_[np.round(np.clip(p['col'], 0, 1) * 255), np.full(n, 255)].astype(np.uint8))
+        if 'col' in p: h['c'] = add(np.round(np.clip(p['col'] if p['col'].shape[1] == 4 else np.c_[p['col'], np.ones(n)], 0, 1) * 255).astype(np.uint8))
         if 'morfos' in p:
             h['m'] = []
             for k, D in p['morfos'].items():

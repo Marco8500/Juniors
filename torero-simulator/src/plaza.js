@@ -68,28 +68,26 @@ function sandMaterial(albero, r, ex, hi) {
 }
 
 // ---------- Público ----------
-function personGeo(simple) {
-  const P = [], N = [], K = [], add = (g, k, m) => { g.applyMatrix4(m); const q = g.index ? g.toNonIndexed() : g; P.push(...q.attributes.position.array); N.push(...q.attributes.normal.array); for (let i = 0; i < q.attributes.position.count; i++) K.push(k); }, M = (x, y, z, rx = 0, rz = 0, s = [1, 1, 1]) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, 0, rz)), new THREE.Vector3(...s));
-  // tipos: 0 torso, 1 piel, 2 pelo, 3 piernas, 4 brazos, 5 pañuelo, 6 sombrero
-  add(simple ? new THREE.CylinderGeometry(0.15, 0.17, 0.52, 6, 1, true) : new THREE.CapsuleGeometry(0.165, 0.28, 3, 9), 0, M(0, 0.3, 0, 0, 0, [1.15, 1, 0.8])); add(new THREE.SphereGeometry(0.1, simple ? 6 : 10, simple ? 4 : 8), 1, M(0, 0.685, 0.012, 0, 0, [0.9, 1.12, 1])); add(new THREE.SphereGeometry(0.108, simple ? 6 : 9, simple ? 3 : 5, 0, TAU, 0, 1.7), 2, M(0, 0.7, -0.012, -0.35, 0, [0.95, 1.08, 1.03]));
-  const arm = (s) => { add(new THREE.CylinderGeometry(0.045, 0.04, 0.36, simple ? 4 : 6, 1, true), 4, M(s * 0.195, 0.36, 0.09, -0.85, s * -0.14)); add(simple ? new THREE.OctahedronGeometry(0.05, 0) : new THREE.SphereGeometry(0.045, 5, 4), 4.5, M(s * 0.17, 0.24, 0.23)); }; arm(1); arm(-1);
-  for (const s of [1, -1]) add(new THREE.BoxGeometry(0.14, 0.13, 0.42), 3, M(s * 0.09, 0.06, 0.2)); if (!simple) for (const s of [1, -1]) add(new THREE.BoxGeometry(0.11, 0.4, 0.12), 3, M(s * 0.09, -0.18, 0.4)); add(new THREE.CylinderGeometry(0.17, 0.17, 0.012, simple ? 7 : 12), 6, M(0, 0.745, 0, 0.05)); add(new THREE.CylinderGeometry(0.085, 0.1, 0.09, simple ? 6 : 10), 6, M(0, 0.79, 0, 0.05)); add(new THREE.PlaneGeometry(0.3, 0.3), 5, M(0.24, 1.02, 0.12));
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('part', new THREE.Float32BufferAttribute(K, 1)); return g;
-}
+let GENTE = null; export const setPublico = (g) => { GENTE = g; };
+// Una persona sentada (ocho tipos × dos niveles de detalle) con dos posturas más: palmas y brazo en alto con pañuelo
+function personGeo(k) { const o = GENTE[k], g = new THREE.BufferGeometry(); for (const n of ['position', 'normal', 'color', 'uv']) g.setAttribute(n, o.attributes[n]); g.setAttribute('palm', o.morphAttributes.position[0]); g.setAttribute('alto', o.morphAttributes.position[1]); g.setIndex(o.index); return g; }
 const CROWD = { uT: { value: 0 }, uEx: { value: 0 }, uPan: { value: 0 }, uClap: { value: 0 }, uOle: { value: 0 } };
 function crowdMaterial() {
-  const m = new THREE.MeshStandardMaterial({ roughness: 0.85, side: THREE.DoubleSide });
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.82, side: THREE.DoubleSide });
   m.onBeforeCompile = (s) => { Object.assign(s.uniforms, CROWD);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-      attribute float part; attribute vec4 inf; attribute vec3 cl; uniform float uT,uEx,uPan,uClap,uOle; varying vec3 vC;`)
+      attribute vec4 color; attribute vec3 palm,alto; attribute vec4 inf; attribute vec3 cl; uniform float uT,uEx,uPan,uClap,uOle; varying vec3 vC;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-      float ph=inf.x*6.283, act=step(inf.y,uEx); float idle=sin(uT*(.7+inf.y)+ph); transformed.x+=idle*.02*position.y; transformed.z+=sin(uT*.5+ph*2.)*.025*position.y;
-      float up=smoothstep(inf.y*.8,inf.y*.8+.2,uOle); transformed.y+=up*.14*step(-.1,position.y); 
-      if(part>3.5&&part<4.7){ float cp=step(inf.y,uClap); float c=abs(sin(uT*(9.+inf.y*3.)+ph)); transformed.x*=mix(1.,.25+.55*c,cp); transformed.y+=cp*.12+up*(.25+.2*inf.y); transformed.z+=cp*.1; float pn=step(inf.y,uPan); if(position.x>0.){ transformed.y+=pn*.42; } }
-      if(part>4.9&&part<5.1){ float pn=step(inf.y,uPan); float w=uT*11.+ph; transformed.x+=sin(w)*.12*pn; transformed.y+=abs(cos(w))*.08*pn+sin(position.x*20.+w)*.02; transformed*=pn; }
-      if(part>5.5) transformed*=inf.w>.5?1.:0.;
-      vec3 sk=mix(vec3(.62,.4,.28),vec3(.8,.56,.42),inf.z); vC=part<.5?cl:part<1.5?sk:part<2.5?mix(vec3(.03,.02,.015),vec3(.35,.3,.27),step(.7,inf.z)*inf.y):part<3.5?mix(vec3(.05,.06,.1),vec3(.45,.4,.33),step(.5,inf.x)):part<4.2?cl*.92:part<4.7?sk:part<5.3?vec3(1.):vec3(.82,.74,.58);`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vC;').replace('#include <color_fragment>', 'diffuseColor.rgb=vC;'); };
+      float part=color.a*8., ph=inf.x*6.283, lado=uv.x*2.-1., br=abs(lado); bool pano=part>4.5&&part<5.5; if(pano) br=0.;
+      float cp=smoothstep(inf.y*.9,inf.y*.9+.1,uClap), pn=smoothstep(inf.y*.9,inf.y*.9+.1,uPan), up=smoothstep(inf.y*.8,inf.y*.8+.2,uOle); cp*=1.-pn;
+      transformed+=palm*max(cp,up*.8*(1.-pn))+alto*max(pn,up*step(.62,inf.x)*(1.-cp));
+      transformed.x+=sign(lado)*br*(cp*.085*abs(sin(uT*(8.5+inf.y*3.)+ph))+up*.1); transformed.y+=br*up*.22;
+      float w=uT*(8.+inf.y*4.)+ph; if(pano){ transformed.x+=pn*(sin(w)*.11+sin(w-uv.y*2.2)*.07*uv.y); transformed.z+=pn*cos(w-uv.y*3.)*.05*uv.y; transformed.y+=pn*abs(cos(w))*.05; if(pn<.05) transformed=vec3(0.); } else { transformed.x+=pn*sin(w)*.11*smoothstep(.62,1.05,transformed.y)*step(.2,lado); }
+      float alt=max(position.y,0.); transformed.x+=sin(uT*(.5+inf.y*.6)+ph)*.022*alt; transformed.z+=(sin(uT*.37+ph*2.)*.03+inf.x*.05*uEx+up*.07)*alt; transformed.y+=up*.13*step(-.02,position.y)*smoothstep(-.1,.5,position.y);
+      if(position.y>.52&&br<.1&&!pano){ float g=sin(uT*.23+ph*3.)*.35*step(.4,inf.z), c=cos(g), n=sin(g); vec2 q=transformed.xz-vec2(0.,.06); transformed.xz=vec2(c*q.x+n*q.y,-n*q.x+c*q.y)+vec2(0.,.06); }
+      vec3 bc=color.rgb*color.rgb; float lm=dot(bc,vec3(.3,.59,.11));
+      vC=part<.5?mix(cl*clamp(lm*5.+.42,.5,1.15),bc,inf.w):part<1.5?bc*mix(vec3(.62,.55,.5),vec3(.95,.86,.8),inf.z):part<2.5?mix(bc,bc*vec3(2.,1.5,1.1),step(.75,inf.x)*inf.y):part<3.5?mix(bc,cl.zyx*lm*2.4+.02,step(.45,inf.x)*.8):part>4.5&&part<5.5?vec3(.9):bc; vC*=mix(.45,1.,smoothstep(-.25,.35,position.y));`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vC;').replace('#include <color_fragment>', 'diffuseColor.rgb=vC;').replace('#include <normal_fragment_begin>', 'float faceDirection=1.; vec3 normal=length(vNormal)<1e-3||!(dot(vNormal,vNormal)<9.)?normalize(vViewPosition):normalize(vNormal); if(dot(normal,vViewPosition)<0.) normal=normalize(normal+normalize(vViewPosition)*.3); vec3 nonPerturbedNormal=normal;'); };
   return m;
 }
 const PAL = { mixto: ['#e9e6df', '#dfe6ee', '#9fb7cf', '#2e4a6e', '#8c2f2f', '#c9b38a', '#3e5b45', '#d8c2c6', '#1d1f25', '#e3d27a', '#b7674a'], sevilla: ['#f2efe8', '#e4e0d2', '#c9d6e2', '#22304a', '#1b1c22', '#d8c7a4', '#a63a3a', '#f0dcd8'], pamplona: ['#f4f3ef', '#f1efea', '#eeece6', '#f6f5f2', '#e8e5de', '#c4202a'] };
@@ -146,10 +144,13 @@ export function buildPlaza(d, q) {
   const sand = sandMaterial(d.albero, r, ex, q.level >= 2), sg = new THREE.CircleGeometry(r + CA, 96); const sm = new THREE.Mesh(sg, sand); sm.rotation.x = -Math.PI / 2; sm.scale.set(ex, 1, 1); sm.receiveShadow = true; root.add(sm);
   // Público
   const pal = PAL[d.publico] || PAL.mixto, fill = q.crowd, S = [], Nr = []; for (const s of seats) { if (rnd() > (s[3] >= 40 ? 0.7 : 0.95) * fill) continue; (s[3] < q.near ? Nr : S).push(s); }
-  for (let i = 0; i < 26; i++) { const a = rnd() * TAU; if (!isDoor(a)) Nr.push([a, r + 1.4, 0.95, -1]); }
-  const cm = crowdMaterial(), mk = (list, simple) => { if (!list.length) return; const g = personGeo(simple), im = new THREE.InstancedMesh(g, cm, list.length), inf = new Float32Array(list.length * 4), cl = new Float32Array(list.length * 3), M = new THREE.Object3D(), c = new THREE.Color(); list.forEach(([a, rr, yy], i) => { M.position.set(...b.at(a + (rnd() - 0.5) * 0.004, rr, yy + 0.02)); M.rotation.set(0, Math.atan2(-M.position.x, -M.position.z) + (rnd() - 0.5) * 0.5, 0); const s = 0.92 + rnd() * 0.16; M.scale.set(s, s, s); M.updateMatrix(); im.setMatrixAt(i, M.matrix); inf.set([rnd(), rnd(), rnd(), rnd() < (d.publico === 'pamplona' ? 0.05 : 0.17) ? 1 : 0], i * 4); c.set(pal[(rnd() * pal.length) | 0]).offsetHSL((rnd() - 0.5) * 0.03, -0.12, (rnd() - 0.5) * 0.12); c.multiplyScalar(0.82); cl.set([c.r, c.g, c.b], i * 3); }); g.setAttribute('inf', new THREE.InstancedBufferAttribute(inf, 4)); g.setAttribute('cl', new THREE.InstancedBufferAttribute(cl, 3)); im.receiveShadow = true; im.computeBoundingSphere(); im.boundingSphere.radius += 1.2; root.add(im); };
-  const NS = 10, sect = (L, s) => { const c = Array.from({ length: NS }, () => []); for (const x of L) c[Math.floor((((x[0] % TAU) + TAU) % TAU) / TAU * NS) % NS].push(x); c.forEach((l) => mk(l, s)); }; // por sectores, para no dibujar lo que queda fuera de cámara
-  sect(Nr, q.level < 1); sect(S, true);
+  for (let i = 0; i < 26; i++) { const a = rnd() * TAU; if (!isDoor(a)) Nr.push([a, r + 1.55, 0.62, -1]); }
+  const cm = crowdMaterial(), mk = (list, k) => {
+    if (!list.length) return; const g = personGeo(k), im = new THREE.InstancedMesh(g, cm, list.length), inf = new Float32Array(list.length * 4), cl = new Float32Array(list.length * 3), M = new THREE.Object3D(), c = new THREE.Color(), traje = /[057]$/.test(k), pam = d.publico === 'pamplona';
+    list.forEach(([a, rr, yy], i) => { M.position.set(...b.at(a + (rnd() - 0.5) * 0.004, rr - 0.1, yy + 0.01)); M.rotation.set(0, Math.atan2(-M.position.x, -M.position.z) + (rnd() - 0.5) * 0.45, 0); const s = 0.9 + rnd() * 0.12; M.scale.set((rnd() < 0.5 ? -1 : 1) * s, s, s); M.updateMatrix(); im.setMatrixAt(i, M.matrix); inf.set([rnd(), rnd(), rnd(), traje && !pam && rnd() < 0.5 ? 1 : 0], i * 4); c.set(pal[(rnd() * pal.length) | 0]).offsetHSL((rnd() - 0.5) * 0.03, -0.12, (rnd() - 0.5) * 0.12); c.multiplyScalar(0.8); cl.set([c.r, c.g, c.b], i * 3); });
+    g.setAttribute('inf', new THREE.InstancedBufferAttribute(inf, 4)); g.setAttribute('cl', new THREE.InstancedBufferAttribute(cl, 3)); im.receiveShadow = true; im.computeBoundingSphere(); im.boundingSphere.radius += 1.2; im.userData.publico = 1; root.add(im); };
+  const NS = 8, sect = (L, niv) => { const c = Array.from({ length: NS * 8 }, () => []); for (const x of L) c[(Math.floor((((x[0] % TAU) + TAU) % TAU) / TAU * NS) % NS) * 8 + ((rnd() * 8) | 0)].push(x); c.forEach((l, i) => mk(l, niv + (i % 8))); }; // por sectores, para no dibujar lo que queda fuera de cámara
+  sect(Nr, 'c'); sect(S, 'l');
   root.userData = { ...root.userData, sand, arch, r, ex, R, outer, top, palco, count: Nr.length + S.length, crowd: CROWD };
   return root;
 }

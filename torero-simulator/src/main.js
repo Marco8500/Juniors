@@ -1,6 +1,7 @@
 import './estilo.css';
 import * as THREE from 'three';
 import { Engine, Replay, detectQuality, esMovil, QUALITY } from './engine.js';
+import { setPublico } from './plaza.js';
 import { loadModel, damp, clamp, smooth, lerp } from './rig.js';
 import { BullModel } from './bull.js';
 import { ToreroModel } from './torero.js';
@@ -21,7 +22,7 @@ class App {
     const cv = document.getElementById('ruedo'); try { this.engine = new Engine(cv); } catch (e) { this.progreso(0, 'Este navegador no puede iniciar WebGL. Prueba con Chrome, Edge o Firefox actualizados.'); throw e; }
     const E = this.engine, A = this.save.ajustes; const qs = new URLSearchParams(location.search); let q = qs.has('calidad') ? clamp(+qs.get('calidad') | 0, 0, 3) : A.calidad; this.detectada = detectQuality(E.r.getContext()); if (q === null || q === undefined) q = this.detectada; E.setQuality(q); E.auto = A.auto; E.modo = A.camara;
     cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.ui?.aviso('Se ha perdido el contexto gráfico. Recargando…'); guardar(this.save, true); setTimeout(() => location.reload(), 1500); });
-    this.progreso(0.12, 'Abriendo la puerta de cuadrillas'); const m = {}; let n = 0; await Promise.all(['bull', 'man', 'horse'].map(async (k) => { m[k] = await loadModel(`/models/${k}.bin`); this.progreso(0.12 + 0.36 * (++n / 3)); })); this.progreso(0.5, 'Vistiendo a los toreros'); await pinta();
+    this.progreso(0.12, 'Abriendo la puerta de cuadrillas'); const m = {}; let n = 0; await Promise.all(['bull', 'man', 'horse', 'publico'].map(async (k) => { m[k] = await loadModel(`/models/${k}.bin`); this.progreso(0.12 + 0.36 * (++n / 4)); })); setPublico(m.publico); this.progreso(0.5, 'Vistiendo a los toreros'); await pinta();
     this.m = m; this.bull = new BullModel(m.bull, E.scene); this.tor = new ToreroModel(m.man, E.scene); this.peon = new ToreroModel(m.man, E.scene); this.picador = new ToreroModel(m.man, E.scene, { cloths: false, montera: 'castoreno' }); this.peon.dress({ traje: '#1f2f52', bordado: '#c9ccd2', barba: 0.5, capote: '#c2185b', capoteVuelta: '#d6a32a' }); this.picador.dress({ traje: '#6b4a1e', bordado: '#d9a441', constitucion: 'fuerte', medias: '#c9bfa6', barba: 0.7 });
     this.montura(); this.ocultarExtras(); this.replay = new Replay(this.bull, this.tor); this.progreso(0.62, 'Regando el albero'); await pinta();
     this.toroMenu = crearToro('victorino', semilla(12)); this.bull.setLook(this.toroMenu); const u = this.save.ultimo; const p0 = by(PLAZAS, qs.get('plaza') || u.plaza) || by(PLAZAS, 'sevilla'); E.setPlaza(p0, E.q.level === 0 ? 'tarde' : 'ocaso'); this.progreso(0.85, 'Abriendo los tendidos'); await pinta();
