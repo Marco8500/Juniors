@@ -7,7 +7,8 @@ import { setPublico } from './plaza.js';
 import { loadModel, damp, clamp, smooth, lerp } from './rig.js';
 import { BullModel } from './bull.js';
 import { ToreroModel } from './torero.js';
-import { estoques, trofeo } from './trastos.js';
+import { estoques, trofeo, cachete } from './trastos.js';
+import { Mulillas, alguacil, mulillero } from './arrastre.js';
 import { Audio } from './audio.js';
 import { DireccionLidia } from './lidia.js';
 import { Entrada } from './input.js';
@@ -87,12 +88,19 @@ class App {
   // Señal sobre la arena: dónde hay que dejar al toro o quién espera
   marca(x, z, r = 1.9, ok = false, t = 0) { if (x === null) { if (this.marcaG) this.marcaG.visible = false; return; } if (!this.marcaG) { const g = this.marcaG = new THREE.Group(), m = this.marcaM = new THREE.MeshBasicMaterial({ color: '#fff6df', transparent: true, opacity: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }); for (let i = 0; i < 4; i++) { const a = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 24, 1, i * Math.PI / 2 + 0.16, Math.PI / 2 - 0.32), m); a.rotation.x = -Math.PI / 2; g.add(a); } g.renderOrder = 2; this.engine.scene.add(g); } const g = this.marcaG; g.visible = true; g.position.set(x, 0.02, z); g.scale.setScalar(r); g.rotation.y = t * 0.25; this.marcaM.color.set(ok ? '#e8b64c' : '#fff6df'); this.marcaM.opacity = ok ? 1 : 0.85 + 0.15 * Math.sin(t * 3); }
   // El mozo de espadas viste de calle, no de luces: traje oscuro liso y sin montera. Se crea la primera vez que hace falta
-  mozoEspadas() { if (!this.mozoE) { const m = this.mozoE = new ToreroModel(this.m.man, this.engine.scene, { cloths: false }); m.dress({ traje: '#1b1d22', bordado: '#1b1d22', medias: '#1b1d22', faja: '#1b1d22', morilla: '#1b1d22', joya: '#1b1d22', estilo: 'minimal', barba: 0.6, rostro: 'recio', piel: 1, montera: false, altura: 1.74 }); m.detalle(this.engine.q.level >= 2, false); } return this.mozoE; }
+  mozoEspadas() { if (!this.mozoE) { const m = this.mozoE = new ToreroModel(this.m.man, this.engine.scene, { cloths: false }); m.dress({ traje: '#1b1d22', bordado: '#1b1d22', medias: '#1b1d22', faja: '#1b1d22', camisa: '#e9e6de', liso: true, barba: 0.6, rostro: 'recio', piel: 1, montera: false, altura: 1.74 }); m.detalle(this.engine.q.level >= 2, false); } return this.mozoE; }
   // Estoque o trofeos fuera de la mano del torero: se colocan en el puño que se indique
   acero(p, dir, kill = true) { if (!p) { if (this.espL) this.espL.visible = false; return; } if (!this.espL) { this.espL = estoques(); this.engine.scene.add(this.espL); } this.espL.visible = true; this.espL.matar(kill); this.espL.position.copy(p); this.espL.quaternion.setFromUnitVectors(UP, _d.copy(dir).normalize()); }
-  ayudaMano(p, dir) { const l = this.espL; this.espL = this.espA; this.acero(p, dir, false); this.espA = this.espL; this.espL = l; }
+  ayudaMano(p, dir, kill = false) { const l = this.espL; this.espL = this.espA; this.acero(p, dir, kill); this.espA = this.espL; this.espL = l; }
+  // La puntilla, en el puño del tercero: apunta a la nuca
+  puntilla(p) { const c = this.cach; if (!p || p.act !== 'puntilla' && !p.suelto) { if (c) c.visible = false; return; } const k = this.cach ||= cachete(), m = this.peones[2]; if (!k.parent) this.engine.scene.add(k); k.visible = m.group.visible; k.position.copy(m.gR); const a = p.act === 'puntilla' ? Math.min(1, p.arma ?? 1) : 0; _d.set(Math.sin(m.yaw) * 0.25, -1, Math.cos(m.yaw) * 0.25); if (a > 0.5 && p.mano) _d.set(p.mano.x - m.gR.x, Math.min(-0.3, p.mano.y - 0.115 - m.gR.y), p.mano.z - m.gR.z); k.quaternion.setFromUnitVectors(UP, _d.normalize()); }
+  mulillas() { return this.mul ||= new Mulillas(this.m.horse.horse, this.engine.scene); }
+  mulilleros() { return this.muls ||= [0, 1].map((i) => { const m = mulillero(this.m.man, this.engine.scene, i); m.detalle(false, false); return m; }); }
+  alguacil() { if (!this.alg) { this.alg = alguacil(this.m.man, this.engine.scene); this.alg.detalle(this.engine.q.level >= 2, false); } return this.alg; }
+  // Lo que sale al final se construye en un momento quieto, de uno en uno, para que no dé tirones
+  prepara() { if (this.prep) return; this.prep = true; const E = this.engine, L = [() => E.calienta(this.mulillas().g), () => this.mulilleros().forEach((m) => E.calienta(m.group)), () => E.calienta(this.alguacil().group)]; const va = () => { const f = L.shift(); if (!f) return; f(); setTimeout(va, 350); }; setTimeout(va, 200); }
   premio(m, n = 0, rabo = false) { if (!m) { if (this.pre) { this.engine.scene.remove(this.pre); this.pre = null; } return; } const k = n + (rabo ? 9 : 0); if (!this.pre || this.pre.k !== k) { this.premio(null); this.pre = trofeo(n, rabo, this.dir?.o.toro.pelaje === 'negro' ? '#17110e' : '#2a1a12'); this.pre.k = k; this.engine.scene.add(this.pre); } this.pre.userData.manos.forEach((h, i) => { h.position.copy(i ? m.gL : m.gR); h.rotation.y = m.yaw; }); }
-  ocultarExtras() { this.marca(null); this.acero(null); this.ayudaMano(null); this.premio(null); this.capoteTablas(null); this.peones.forEach((x) => x.show(false)); this.mozoE?.show(false); this.tor.sinCabeza(false); this.picador.show(false); this.cabG.visible = this.vara.visible = false; this.palos(null); this.mont.visible = false; this.tor.swordOff = false; }
+  ocultarExtras() { this.marca(null); this.acero(null); this.ayudaMano(null); this.premio(null); this.capoteTablas(null); this.peones.forEach((x) => x.show(false)); this.mozoE?.show(false); this.puntilla(null); this.mul?.oculta(); this.muls?.forEach((x) => x.show(false)); this.alg?.show(false); this.tor.sinCabeza(false); this.picador.show(false); this.cabG.visible = this.vara.visible = false; this.palos(null); this.mont.visible = false; this.tor.swordOff = false; }
   // ---- Partida ----
   async jugar(o) {
     this.ui.telon(true, o.titulo || by(PLAZAS, o.plaza).nombre, o.sub || by(GANADERIAS, o.toro.ganaderia).nombre); await espera(420); this.cargando = true; await pinta(); this.cerrar(); const E = this.engine, P = by(PLAZAS, o.plaza); clearTimeout(this.tP); this.ui.velo(false); if (E.sobra && E.auto !== false && E.q.level > 0) E.setQuality(E.q.level - 1); E.setPlaza(P, o.hora, false, E.diaDe(o)); E.modo = o.ver ? 'cine' : this.save.ajustes.camara; E.orbit.yaw = E.orbit.pitch = 0; E.aBase = undefined; await pinta();

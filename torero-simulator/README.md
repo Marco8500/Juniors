@@ -21,7 +21,9 @@ Parámetros de URL: `?calidad=0..3`, `?plaza=ventas`.
 - Banderillas: un solo lidiador lleva al toro en el capote y lo deja en el tercio mirando a los medios; el banderillero viene de los medios, lo llama (Espacio), cuartea y clava al coincidir los aros. Sale hacia tablas y otro peón hace el quite. T: que sigan los peones.
 - Muleta: tandas de hasta 8 pases. Al rematar (o al octavo) toro y torero se separan y se vuelve a citar cuando se quiera. T, cuando se quiera, abre el tercio de muerte: el torero va andando a tablas, el mozo de espadas le cambia la ayuda por el acero desde el callejón y vuelve al toro para la última tanda.
 - Suerte suprema: acercarse al toro (WASD) y cuadrarlo a toques de muleta (Espacio), perfilarse corrigiendo el pulso de la espada, y entrar. La entrada va a cámara lenta: Espacio cruza la muleta cuando los aros coinciden. Sin vaciar al toro puede prender; en hueso, se repite.
-- Tras la muerte, si hay petición: pañuelos en el tendido, el palco concede con pañuelos blancos y se va andando a recoger orejas y rabo (WASD, o Espacio para que vaya solo).
+- Descabello: si la espada queda baja, corta o se pincha dos veces, un peón trae el verduguillo. Con la muleta abajo se espera a que el toro humille, se corrige la punta (WASD) hasta la nuca y se da con Espacio. Si se marra, se vuelve a intentar.
+- Muerte: el toro dobla y se echa, el puntillero lo atrona (a veces necesita más de un golpe) y las mulillas entran por la puerta de arrastre y se lo llevan. Espacio adelanta cada paso.
+- Tras la muerte, si hay petición: pañuelos en el tendido, el palco concede con pañuelos blancos y se va andando a recoger orejas y rabo, que entrega el alguacilillo (WASD, o Espacio para que vaya solo).
 - T cambia de tercio, C cámara, R repetición, Esc pausa. Todo se reasigna en Ajustes.
 - Móvil: joystick, botón grande para citar y templar, un botón por suerte.
 - Al entrar a matar, C (o el botón de cámara) alterna tercera y primera persona. Se elige la de partida en Ajustes → «Al entrar a matar».
@@ -33,7 +35,11 @@ Parámetros de URL: `?calidad=0..3`, `?plaza=ventas`.
 | `src/sim.js` | Simulación determinista: toro, torero, temple, colisiones, valoración, piloto |
 | `src/lidia.js` | Fases de la lidia, cámaras de realización, repeticiones |
 | `src/tercios.js` | Varas, banderillas, cambio de espada, palco y entrega de trofeos |
-| `src/suprema.js` | Suerte suprema: cuadrar, perfilarse, volapié a cámara lenta, muerte y puntilla |
+| `src/suprema.js` | Suerte suprema: cuadrar, perfilarse, volapié a cámara lenta y entrada de la espada |
+| `src/remate.js` | Lo que sigue a la estocada: doblar, descabello y puntilla |
+| `src/arrastre.js` | Mulillas, mulilleros y alguacilillo |
+| `src/caida.js` | Apoyo del toro caído: mide la piel contra la arena para que ni se hunda ni flote |
+| `src/sangre.js` | Gotas, manchas y reguero en la arena (la del pelo está en `src/materials.js`) |
 | `src/foto.js` | Materiales y cielos fotografiados: carga, calidad por nivel y valores de reserva |
 | `src/career.js`, `src/save.js` | Carrera, festejos y guardado en localStorage |
 | `src/data.js` | Toreros, plazas, ganaderías, ferias, suertes, desafíos |

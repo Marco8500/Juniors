@@ -191,15 +191,15 @@ export const Tercios = {
   presi() { return this.e.plaza.userData.presi; },
   finPalco() { for (const m of this.presi()?.pan || []) { m.visible = false; m.scale.y = 0.001; } this.app.ayudaMano(null); this.aceroOn = false; },
   acto_(a) { this.acto = a; this.tA = 0; this.corteF = true; },
-  saltaActo() { if (this.tA < 0.7) return; if (this.acto === 'panuelos') this.iniPalco(); else if (this.acto === 'palco') this.iniEntrega(); else if (this.acto === 'entrega' && !this.dado) this.solo = true; },
+  saltaActo() { if (this.tA < 0.7) return; if (this.acto === 'arrastre') this.finArrastre(); else if (this.acto === 'panuelos') this.iniPalco(); else if (this.acto === 'palco') this.iniEntrega(); else if (this.acto === 'entrega' && !this.dado) this.solo = true; },
   iniPalco() { this.acto_('palco'); const n = this.res.orejas + (this.res.rabo ? 1 : 0); this.app.bull.group.visible = false; this.nPan = n; this.di(n ? 'La presidencia decide…' : 'La presidencia no concede la oreja', n ? 'oro' : 'mal'); if (!n) this.a.pitos(); },
   iniEntrega() {
-    if (!this.res.orejas) return this.iniVuelta(); this.acto_('entrega'); const S = this.sim, T = S.T, A = this.app, a = PI / 2 - 0.42; this.dado = 0; this.solo = !!this.auto; this.quietoT = 0; this.alg = { x: sin(a) * (S.R - 3.4) * S.ex, z: cos(a) * (S.R - 3.4), h: a + PI }; T.x = sin(a) * (S.R - 12.5) * S.ex; T.z = cos(a) * (S.R - 12.5); T.h = a; T.v = 0; T.st = 'libre'; T.act = null; T.p = 0; T.paseo = 0; S.B.st = 'fuera'; S.psFijo = true; A.tor.yaw = null; const m = this.mozo = A.peones[1]; m.setTool('none'); m.show(true); m.yaw = null; this.panV = 0.25; this.ap = 0.9;
+    if (!this.res.orejas) return this.iniVuelta(); this.acto_('entrega'); const S = this.sim, T = S.T, A = this.app, a = PI / 2 - 0.42; this.dado = 0; this.solo = !!this.auto; this.quietoT = 0; this.alg = { x: sin(a) * (S.R - 3.4) * S.ex, z: cos(a) * (S.R - 3.4), h: a + PI }; T.x = sin(a) * (S.R - 12.5) * S.ex; T.z = cos(a) * (S.R - 12.5); T.h = a; T.v = 0; T.st = 'libre'; T.act = null; T.p = 0; T.paseo = 0; S.B.st = 'fuera'; S.psFijo = true; A.tor.yaw = null; const m = this.mozo = A.alguacil(); m.setTool('none'); m.show(true); m.yaw = null; this.panV = 0.25; this.ap = 0.9;
     this.ui('modo', { gordo: 'Que vaya solo', guia: 'Acércate a recoger los trofeos' }); this.di(this.res.rabo ? '¡Dos orejas y rabo!' : this.res.orejas > 1 ? '¡Dos orejas!' : '¡Una oreja!', 'oro');
   },
   iniVuelta() { this.acto_('vuelta'); this.panV = this.res.orejas ? 0.3 : 0.2; if (this.res.orejas) this.a.musica(true); const T = this.sim.T; T.st = 'fijo'; T.act = 'saludo'; T.trofeo = this.res.orejas > 0; this.ui('modo', { guia: '' }); this.ui('finVer'); this.app.marca(null); },
   ceremonia(d) {
-    const S = this.sim, T = S.T, A = this.app; this.tA += d;
+    const S = this.sim, T = S.T, A = this.app; this.tA += d; if (this.acto === 'arrastre') { this.arrastreStep(d); return; }
     if (this.acto === 'panuelos') { if (this.tA > 4.4) this.iniPalco(); return; }
     if (this.acto === 'palco') { const P = this.presi()?.pan || [], n = this.nPan; P.forEach((m, i) => { const t = this.tA - 1.1 - i * 0.75; if (i < n && t > 0) { if (!m.visible) { m.visible = true; this.a.ole(0.6 + i * 0.2); this.ap = 1; this.di(['¡Una oreja!', '¡Dos orejas!', '¡Y el rabo!'][i], 'oro'); } m.scale.y = max(0.001, smooth(0, 0.35, t)); } }); if (this.tA > (n ? 3 + n * 0.75 : 3)) this.iniEntrega(); return; }
     if (this.acto === 'entrega') {
@@ -215,10 +215,11 @@ export const Tercios = {
     if (this.res.orejas && !this.hombro && this.o.hombros?.(this.res)) { this.hombro = true; this.app.peon.show(true); this.app.peon.setTool('none'); }
   },
   visFin(d) {
-    const A = this.app, S = this.sim, g = this.alg, m = this.mozo; if (!this.res) return; const n = this.res.orejas, rb = this.res.rabo; if (this.acto === 'entrega') { if (!m.group.visible) m.show(true); m.mira = null; m.update({ x: g.x, z: g.z, h: g.h, v: 0, act: 'ofrece', p: this.dado ? 1 : 0.35, trofeo: true }, d); A.premio(S.T.trofeo ? A.tor : m, n, rb); } else if (this.acto === 'vuelta' && n) { if (this.tA < 6) m.update({ x: g.x, z: g.z, h: g.h, v: 0, act: null, p: 0 }, d); else if (this.tA < 6.2) m.show(false); A.premio(A.tor, n, rb); }
+    const A = this.app, S = this.sim, g = this.alg, m = this.mozo; if (!this.res) return; if (this.acto === 'arrastre') { this.visArrastre(d); return; } const n = this.res.orejas, rb = this.res.rabo; if (this.acto === 'entrega') { if (!m.group.visible) m.show(true); m.mira = null; m.update({ x: g.x, z: g.z, h: g.h, v: 0, act: 'ofrece', p: this.dado ? 1 : 0.35, trofeo: true }, d); A.premio(S.T.trofeo ? A.tor : m, n, rb); } else if (this.acto === 'vuelta' && n) { if (this.tA < 6) m.update({ x: g.x, z: g.z, h: g.h, v: 0, act: null, p: 0 }, d); else if (this.tA < 6.2) m.show(false); A.premio(A.tor, n, rb); }
   },
   camFin(o) {
     const S = this.sim, T = S.T, t = this.tA, R = S.R, port = innerWidth < innerHeight; o.modo = 'libre'; if (this.corteF) { this.corteF = false; o.corte = true; }
+    if (this.acto === 'arrastre') { this.camArrastre(o); return; }
     if (this.acto === 'panuelos') { const a = 0.35 + t * 0.15; o.pos = v3(0, 4, 0); o.at = v3(sin(a) * R, 6.5, cos(a) * R); o.fov = port ? 54 : 42; if (!this.c4) { this.c4 = true; o.corte = true; } return; }
     if (this.acto === 'palco') { const p = this.presi(), D = lerp(13, 7.5, smooth(0, 2.6, t)) * (port ? 1.35 : 1), n = [-sin(p.rot), -cos(p.rot)]; o.pos = v3(p.x + n[0] * D + n[1] * 1.6, p.y + 1.5 - D * 0.1, p.z + n[1] * D - n[0] * 1.6); o.at = v3(p.x, p.y + 1.55, p.z); o.fov = 38; o.k = 6; return; }
     if (this.acto === 'entrega') { const g = this.alg, l = hypot(g.x - T.x, g.z - T.z) || 1, ux = sin(g.h), uz = cos(g.h); if (this.dado) { if (!this.c6) { this.c6 = true; o.corte = true; } o.pos = v3(g.x + ux * 0.9 + uz * 3.2, 1.55, g.z + uz * 0.9 - ux * 3.2); o.at = v3(g.x + ux * 0.5, 1.2, g.z + uz * 0.5); o.fov = port ? 58 : 40; } else { o.pos = v3(T.x + ux * 5 + uz * 1.3, 2.1, T.z + uz * 5 - ux * 1.3); o.at = v3(lerp(T.x, g.x, min(0.5, 2.5 / l)), 1.15, lerp(T.z, g.z, min(0.5, 2.5 / l))); o.fov = port ? 58 : 44; o.k = 4; } return; }

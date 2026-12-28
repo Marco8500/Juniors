@@ -82,7 +82,7 @@ export class Lidia {
         const q = B.sig || T, aq = atan2(q.x - B.x, q.z - B.z), dq = hypot(q.x - B.x, q.z - B.z); B.llama = max(0, (B.llama || 0) - dt); th = aq; const g = dq - (B.cerca || 2.75); tv = dq > 11 && !B.llama ? 0 : g > 0.15 ? min(5.2, g * 1.9 + 0.3) : 0; low = lerp(0.75, 0.2, clamp((dq - 3) / 6)); yaw = clamp(wrap(aq - B.h), -0.7, 0.7); rate = 2.6; break; } // B.sig: el peón que lo lleva; si no, el matador
       case 'sujeto': { tv = 0; th = B.gh ?? B.h; yaw = B.gyaw || 0; low = B.glow ?? 0.25; rate = 0.9; break; }
       case 'quieto': { tv = 0; low = B.glow ?? 0.3; break; }
-      case 'muerto': { tv = 0; B.down = 1; low = 0.4; break; }
+      case 'muerto': { tv = 0; B.down = 1; low = B.glow ?? 0.4; yaw = B.gyaw || 0; break; }
     }
     if (inn < 1.6 && !['guiado', 'quieto', 'sigue', 'sujeto', 'muerto', 'salida', 'remata'].includes(B.st)) { const c = atan2(-B.x, -B.z), o = wrap(c - B.h); if (abs(o) > 1.2 && !this.P) { th = c; rate = 4; tv = min(tv, 2.5); } }
     const acc = tv > B.v ? 5 + B.mov * 5 : this.P ? 11 : 9; B.v += clamp(tv - B.v, -acc * dt, acc * dt); const tr = clamp(wrap(th - B.h) * 5, -rate, rate); B.turn = lerp(B.turn, tr, 1 - exp(-10 * dt)); if (B.st !== 'muerto') B.h = wrap(B.h + B.turn * dt); B.x += sin(B.h) * B.v * dt; B.z += cos(B.h) * B.v * dt; if (B.z > -(this.R - 1.2) || abs(B.x) > 1.4 || !['salida', 'embiste'].includes(B.st)) this.inside(B, 1.15); B.low = low; B.yaw = lerp(B.yaw, yaw, 1 - exp(-9 * dt)); if (B.v > 3) B.energia = max(0, B.energia - dt * 0.0052 * (1.5 - B.fuerza0) * (1 + B.castigo)); else B.energia = min(1, B.energia + dt * 0.0012);
