@@ -224,29 +224,56 @@ os.makedirs(AQ + '/../public/tex', exist_ok=True)
 for src, dst in (('young_caucasian_male', 'piel1'), ('middleage_caucasian_male', 'piel2')):
     im = Image.open(A + f'textures/skin_{src}.jpg').convert('RGB'); h = np.asarray(im.crop(MANO)).reshape(-1, 3); fondo = tuple(int(x) for x in np.median(h, 0)); a = Image.new('RGB', (AW, AH), fondo); a.paste(im.crop(CA), (0, 0)); a.paste(im.crop(MA).rotate(-90, expand=True), (CA[2] - CA[0], 0)); a.save(AQ + f'/../public/tex/{dst}.jpg', quality=84); print(dst, a.size)
 m = np.isin(RG[FV], [0, 1]).any(1) & (RG[FV].max(1) < 10) & (ccuello(B[FV].reshape(-1, 3)).reshape(-1, 3).min(1) > .004); cab = carne('head', FV[m], FU[m], H, uvc)
-# manos: posición relajada y puño (dedos separados y articulados)
-def dobla(P, ang, pulgar, opone=0):
-    Q = P.copy()
+NITIDO, VALLE = 2.2, .0016; BULTO = ((.0052, .0085, .0075), (.0042, .0052, .0062), (.0018, .005, .0055))  # alto y radios del hueso en cada articulación
+POSE_R, POSE_P = ((.2, .34, .18), (0, .1, .1), .15), ((1.25, 1.5, .75), (.2, .6, .8), .75)
+# manos: posición relajada y puño. Cada falange es recta y el giro se concentra en su articulación
+def rota(ax, a): K = np.array([[0, -ax[2], ax[1]], [ax[2], 0, -ax[0]], [-ax[1], ax[0], 0]]); return np.eye(3) + np.sin(a) * K + (1 - np.cos(a)) * K @ K
+uni = lambda v: v / np.linalg.norm(v)
+DEDOS = {(s, f, k): JN.index(f'finger{f}-{k + 1}.{s}') for s in 'LR' for f in range(1, 6) for k in range(3)}
+WS = W.copy(); _c = [i for (s, f, k), i in DEDOS.items() if f > 1]; _t = WS.sum(1, keepdims=True); _m = WS[:, _c].sum(1) > .02; WS[_m] = WS[_m] ** NITIDO; WS *= _t / np.maximum(WS.sum(1, keepdims=True), 1e-9)
+def esqueleto(ang, pulgar, opone=0):
+    T_, nud = {}, []
     for s in 'LR':
-        ix = JN.index; pl = J('wrist.' + s); i1, i5 = J('finger2-1.' + s), J('finger5-1.' + s); dd = (J('finger3-1.' + s) - pl); dd /= np.linalg.norm(dd); lat = i1 - i5; lat -= dd * (lat @ dd); lat /= np.linalg.norm(lat); palma = np.cross(lat, dd) * (-1 if s == "L" else 1)
-        T_ = {}
+        sg = 1 if s == 'L' else -1; pl = J('wrist.' + s); dd = uni(J('finger3-1.' + s) - pl); lat = J('finger2-1.' + s) - J('finger5-1.' + s); lat = uni(lat - dd * (lat @ dd)); palma = np.cross(lat, dd) * -sg
         for f in range(1, 6):
-            Mt = np.eye(4); js = [f'finger{f}-{k}.{s}' for k in (1, 2, 3)]
-            for k, n in enumerate(js):
-                o = J(n); dr = J(n, 'tail') - o; dr /= np.linalg.norm(dr); ax = np.cross(dr, palma) if f > 1 else np.cross(dr, palma * .55 - lat * .8); ax /= np.linalg.norm(ax); a = (ang[k] * (1 + .06 * (f - 3)) if f > 1 else pulgar[k]); Kx = np.array([[0, -ax[2], ax[1]], [ax[2], 0, -ax[0]], [-ax[1], ax[0], 0]]); r = np.eye(3) + np.sin(a) * Kx + (1 - np.cos(a)) * Kx @ Kx
-                if k == 0 and f == 1 and opone: # el pulgar cruza la palma y monta sobre los dedos cerrados
-                    ay = dd; Ky = np.array([[0, -ay[2], ay[1]], [ay[2], 0, -ay[0]], [-ay[1], ay[0], 0]]); b = opone * (1 if s == 'L' else -1); r = (np.eye(3) + np.sin(b) * Ky + (1 - np.cos(b)) * Ky @ Ky) @ r
-                # reúne los dedos
-                if k == 0 and f > 1: b = (f - 3) * .07 * (1 if s == 'L' else -1); ay = palma; Ky = np.array([[0, -ay[2], ay[1]], [ay[2], 0, -ay[0]], [-ay[1], ay[0], 0]]); r = (np.eye(3) + np.sin(b) * Ky + (1 - np.cos(b)) * Ky @ Ky) @ r
-                X = np.eye(4); X[:3, :3] = r; X[:3, 3] = o - r @ o; Mt = Mt @ X; T_[n] = Mt.copy()
-        for n, X in T_.items(): w = W[:, ix(n)][:, None]; Q += w * ((P @ X[:3, :3].T + X[:3, 3]) - P)
+            Mt = np.eye(4)
+            for k in range(3):
+                n = f'finger{f}-{k + 1}.{s}'; o = J(n); dr = uni(J(n, 'tail') - o); ax = uni(np.cross(dr, palma) if f > 1 else np.cross(dr, palma * .55 - lat * .8)); a = ang[k] * (1, 1, 1, .98, .9)[f - 1] if f > 1 else pulgar[k]; r = rota(ax, a)
+                if k == 0 and f == 1 and opone: r = rota(dd, opone * sg) @ r  # el pulgar cruza la palma y monta sobre los dedos cerrados
+                if k == 0 and f > 1: r = rota(palma, (f - 3) * .07 * sg) @ r  # reúne los dedos
+                sal = Mt[:3, :3] @ rota(ax, a / 2) @ uni(np.cross(ax, dr)) * -1  # hacia dónde asoma el hueso: bisectriz del codo que forma la articulación
+                nud.append((s, f, k, Mt[:3, :3] @ o + Mt[:3, 3], sal, Mt[:3, :3] @ ax, a)); X = np.eye(4); X[:3, :3] = r; X[:3, 3] = o - r @ o; Mt = Mt @ X; T_[DEDOS[s, f, k]] = Mt.copy()
+    return T_, nud
+def dobla(P, E):
+    Q = P.copy()
+    for i, X in E[0].items(): Q += WS[:, i][:, None] * ((P @ X[:3, :3].T + X[:3, 3]) - P)
     return Q
-rel, pun = dobla(B, (.2, .3, .16), (0, .1, .1), .15), dobla(B, (1.25, 1.45, .6), (.2, .6, .8), .75)
-_, l, L = brazoT(B); m = np.isin(RG[FV], [5, 6]).all(1) & (l[FV].min(1) > L - .06); mano = carne('hands', FV[m], FU[m], {'punoL': (pun - rel) * (B[:, :1] > 0), 'punoR': (pun - rel) * (B[:, :1] < 0), 'fuerte': G['fuerte']}, uvm); mano['P'] = rel[mano['vi']]
+# relieve del hueso: nudillo de la mano, nudillo medio y el de la punta; entre nudillo y nudillo la piel se hunde
+def huesos(Q, N, Wq, E):
+    D = np.zeros_like(Q)
+    for s, f, k, o, sal, ax, a in E[1]:
+        if f == 1 and k == 0: continue
+        propio = Wq[:, [DEDOS[s, f, j] for j in range(3)]].sum(1); ajeno = sum(Wq[:, DEDOS[s, g, j]] for g in range(1, 6) if g != f for j in range(3)); v = Q - o; lado = (Q[:, 0] > 0) == (s == 'L'); u = np.clip(a / 1.3, 0, 1)
+        t = v @ ax; al = v @ uni(np.cross(sal, ax)); dorso = np.clip((N @ sal + .15) / .8, 0, 1) * (v @ sal > -.002) * lado; peso = np.clip(1 - 2 * ajeno, 0, 1) * (1 if k == 0 else np.clip(propio * 1.5, 0, 1)); alto, rl, rt = BULTO[k]; tam = (.9, .95, 1.06, 1, .82)[f - 1]
+        D += (sal * ((alto * (.22 + .78 * u) * tam * np.exp(-(al / rl) ** 2 - (t / rt) ** 2)) * dorso * peso)[:, None])
+        if k == 0: D -= sal * ((VALLE * (.3 + .7 * u) * np.exp(-(al / .011) ** 2) * (np.exp(-((np.abs(t) - .0105) / .0035) ** 2))) * dorso)[:, None]
+    return Q + D
+# subdivide redondeando cada arista según las normales de sus extremos
+def refina(I, n):
+    e = np.sort(np.vstack([I[:, [0, 1]], I[:, [1, 2]], I[:, [2, 0]]]), 1); u, inv = np.unique(e, axis=0, return_inverse=True); a, b, c = (n + inv.reshape(-1)).reshape(3, -1); return u, np.vstack([np.c_[I[:, 0], a, c], np.c_[a, I[:, 1], b], np.c_[c, b, I[:, 2]], np.c_[a, b, c]])
+def medio(P, N, u): A, B_, na, nb = P[u[:, 0]], P[u[:, 1]], N[u[:, 0]], N[u[:, 1]]; m = (A + B_) / 2; return np.vstack([P, m + .5 * ((A - m) * na).sum(1, keepdims=True) * na * .8 + .5 * ((B_ - m) * nb).sum(1, keepdims=True) * nb * .8])
+def suelda(P, I): _, a, b = np.unique(np.round(P, 6), axis=0, return_index=True, return_inverse=True); return b.reshape(-1)[I], b.reshape(-1), a
+def nsold(P, I, sol): i, b, a = sol; return normales(P[a], i)[b]
+Er, Ep = esqueleto(*POSE_R), esqueleto(*POSE_P); rel, pun = dobla(B, Er), dobla(B, Ep); FT = FV[RG[FV].max(1) < 11]
+_, l, L = brazoT(B); m = np.isin(RG[FV], [5, 6]).all(1) & (l[FV].min(1) > L - .06); mano = carne('hands', FV[m], FU[m], {'fuerte': G['fuerte']}, uvm); vi = mano['vi']; I0 = mano['I']; u, I2 = refina(I0, len(vi)); mix = lambda A: np.vstack([A, (A[u[:, 0]] + A[u[:, 1]]) / 2])
+Wq = mix(WS[vi]); reposo = medio(B[vi], normales(B, FT)[vi], u); sol = suelda(reposo, I2); posa = {}
+for n_, Q_, E_ in (('r', rel, Er), ('p', pun, Ep)): q = medio(Q_[vi], normales(Q_, FT)[vi], u); posa[n_] = huesos(q, nsold(q, I2, sol), Wq, E_)
+ocl = lambda P: oclusion(P, I2, ((.006, .8), (.02, .75))); d_ = posa['p'] - posa['r']; iz = reposo[:, :1] > 0
+mano = dict(name='hands', P=posa['r'], I=I2, W=mix(mano['W']), uv=mix(mano['uv']), N=nsold(posa['r'], I2, sol), ao=mix(mano['ao'][:, None])[:, 0] * (.35 * ocl(posa['r']) + .65 * ocl(posa['p'])), morfos={'punoL': d_ * iz, 'punoR': d_ * ~iz, 'fuerte': mix(mano['morfos']['fuerte'])}); print('mano', len(reposo), len(I2))
 fuera_ = (mano['uv'] < .002).any(1) | (mano['uv'] > .998).any(1); lisos = mano['I'][fuera_[mano['I']].any(1)]
 for _ in range(30): fuera_[lisos] = True; lisos = mano['I'][fuera_[mano['I']].any(1)]  # toda la isla de la muñeca
 print('muñeca lisa', fuera_.sum(), 'de', len(fuera_)); mano['uv'][fuera_] = [.83, .82]
-_n = normales(rel, FV[RG[FV].max(1) < 11]); mano['N'] = _n[mano['vi']]
+manoLo = {k: v[:len(vi)] for k, v in mano.items() if k not in ('name', 'I', 'morfos')} | dict(name='handsLo', I=I0, morfos={k: d[:len(vi)] for k, d in mano['morfos'].items()})  # la misma mano sin subdividir, para verla de lejos
 agarre = (pun[W[:, JN.index('finger3-1.L')] > .5].mean(0) + pun[W[:, JN.index('finger3-3.L')] > .5].mean(0)) / 2
 # ---- cejas, pestañas, pelo y ojos ----
 def acces(name, f, quien, extra=None):
@@ -270,6 +297,6 @@ def ligero(p, nombre, n):
         ti = p['I'][zt[:, 0] == z]; u = np.unique(ti); q, j = compactar(p['P'], ti); q, j = soldar(q, j, 1e-5); a, b = fs.simplify(q.astype(np.float32), j.astype(np.int32), max(0, 1 - n / len(p['I'])), agg=3.0); a = a.astype(float); N1 = normales(a, b)
         ix.append(u[cKDTree(np.c_[p['P'][u], p['N'][u] * .01]).query(np.c_[a, N1 * .01])[1]]); Ps.append(a); Is.append(b + o); o += len(a)
     ix = np.concatenate(ix); return dict(name=nombre, P=np.vstack(Ps), I=np.vstack(Is).astype(int), N=p['N'][ix], W=p['W'][ix], **{k: p[k][ix] for k in ('uv', 'ao', 'col') if k in p}, morfos={k: d[ix] for k, d in p.get('morfos', {}).items()})
-empaqueta(AQ + '/../public/models/man.bin', [ligero(traje, 'trajeLo', 22000), traje, cab, mano, cejas, pest, p1, p2] + toc)
+empaqueta(AQ + '/../public/models/man.bin', [ligero(traje, 'trajeLo', 22000), traje, cab, manoLo, mano, cejas, pest, p1, p2] + toc)
 open(AQ + '/../src/man.js', 'w').write('// Generado por tools/torero.py: articulaciones medidas sobre la anatomía\nexport const MAN = ' + json.dumps(MAN) + ';\nexport const OJOS = ' + json.dumps(dict(c=[round(x, 4) for x in ec], r=round(float(er), 4))) + ', AGARRE = ' + json.dumps([round(float(x), 4) for x in agarre]) + ', CRANEO = ' + json.dumps({k: round(v, 4) for k, v in cr.items()}) + ';\n')
 np.savez(os.environ.get('TMPD', '/tmp') + '/torero.npz', B=B); print('suelo', B[usados].min(0), 'altura caderas', yc); print(open(AQ + '/../src/man.js').read()[-400:])
