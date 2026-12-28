@@ -1,6 +1,6 @@
 # Torero Simulator
 
-Simulador taurino 3D para navegador (ordenador y móvil). Modelos, texturas, música y sonidos son originales y se generan en el propio proyecto; los toreros reales son representaciones ilustrativas, sin vínculo con sus titulares.
+Simulador taurino 3D para navegador (ordenador y móvil). Trajes, telas, plazas, música y sonidos son originales; las mallas anatómicas de partida son de dominio público (ver Créditos). Los toreros reales son representaciones ilustrativas con un rostro genérico, sin vínculo con sus titulares.
 
 ## Uso
 
@@ -30,7 +30,17 @@ Parámetros de URL: `?calidad=0..3`, `?plaza=ventas`.
 | `src/engine.js`, `src/plaza.js`, `src/materials.js` | Render, plazas, público y materiales |
 | `src/torero.js`, `src/bull.js`, `src/cloth.js` | Personajes, animación y telas |
 | `src/ui.js`, `src/input.js`, `src/audio.js` | Interfaz, controles y sonido |
-| `tools/` | Generador de modelos y tabla de equilibrio |
+| `tools/toro.py`, `torero.py`, `publico.py`, `caballo.py` | Construyen `public/models/*.bin` a partir de las mallas de origen |
+
+## Modelos
+
+`npm run models` los reconstruye. Necesita Python 3 con numpy, scipy, scikit-image, pillow y fast-simplification. Toro y caballo parten de `tools/fuentes/`. Torero y público necesitan además la variable `DATOS_HUMANOS` apuntando a la carpeta `assets` del paquete npm `ara3d-data` (datos de MakeHuman). Los `.bin` ya van incluidos: solo hace falta para modificarlos.
+
+## Créditos
+
+- Figuras humanas, ropa del público y peinados: MakeHuman (Data Collection AB, Joel Palmius, Jonas Hauquier) y paquetes de la comunidad de Margaret Toigo, Elvaerwyn, culturalibre, RehmanPolanski, aethelraed, mindfront y wdg. CC0 1.0.
+- Toro y caballo: mint.gg, [bull](https://mint.gg/free-3d-models/bull) y [percheron-horse](https://mint.gg/free-3d-models/percheron-horse). CC0 1.0.
+- Tipografías: Bodoni Moda y Barlow Condensed (OFL).
 
 ## Pendiente de comprobar
 

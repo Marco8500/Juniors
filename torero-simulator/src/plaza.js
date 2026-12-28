@@ -93,7 +93,7 @@ function crowdMaterial() {
 const PAL = { mixto: ['#e9e6df', '#dfe6ee', '#9fb7cf', '#2e4a6e', '#8c2f2f', '#c9b38a', '#3e5b45', '#d8c2c6', '#1d1f25', '#e3d27a', '#b7674a'], sevilla: ['#f2efe8', '#e4e0d2', '#c9d6e2', '#22304a', '#1b1c22', '#d8c7a4', '#a63a3a', '#f0dcd8'], pamplona: ['#f4f3ef', '#f1efea', '#eeece6', '#f6f5f2', '#e8e5de', '#c4202a'] };
 
 export function buildPlaza(d, q) {
-  const root = new THREE.Group(), r = d.r, ex = d.ex, b = new Builder(ex), rnd = rng(hash(d.id)), F = (f) => d.feats.includes(f), wall = col(d.wall), trim = col(d.trim), bar = col(d.barrera), fr = col(d.franja), door = col(d.puerta), seat = col(d.seat), CA = 2.1, seg = 160;
+  const root = new THREE.Group(), r = d.r, ex = d.ex, b = new Builder(ex), rnd = rng(hash(d.id)), F = (f) => d.feats.includes(f), wall = col(d.wall), trim = col(d.trim), bar = shade(col(d.barrera), 0.8), fr = col(d.franja), door = col(d.puerta), seat = col(d.seat), CA = 2.1, seg = 160;
   // Barrera con estribo y burladeros
   const doors = [[Math.PI, 3.4, 'toriles'], [0, 4, 'cuadrillas'], [Math.PI * 0.5, 3.6, 'arrastre']], isDoor = (a) => doors.find(([o, w]) => abs(Math.atan2(sin(a - o), cos(a - o))) * r < w / 2);
   for (let i = 0; i < seg; i++) { const a = i / seg * TAU, c = (i + 1) / seg * TAU, D = isDoor((a + c) / 2), cl = D ? shade(door, 1.35) : bar; const Q = (r1, y1, r2, y2, cc, k) => b.quad(b.at(c, r1, y1), b.at(a, r1, y1), b.at(a, r2, y2), b.at(c, r2, y2), cc, k); Q(r, 0, r, 1.18, cl, 3); if (!D) { Q(r - 0.02, 0.98, r - 0.02, 1.1, fr, 0); Q(r - 0.2, 0.3, r - 0.2, 0.42, fr, 3); Q(r - 0.2, 0.42, r, 0.42, fr, 3); } Q(r, 1.18, r + 0.14, 1.18, D ? cl : fr, 3); b.quad(b.at(a, r + 0.14, 0), b.at(c, r + 0.14, 0), b.at(c, r + 0.14, 1.18), b.at(a, r + 0.14, 1.18), shade(cl, 0.7), 3); }

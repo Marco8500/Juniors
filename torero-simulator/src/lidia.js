@@ -36,7 +36,7 @@ export class DireccionLidia {
   preVara() { const c = this.cab, S = this.sim, nx = -sin(c.an), nz = -cos(c.an); this.puya = { t: 0, on: false, c: 0, fin: false }; this.guiar(c.x + nx * 7, c.z + nz * 7, 5, c.an); this.sub = 1; S.T.st = 'fijo'; S.T.x = c.x + nx * 7 + 3.5; S.T.z = c.z + nz * 7 + 1; this.ui('varas', { espera: true }); }
   varas(dt) {
     const S = this.sim, B = S.B, c = this.cab, p = this.puya, nx = -sin(c.an), nz = -cos(c.an); S.T.h = atan2(B.x - S.T.x, B.z - S.T.z); p.t += dt;
-    if (this.sub === 1 && (B.lleg || p.t > 6) && p.t > 1.2) { this.sub = 2; p.t = 0; Object.assign(B, { gx: c.x + nx * 2.02, gz: c.z + nz * 2.02, gv: 7, lleg: false, glow: 0.75, gh: c.an }); }
+    if (this.sub === 1 && (B.lleg || p.t > 6) && p.t > 1.2) { this.sub = 2; p.t = 0; Object.assign(B, { gx: c.x + nx * 1.86, gz: c.z + nz * 1.86, gv: 7, lleg: false, glow: 0.75, gh: c.an }); }
     if (this.sub === 2 && (B.lleg || p.t > 4)) { this.sub = 3; p.t = 0; B.st = 'quieto'; B.glow = 0.95; B.h = c.an; this.a.golpe(); this.e.shake = 1; this.e.puff(B.x, B.z, 1.4, 14); this.ui('varas', { activo: true }); this.ap = 0.2; }
     if (this.sub === 3) { B.turn = sin(p.t * 6) * 0.5; B.toss = 0.3 + 0.3 * sin(p.t * 7); const hold = this.auto ? p.c < (0.25 + B.fuerza0 * 0.5) * (this.puyazos.length ? 0.34 : 0.6) : S.input.hold; if (hold) { p.on = true; p.c = Math.min(1, p.c + dt * 0.34); } this.ui('puya', p.c); c.emp = damp(c.emp || 0, 0.25 * sin(p.t * 3) + 0.2, 3, dt); if (Math.random() < dt * 9) this.e.puff(B.x + nx, B.z + nz, 0.8, 1); if ((p.on && !hold) || p.t > 5 || p.c >= 1) { this.finPuya(); } }
     if (this.sub === 4 && p.t > 0.1 && this.auto) { this.puyazos.length < 2 && this.sim.B.fuerza0 > 0.72 ? this.preVara() : this.ir('banderillas'); }
