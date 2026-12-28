@@ -10,9 +10,9 @@ import { damp, clamp, lerp, wrapPi } from './rig.js';
 const V = THREE.Vector3, v = (x, y, z) => new V(x, y, z);
 
 export const QUALITY = [
-  { level: 0, name: 'Bajo', dpr: 1, shadow: 1024, crowd: 0.35, near: 0, post: false, ao: false, bloom: false, msaa: 0 },
-  { level: 1, name: 'Medio', dpr: 1.5, shadow: 2048, crowd: 0.6, near: 2, post: false, ao: false, bloom: false, msaa: 0 },
-  { level: 2, name: 'Alto', dpr: 1.75, shadow: 4096, crowd: 0.88, near: 4, post: true, ao: false, bloom: true, msaa: 4 },
+  { level: 0, name: 'Bajo', dpr: 1, shadow: 1024, crowd: 0.5, near: 0, post: false, ao: false, bloom: false, msaa: 0 },
+  { level: 1, name: 'Medio', dpr: 1.5, shadow: 2048, crowd: 0.8, near: 2, post: false, ao: false, bloom: false, msaa: 0 },
+  { level: 2, name: 'Alto', dpr: 1.75, shadow: 4096, crowd: 0.93, near: 4, post: true, ao: false, bloom: true, msaa: 4 },
   { level: 3, name: 'Ultra', dpr: 2, shadow: 4096, crowd: 1, near: 7, post: true, ao: true, bloom: true, msaa: 4 },
 ];
 export const esMovil = () => matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad/i.test(navigator.userAgent);

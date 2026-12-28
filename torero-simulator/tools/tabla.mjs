@@ -1,3 +1,3 @@
-import { faena } from './sim.test.mjs'; import { trofeos } from '../src/sim.js';
+import { faena } from '../tests/sim.test.mjs'; import { trofeos } from '../src/sim.js';
 console.log('dif       hab | ' + ['jpdomecq', 'garcigrande', 'victorino', 'miura'].map((g) => g.padEnd(24)).join('| '));
 for (const dif of ['novillero', 'matador', 'figura']) for (const hab of [-1, 0, 0.5, 0.95]) console.log(dif.padEnd(10), String(hab).padEnd(4), '| ' + ['jpdomecq', 'garcigrande', 'victorino', 'miura'].map((gan) => { let t = 0, c = 0, q = 0, tm = 0, e = 0, n = 0; for (const seed of [1, 2, 3, 4]) { const r = faena({ seed, gan, dif, hab }); t += r.n.total / 4; c += r.L.cogidas / 4; q += r.L.pases.reduce((a, p) => a + p.q, 0) / r.L.pases.length / 4; tm += r.n.cats.temple / 4; e += r.L.emocion / 4; n += r.L.pases.length / 4; } return `T${t.toFixed(1)} q${q.toFixed(1)} t${tm.toFixed(1)} c${c.toFixed(1)} e${e.toFixed(0)} n${n.toFixed(0)}`.padEnd(24); }).join('| '));
