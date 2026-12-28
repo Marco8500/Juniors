@@ -25,7 +25,7 @@ export class ToreroModel {
     const u = this.suit.u; u.mainC.value.set(o.traje); u.gold.value.set(o.bordado); u.sock.value.set(o.medias || '#d9718f'); u.sash.value.set(o.faja || '#101010'); u.emb.value = embroidery(o.estilo || 'clasico'); u.emg.value = u.emb.value.userData.grad; u.dens.value = o.estilo === 'minimal' ? 0.85 : 1;
     this.skin.color.set(SKINS[o.piel ?? 1]); const hc = HAIRS[o.pelo] || HAIRS.negro; this.hairM.color.set(hc); this.skin.userData.u.hairC.value.set(hc); this.skin.userData.u.beard.value = o.barba ?? 0.35;
     const c = { delgado: [-0.007, 1.0], atletico: [0, 1.0], fuerte: [0.011, 1.0] }[o.constitucion || 'atletico']; u.fat.value = c[0]; this.skin.userData.u.fat.value = c[0]; this.group.scale.setScalar(clamp(o.altura || 1.76, 1.6, 1.95) / 1.76); this.monteraOn = o.montera !== false; this.montera.visible = this.monteraOn;
-    this.capote?.colors(o.capote || '#c2185b', o.capoteVuelta || '#e2b01c'); this.muleta?.colors(o.muleta || '#b01018', '#c4a13a');
+    this.capote?.colors(o.capote || '#c2185b', o.capoteVuelta || '#e2b01c'); this.muleta?.colors(o.muleta || '#b01018', '#' + new THREE.Color(o.muleta || '#b01018').lerp(new THREE.Color('#5a0a12'), 0.45).getHexString());
   }
   setTool(t) { if (t === this.tool) return; this.tool = t; if (this.capote) { this.capote.group.visible = t === 'capote'; this.muleta.group.visible = t === 'muleta'; this.capote.first = this.muleta.first = true; } this.stick.visible = t === 'muleta'; this.sword.visible = t === 'muleta' || t === 'estoque'; }
   target(st) {

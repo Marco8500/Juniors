@@ -37,7 +37,7 @@ export function ofertas(c) {
 }
 export function aceptar(c, id) { const o = c.ofertas.find((x) => x.id === id); if (!o || c.contratos.some((x) => x.sem === o.sem)) return false; c.contratos.push(o); c.contratos.sort((a, b) => a.sem - b.sem); c.ofertas = c.ofertas.filter((x) => x !== o && x.sem !== o.sem); return true; }
 export const hoy = (c) => c.contratos.find((x) => x.sem === c.semana && !x.hecho);
-export function festejoDe(c, o) { const L = [...NOVILLEROS, ...TOREROS], yo = o.cartel.indexOf('yo'); return crearFestejo({ cartel: o.cartel.map((id) => (id === 'yo' ? { ...c.torero, st: stActual(c) } : by(L, id))), plaza: o.plaza, gan: o.gan, yo, tipo: o.tipo, fecha: `Semana ${c.semana}, ${MES[mesDe(c.semana)]}`, feria: o.feria, seed: c.seed + c.semana * 31 + c.temporada * 1777, novillo: etapa(c).peso, dif: [0.45, 0.7, 0.9, 1, 1.08][c.etapa] }); }
+export function festejoDe(c, o) { const L = [...NOVILLEROS, ...TOREROS], yo = o.cartel.indexOf('yo'); return crearFestejo({ cartel: o.cartel.map((id) => (id === 'yo' ? { ...c.torero, st: stActual(c) } : by(L, id))), plaza: o.plaza, gan: o.gan, yo, tipo: o.tipo, fecha: `semana ${c.semana}, ${MES[mesDe(c.semana)]}`, feria: o.feria, seed: c.seed + c.semana * 31 + c.temporada * 1777, novillo: etapa(c).peso, dif: [0.45, 0.7, 0.9, 1, 1.08][c.etapa] }); }
 export function stActual(c) { const k = 0.88 + 0.12 * (c.forma / 100), o = {}; for (const q in c.torero.st) o[q] = Math.round(c.torero.st[q] * (q === 'popularidad' ? 1 : k)); o.popularidad = Math.round(c.popularidad); return o; }
 // Cierra un festejo y reparte consecuencias. f.res tiene los 6 resultados.
 export function cerrarFestejo(c, o, f) {

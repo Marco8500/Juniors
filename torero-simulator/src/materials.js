@@ -51,7 +51,7 @@ export function bullMaterial() {
       else if(pat<3.5) m=smoothstep(.42,.6,fur.b*.45+n2.b*.3+n1.g*.35-.05+.35*smoothstep(1.05,1.3,P.z)+.3*smoothstep(.7,.4,P.y));
       else if(pat<4.5) m=smoothstep(.49,.53,n1.r*.85+n1.g*.15+.03)*(1.-smoothstep(1.,1.2,P.z)*.75);
       else if(pat<5.5) m=smoothstep(.6,.64,n1.r*.6+n2.r*.4+.25*smoothstep(.95,.7,P.y))*(1.-smoothstep(1.,1.15,P.z));
-      else m=smoothstep(.55,.66,.5+.5*sin(P.z*34.+n1.r*14.))*smoothstep(.6,.8,P.y);
+      else m=smoothstep(.45,.95,.5+.5*sin(P.z*30.+n1.r*26.+n2.r*9.))*smoothstep(.6,.85,P.y)*(.35+.45*n2.g);
       col=mix(col,cB*(.85+.3*fur.g),clamp(m,0.,1.));
       float hair=fur.b; grd=triG(ng,P*vec3(9.,3.5,2.6),RN,0.)*.22+triG(ng,P*vec3(3.,2.,1.2),RN,1.)*.1; rough=.46+.26*hair;
       float curl=smoothstep(1.32,1.4,P.y)*smoothstep(1.08,1.16,P.z); grd+=curl*triG(ng,P*9.,RN,0.)*.8; rough+=curl*.25;

@@ -8,7 +8,7 @@
     "models": "node tools/sculpt.mjs",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test tests/"
+    "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/bodoni-moda": "^6.0.0",
