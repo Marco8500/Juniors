@@ -242,8 +242,8 @@ def radio(phi, f):  # radio del cuello en el ángulo phi (0 = frente) a la altur
     q = CUE[np.abs(CUE[:, 1] - yn - .2 * -CUE[:, 2] - f) < .011]; a = np.arctan2(q[:, 0], q[:, 2] - ejn[2]); r = np.hypot(q[:, 0], q[:, 2] - ejn[2]); w = np.exp(-(np.abs(np.arctan2(np.sin(a - phi), np.cos(a - phi))) / .2) ** 2) + 1e-9; return (r * w).sum() / w.sum()
 ph = np.linspace(.085, TAU - .085, 72); P, uv = [], []; fila = []
 for a in ph:
-    af = min(a, TAU - a); pico = np.exp(-((af - .30) / .24) ** 2) if af > .30 else 1 - .25 * (.30 - af) / .215; baja = .041 + .025 * pico; r0, r1 = radio(a, .012), radio(a, .036); alto = .043; col_ = []
-    for f, r in ((.004, r0 + .0045), (.024, (r0 + r1) / 2 + .0045), (alto - .003, r1 + .0055), (alto, r1 + .0078), (alto - .004, r1 + .0105), (alto - baja * .5, r1 + .0125 + .006 * pico), (alto - baja, max(r1 + .015, r0 + .010) + .016 * pico)):
+    af = min(a, TAU - a); pico = np.exp(-((af - .30) / .24) ** 2) if af > .30 else 1 - .25 * (.30 - af) / .215; baja = .029 + .021 * pico; r0, r1 = radio(a, .012), radio(a, .030); alto = .033; col_ = []
+    for f, r in ((.002, r0 + .0030), (.018, (r0 + r1) / 2 + .0030), (alto - .003, r1 + .0036), (alto, r1 + .0050), (alto - .003, r1 + .0066), (alto - baja * .5, r1 + .0080 + .005 * pico), (alto - baja, max(r1 + .0105, r0 + .0075) + .013 * pico)):
         z = ejn[2] + r * np.cos(a); col_.append([r * np.sin(a), yn + f - .2 * z, z])
     P += col_; uv += [[.3, .1 + .01 * k] for k in range(7)]
 P = np.array(P); I = []

@@ -34,6 +34,7 @@ Parámetros de URL: `?calidad=0..3`, `?plaza=ventas`.
 | `src/career.js`, `src/save.js` | Carrera, festejos y guardado en localStorage |
 | `src/data.js` | Toreros, plazas, ganaderías, ferias, suertes, desafíos |
 | `src/engine.js`, `src/plaza.js`, `src/materials.js` | Render, plazas, público y materiales |
+| `src/particulas.js` | Polvo, terrones de arena y motas a contraluz |
 | `src/sombra.js` | Sombra fija de la plaza (una sola vez) y sombra móvil de los personajes |
 | `src/gentio.js` | Público lejano: láminas reveladas desde los modelos 3D |
 | `src/contacto.js` | Contacto físico toro-torero: susto, cogida, volteo y cuadrilla al quite |
@@ -62,6 +63,16 @@ Fluidez en tarjetas gráficas y móviles reales, y escucha del sonido: el desarr
 - Los fotogramas por segundo en teléfonos reales no se han podido medir desde el entorno de desarrollo.
 
 ## Auditoría visual (28-12-2026)
+
+Segunda ronda:
+- Toro: capa con cabos oscuros y vetas, arrugas de cuello y codillo, astas y pezuñas de queratina, y pelo con volumen en primeros planos (solo Ultra; se apaga si faltan fotogramas).
+- Arena: polvo en nubes, terrones arrancados por las pezuñas al galopar, frenar y escarbar, y motas a contraluz.
+- Cámaras nuevas: frontal, seguimiento del pase y primer plano del toro. Barrido de obturador en Alto y Ultra (se quita en Ajustes); toro y torero quedan fuera del barrido.
+- La luz avanza con la corrida: por tercios en Alto y Ultra, por toros en Bajo y Medio.
+- Sonido situado en la plaza (panorámica y distancia según la cámara): cascos, bufidos, pasos, telas según su velocidad, frenada, tablas, puerta de toriles y viento.
+- Torero: cuello de camisa más bajo y ceñido; medias con punto acanalado.
+
+Primera ronda:
 
 - Corregido: zapatilla (boca limpia, suela plana, lazada negra), medias lisas, chaleco, castañeta, fajín; toro sin surco en el pecho, con ollares, boca, párpados y borlón; apoyo de las pezuñas al galope y al girar; pliegues de capote y muleta; corte de cámara al salir del callejón.
 - Sin resolver del todo: roces momentáneos de tela de hasta unos 7 cm en remates rápidos; las caras no son retratos de los toreros.

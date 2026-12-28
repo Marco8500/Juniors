@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Rig, damp, lerp, clamp, smooth } from './rig.js';
 import { BULL } from './skeletons.js';
-import { bullMaterial, COATS, eyeTexture } from './materials.js';
+import { bullMaterial, astaMaterial, COATS, eyeTexture } from './materials.js';
 import { hash, rng } from './textures.js';
 const V = THREE.Vector3, v = (x, y, z) => new V(x, y, z);
 const TAU = Math.PI * 2;
@@ -11,7 +11,7 @@ const OFF = { FL: [0.25, 0.5, 0.42], FR: [0.75, 0, 0.55], HL: [0, 0, 0], HR: [0.
 
 // Encornaduras: se deforma el asta base a lo largo de su recorrido (u: 0 cepa, 1 pitón)
 const ASTAS = { abierto: [0.11, -0.05, 0.0, 1], veleto: [-0.01, 0.07, -0.05, 1], cornidelantero: [-0.05, -0.08, 0.08, 0.95], gacho: [0.03, -0.27, 0.07, 1], astifino: [0.02, -0.03, 0.04, 0.8] };
-const HC = ['#7d6f56', '#ad9c7c', '#17130f'].map((c) => new THREE.Color(c)), _hc = new THREE.Color();
+const HC = ['#665842', '#9d8f74', '#17120f'].map((c) => new THREE.Color(c)), _hc = new THREE.Color();
 function hornGeo(base, type, len, seed) {
   const g = new THREE.BufferGeometry(), P = base.attributes.position.array.slice(), u = base.attributes.ao.array, o = ASTAS[type] || ASTAS.astifino, col = new Float32Array(P.length), B = 16, C = [new Float32Array(B * 3), new Float32Array(B * 3)], n = [new Float32Array(B), new Float32Array(B)]; const k = u.length;
   for (let i = 0; i < k; i++) { const s = P[i * 3] > 0 ? 0 : 1, b = Math.min(B - 1, Math.floor((u[i] / 254) * B)); n[s][b]++; for (let a = 0; a < 3; a++) C[s][b * 3 + a] += P[i * 3 + a]; }
@@ -20,20 +20,26 @@ function hornGeo(base, type, len, seed) {
     const s = P[i * 3] > 0 ? 0 : 1, sg = s ? -1 : 1, t = u[i] / 254, f = clamp(t * B - 0.5, 0, B - 1.001), b = Math.floor(f), w = Math.pow(t, 1.5), r = lerp(0.84, o[3] * 0.92, smooth(0, 0.4, t)), as = 1 + (s ? -1 : 1) * ((seed % 7) - 3) * 0.012;
     let dl = 0; for (let a = 0; a < 3; a++) dl += (P[i * 3 + a] - lerp(C[s][b * 3 + a], C[s][(b + 1) * 3 + a], f - b)) ** 2; dl = Math.sqrt(dl); const lim = t < 0.3 && dl > 0.05 ? 0.05 / dl : 1; // cepa sin esquirlas
     for (let a = 0; a < 3; a++) { const c = lerp(C[s][b * 3 + a], C[s][(b + 1) * 3 + a], f - b), c0 = C[s][a], d = (P[i * 3 + a] - c) * lim, L = lerp(1, len * as, smooth(0, 0.25, t)); P[i * 3 + a] = c0 + (c - c0) * L + d * r + o[a] * w * (a ? 1 : sg) - (a ? 0 : sg * 0.022 * (1 - smooth(0, 0.1, t))); }
-    _hc.copy(HC[0]).lerp(HC[1], smooth(0.02, 0.2, t)).lerp(HC[2], smooth(0.62, 0.9, t)); const v2 = 1 - 0.1 * (0.5 + 0.5 * Math.sin(t * 150)) * smooth(0.3, 0.05, t); col[i * 3] = _hc.r * v2; col[i * 3 + 1] = _hc.g * v2; col[i * 3 + 2] = _hc.b * v2;
+    _hc.copy(HC[0]).lerp(HC[1], smooth(0.02, 0.2, t)).lerp(HC[2], smooth(0.62, 0.9, t)); const v2 = 1; col[i * 3] = _hc.r * v2; col[i * 3 + 1] = _hc.g * v2; col[i * 3 + 2] = _hc.b * v2;
   }
-  g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(base.index); g.computeVertexNormals(); return g;
+  g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('ao', base.attributes.ao); g.setIndex(base.index); g.computeVertexNormals(); return g;
 }
 export class BullModel {
   constructor(models, scene) {
-    this.rig = new Rig(BULL); this.group = this.rig.group; this.mat = bullMaterial(); this.mesh = this.rig.mesh(models.bodyLo, this.mat); this.geos = models;
-    this.hornMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.32 }); this.horns = [];
+    this.rig = new Rig(BULL); this.group = this.rig.group; this.mat = bullMaterial(); this.mesh = this.rig.mesh(models.bodyLo, this.mat); this.geos = models; this.matP = bullMaterial(this.mat.userData.u);
+    this.hornMat = astaMaterial(); this.horns = [];
     const em = new THREE.MeshStandardMaterial({ color: '#0a0605', roughness: 0.06 }); for (const s of [1, -1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.024, 20, 14), em); e.position.set(s * 0.1055, 1.282, 1.083); this.rig.attach('head', e);
       for (const [r, y0, y1, up] of [[0.0272, 0, 1.12, 1], [0.0268, 0, 0.82, -1]]) { const l = new THREE.Mesh(new THREE.SphereGeometry(r, 22, 10, 0, TAU, y0, y1), this.parp ||= new THREE.MeshStandardMaterial({ color: '#0c0a09', roughness: 0.6, side: 2 })); l.position.copy(e.position); l.quaternion.setFromUnitVectors(v(0, 1, 0), v(s * -0.12, up, -0.18).normalize()); this.rig.attach('head', l); } } // párpados: el globo queda dentro de la cuenca
     this.steps = []; this.sticks = []; this.stickGeo = new THREE.CylinderGeometry(0.009, 0.009, 0.68, 6); const r = rng(4), pal = ['#e8e4da', '#c9202c', '#e6b32a', '#2a7a3c', '#2c55a8', '#e8e4da'];
     for (let i = 0; i < 6; i++) { const s = new THREE.Group(), m = new THREE.Mesh(this.stickGeo, new THREE.MeshStandardMaterial({ color: pal[i >> 1], roughness: 0.9 })); m.position.y = 0.34; m.castShadow = true; const n = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.05, 0.03), new THREE.MeshStandardMaterial({ color: pal[(i >> 1) + 1], roughness: 1, side: 2 }), 46); const M = new THREE.Matrix4(); for (let q = 0; q < 46; q++) { M.makeRotationFromEuler(new THREE.Euler(r(), r() * 6, r())); M.setPosition((r() - 0.5) * 0.03, 0.06 + q * 0.0125, (r() - 0.5) * 0.03); n.setMatrixAt(q, M); } s.add(m, n); s.position.set((i % 2 ? 1 : -1) * (0.045 + (i >> 1) * 0.02), 1.36, 0.5 - (i >> 1) * 0.05); s.rotation.set(-0.7, 0, (i % 2 ? -1 : 1) * 0.55); s.visible = false; this.rig.attach('chest', s); this.sticks.push(s); }
     this.s = { ph: 0, v: 0, low: 0, yaw: 0, turn: 0, toss: 0, down: 0, breath: 0, t: 0, w: [1, 0, 0], tail: 0, tailV: 0 };
     if (scene) scene.add(this.group);
+  }
+  // Pelo con volumen: capas finas sobre la piel, solo cuando la cámara está lo bastante cerca para verlo
+  pelaje(n) {
+    if (n === this.nPelo) return; this.nPelo = n; if (!n) { if (this.pelos) this.pelos.visible = false; return; }
+    if (!this.pelos) { const b = this.geos.body, g = new THREE.InstancedBufferGeometry(); g.setIndex(b.index); for (const k in b.attributes) g.setAttribute(k, b.attributes[k]); this.pelos = this.rig.mesh(g, this.matP); this.pelos.castShadow = false; this.pelos.receiveShadow = true; }
+    const g = this.pelos.geometry; g.setAttribute('capa', new THREE.InstancedBufferAttribute(Float32Array.from({ length: n }, (_, i) => (n - i) / n), 1)); g.instanceCount = n; this.pelos.visible = true;
   }
   detalle(alto) { this.mesh.geometry = alto ? this.geos.body : this.geos.bodyLo; }
   setLook(b) {

@@ -60,7 +60,7 @@ export const Tercios = {
     c.v = damp(c.v, v, 3.5, dt); c.gw = damp(c.gw || 0, w, 5, dt); c.h = wrap(c.h + c.gw * dt); c.x += sin(c.h) * c.v * dt; c.z += cos(c.h) * c.v * dt; this.limitaCab(); this.pasoCab(dt);
   },
   limitaCab() { const c = this.cab, S = this.sim; for (let i = 0; i < 2; i++) for (const [z, mg] of [[1.3, 0.45], [-1.05, 0.4], [0, 1.75]]) { const x0 = c.x + sin(c.h) * z, z0 = c.z + cos(c.h) * z, o = { x: x0, z: z0 }; S.inside(o, mg); c.x += o.x - x0; c.z += o.z - z0; } const e = hypot(c.x / S.ex, c.z), L = S.R - 7.6; if (e < L) { c.x *= L / e; c.z *= L / e; } c.an = atan2(cos(c.h), -sin(c.h)); },
-  pasoCab(dt) { const c = this.cab, u = max(abs(c.v), abs(c.gw || 0) * 0.55), dir = c.v < -0.1 ? -1 : 1; c.w = damp(c.w || 0, smooth(0.05, 0.7, u), 6, dt); c.ph = ((c.ph || 0) + dir * dt * (0.35 * smooth(0.05, 0.3, u) + u * 0.62)) % 1; if (c.ph < 0) c.ph += 1; const q = Math.floor(c.ph * 4); if (q !== c.pq && c.w > 0.4) { c.pq = q; this.a.casco(0.5); } },
+  pasoCab(dt) { const c = this.cab, u = max(abs(c.v), abs(c.gw || 0) * 0.55), dir = c.v < -0.1 ? -1 : 1; c.w = damp(c.w || 0, smooth(0.05, 0.7, u), 6, dt); c.ph = ((c.ph || 0) + dir * dt * (0.35 * smooth(0.05, 0.3, u) + u * 0.62)) % 1; if (c.ph < 0) c.ph += 1; const q = Math.floor(c.ph * 4); if (q !== c.pq && c.w > 0.4) { c.pq = q; this.a.casco(0.5, 'caballo'); } },
   // Con el toro en el peto: mantener pica, mover el caballo tapa la salida
   picaStep(dt, B, c, p, I) {
     const S = this.sim, auto = this.auto, hold = auto ? p.c < (0.25 + B.fuerza0 * 0.5) * (this.puyazos.length ? 0.34 : 0.6) : I.hold; if (hold) { p.on = true; p.c = min(1, p.c + dt * 0.34); } this.ui('puya', p.c); const fx = sin(c.h), fz = cos(c.h), av = auto ? 0 : I.mx * fx + I.mz * fz;

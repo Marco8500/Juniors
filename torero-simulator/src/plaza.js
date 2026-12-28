@@ -190,6 +190,11 @@ export const HORAS = {
   noche: { sun: [2.5, 1.05], sc: '#fff0d4', si: 3.0, top: '#050912', hor: '#1a2234', cloud: 0.1, amb: 0.42, exp: 1.0, fog: '#0c111c', night: 1 },
   cubierta: { sun: [2.5, 1.2], sc: '#fff4e2', si: 2.5, top: '#6f8296', hor: '#c9d1d6', cloud: 0.7, amb: 1.0, exp: 0.95, fog: '#c9cfd2' },
 };
+// Hora del día según avanza la corrida: la tarde baja hacia el ocaso, la mañana sube y la noche no cambia
+export function horaEn(hora, k = 0) {
+  const a = HORAS[hora] || HORAS.tarde; if (!k || a.night || hora === 'cubierta') return a; const b = a === HORAS.tarde ? HORAS.ocaso : { ...a, sun: hora === 'manana' ? [1.5, 1.0] : [a.sun[0] - 0.12, a.sun[1] - 0.12] }, m = (x, y) => x + (y - x) * k, c = (x, y) => '#' + new THREE.Color(x).lerp(new THREE.Color(y), k).getHexString();
+  return { sun: [m(a.sun[0], b.sun[0]), m(a.sun[1], b.sun[1])], sc: c(a.sc, b.sc), si: m(a.si, b.si), top: c(a.top, b.top), hor: c(a.hor, b.hor), cloud: m(a.cloud, b.cloud), amb: m(a.amb, b.amb), exp: m(a.exp, b.exp), fog: c(a.fog, b.fog) };
+}
 export function skyDome(h) {
   const s = new THREE.Vector3(sin(h.sun[0]) * cos(h.sun[1]), sin(h.sun[1]), cos(h.sun[0]) * cos(h.sun[1])); const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { top: { value: col(h.top) }, hor: { value: col(h.hor) }, sun: { value: s }, sc: { value: col(h.sc) }, cl: { value: h.cloud }, ng: { value: h.night || 0 }, nt: { value: noiseTex() }, uT: CROWD.uT },
     vertexShader: 'varying vec3 d; void main(){ d=position; vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.); gl_Position=p.xyww; }',
