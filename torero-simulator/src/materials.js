@@ -88,8 +88,12 @@ export function bullMaterial() {
       col*=.35+.65*vAO;`,
   });
 }
-const carga = new THREE.TextureLoader(), tex = {};
-export const textura = (n, col = true) => tex[n] || (tex[n] = Object.assign(carga.load(`/tex/${n}`), { flipY: false, anisotropy: 8, colorSpace: col ? THREE.SRGBColorSpace : THREE.NoColorSpace }));
+// Cada mapa nace con su color medio: aunque la red tarde o falle nunca se ve negro. Si falla, lo reintenta.
+const tex = {}, MEDIO = { 'piel1.jpg': '#daa282', 'piel2.jpg': '#c49478', 'caballo.jpg': '#71767b' }, llegadas = {};
+const punto = (c) => { const k = document.createElement('canvas'); k.width = k.height = 4; const g = k.getContext('2d'); g.fillStyle = c; g.fillRect(0, 0, 4, 4); return k; };
+const trae = (t, n, i = 0) => new Promise((si) => { const m = new Image(); m.onload = () => { t.dispose(); t.image = m; t.needsUpdate = true; si(true); }; m.onerror = () => { if (i > 4) return si(false); setTimeout(() => trae(t, n, i + 1).then(si), 600 * 2 ** i); }; m.src = `/tex/${n}`; });
+export const textura = (n, col = true) => { if (tex[n]) return tex[n]; const t = tex[n] = Object.assign(new THREE.Texture(punto(MEDIO[n] || '#777')), { flipY: false, anisotropy: 8, colorSpace: col ? THREE.SRGBColorSpace : THREE.NoColorSpace }); t.needsUpdate = true; llegadas[n] = trae(t, n); return t; };
+export const texturasListas = (ms) => Promise.race([Promise.all(Object.values(llegadas)), new Promise((s) => setTimeout(s, ms))]);
 // Piel: mapa fotográfico CC0 teñido al tono elegido, poros, barba y labios
 export function skinMaterial() {
   const u = { pm: T(textura('piel1.jpg')), pm2: T(textura('piel2.jpg')), edad: F(0), nt: T(noiseTex()), ng: T(noiseGrad()), hairC: C('#1a110c'), beard: F(0.35), patilla: F(0.4), sudor: F(0), cr: { t: 'vec3', value: new THREE.Vector3(CRANEO.boca, CRANEO.bocaz, CRANEO.menton) } };

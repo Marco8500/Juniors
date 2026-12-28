@@ -6,7 +6,7 @@ import { embroidery } from './textures.js';
 import { Cloth } from './cloth.js';
 const V = THREE.Vector3, v = (x, y, z) => new V(x, y, z), TAU = Math.PI * 2;
 const DOWN = v(0, -1, 0), FWD = v(0, 0, 1), GRIP = { L: v(...AGARRE), R: v(-AGARRE[0], AGARRE[1], AGARRE[2]) };
-export const SKINS = ['#c99a7a', '#b98062', '#a06a4c', '#845238', '#5e3a28'];
+export const SKINS = ['#dcb498', '#d2a283', '#b98264', '#8f5d42', '#5e3a28'];
 export const HAIRS = { negro: '#0f0a08', castaño: '#3a2214', claro: '#5a3a20', canoso: '#6d6a66' };
 export const ROSTROS = [['clasico', 'Clásico'], ['afilado', 'Afilado'], ['recio', 'Recio'], ['aguileno', 'Aguileño'], ['veterano', 'Veterano']];
 const CARAS = { clasico: {}, afilado: { v_fino: 0.95 }, recio: { v_ancho: 0.95 }, aguileno: { v_nariz: 1, v_fino: 0.35 }, veterano: { v_edad: 1, v_ancho: 0.25 } };

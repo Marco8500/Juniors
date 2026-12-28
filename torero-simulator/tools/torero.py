@@ -93,6 +93,7 @@ def cose(tela, zona, off, uv, vuelta=0.0, dist=None, selb=None, extra=None):
         e = tela.aristas_borde(); bv, inv = np.unique(e, return_inverse=True); inv = inv.reshape(e.shape); a = len(p); nb = len(bv); q = p[bv]; r = q - n0[bv] * vuelta
         J2 = np.vstack([I, np.c_[a + inv[:, 1], a + inv[:, 0], a + nb + inv[:, 0]], np.c_[a + inv[:, 1], a + nb + inv[:, 0], a + nb + inv[:, 1]]])
         ac = lambda x, y=None: np.concatenate([x, x[bv], x[bv] if y is None else y]); p = np.vstack([p, q, r]); mor = {k: np.vstack([D, D[bv], D[bv]]) for k, D in mor.items()}; w, d, UVm, z, ex = ac(w), ac(d), ac(UVm), ac(z), ac(ex)
+    for q in 'LR': i, j = hn.index('hand' + q), hn.index('fore' + q); w[:, j] += w[:, i]; w[:, i] = 0 # la bocamanga va con el antebrazo, no con la mano
     piezas.append(dict(P=p, I=J2, W=w, z=z, d=d, uv=UVm, m=mor, e=ex)); return tela
 def pega(P, I, zona, tela=None, w=None, uv=None):
     P = np.asarray(P, float); I = np.asarray(I)
@@ -198,6 +199,11 @@ for s in (1, -1):
 # ---- une el traje ----
 of = np.cumsum([0] + [len(p['P']) for p in piezas]); cat = lambda k: np.concatenate([p[k] for p in piezas]); TP = cat('P'); TI = np.vstack([p['I'] + o for p, o in zip(piezas, of)]); d = cat('d')
 traje = dict(name='traje', P=TP, I=TI, W=cat('W'), uv=np.clip(cat('uv'), 0, 1.999) / 2, col=np.c_[cat('z') / 16, np.clip(d / .1, 0, 1), cat('e')], ao=oclusion(TP, TI, ((.02, .9), (.06, .6))), morfos={k: np.vstack([p['m'][k] for p in piezas]) for k in G}); N1 = normales(TP, TI); traje['N'] = N1
+# bocamanga: ningún vértice del dobladillo sobresale del contorno
+_, l_, L_ = brazoT(TP); m_ = (np.abs(TP[:, 0]) > .3) & (l_ > L_ - .03)
+for c in 'LR':
+    o_ = m_ & ((TP[:, 0] > 0) == (c == 'L')); A_ = hb['fore' + c]; d_ = hb['hand' + c] - A_; d_ /= np.linalg.norm(d_); r_ = TP[o_] - A_; ax_ = r_ @ d_; q_ = r_ - ax_[:, None] * d_; h_ = np.linalg.norm(q_, axis=1); TP[o_] = A_ + ax_[:, None] * d_ + q_ * np.minimum(1, .0365 / h_)[:, None]
+traje['P'] = TP; traje['N'] = normales(TP, TI)
 # ---- carne: cabeza y manos ----
 E = lambda n, w=1: {'expression/units/caucasian/' + n: w}
 GF = {'parpado': {**E('eye-left-closure'), **E('eye-right-closure')}, 'entorna': {**E('eye-left-slit', .7), **E('eye-right-slit', .7)}, 'ceno': {**E('eyebrows-left-down'), **E('eyebrows-right-down')}, 'alza': {**E('eyebrows-left-inner-up', .7), **E('eyebrows-right-inner-up', .7), **E('eyebrows-left-up', .5), **E('eyebrows-right-up', .5)}, 'abre': E('mouth-open', .75), 'aprieta': {**E('mouth-compression', .8), **E('mouth-depression', .25)}, 'sonrie': {**E('mouth-corner-puller', .9), **E('mouth-parling', .3)}, 'esfuerzo': {**E('mouth-retraction', .8), **E('mouth-open', .25), **E('nose-compression', .5)},
@@ -210,30 +216,36 @@ def carne(name, FVs, FUs, morfos, mapuv):
     vi, ui, I = partir(FVs, FUs, None); P = B[vi]; Ib = FVs; NB_ = normales(B, FV[RG[FV].max(1) < 11]); return dict(name=name, P=P, I=I, W=WB[vi], uv=mapuv(UV[ui]), N=NB_[vi], ao=oclusion(B, FV[RG[FV].max(1) < 11], ((.012, .9), (.035, .7)))[vi], morfos={k: D[vi] for k, D in morfos.items()}, vi=vi)
 # atlas de piel: cabeza a la izquierda, manos a la derecha
 CA, MA = (1256, 340, 2048, 1764), (672, 1610, 1580, 2048)  # recortes en px de 2048
+MANO = (980, 1800, 1040, 1840)  # dorso de la mano: tono de la muñeca
 AW, AH = (CA[2] - CA[0]) + (MA[3] - MA[1]), CA[3] - CA[1]
 uvc = lambda q: np.c_[(q[:, 0] * 2048 - CA[0]) / AW, ((1 - q[:, 1]) * 2048 - CA[1]) / AH]
 def uvm(q): x, y = q[:, 0] * 2048 - MA[0], (1 - q[:, 1]) * 2048 - MA[1]; return np.c_[(CA[2] - CA[0] + (MA[3] - MA[1]) - y) / AW, x / AH]
 os.makedirs(AQ + '/../public/tex', exist_ok=True)
 for src, dst in (('young_caucasian_male', 'piel1'), ('middleage_caucasian_male', 'piel2')):
-    im = Image.open(A + f'textures/skin_{src}.jpg').convert('RGB'); a = Image.new('RGB', (AW, AH), im.getpixel((1300, 1700))); a.paste(im.crop(CA), (0, 0)); a.paste(im.crop(MA).rotate(-90, expand=True), (CA[2] - CA[0], 0)); a.save(AQ + f'/../public/tex/{dst}.jpg', quality=84); print(dst, a.size)
+    im = Image.open(A + f'textures/skin_{src}.jpg').convert('RGB'); h = np.asarray(im.crop(MANO)).reshape(-1, 3); fondo = tuple(int(x) for x in np.median(h, 0)); a = Image.new('RGB', (AW, AH), fondo); a.paste(im.crop(CA), (0, 0)); a.paste(im.crop(MA).rotate(-90, expand=True), (CA[2] - CA[0], 0)); a.save(AQ + f'/../public/tex/{dst}.jpg', quality=84); print(dst, a.size)
 m = np.isin(RG[FV], [0, 1]).any(1) & (RG[FV].max(1) < 10) & (ccuello(B[FV].reshape(-1, 3)).reshape(-1, 3).min(1) > .004); cab = carne('head', FV[m], FU[m], H, uvc)
 # manos: posición relajada y puño (dedos separados y articulados)
-def dobla(P, ang, pulgar):
+def dobla(P, ang, pulgar, opone=0):
     Q = P.copy()
     for s in 'LR':
-        ix = JN.index; pl = J('wrist.' + s); i1, i5 = J('finger2-1.' + s), J('finger5-1.' + s); dd = (J('finger3-1.' + s) - pl); dd /= np.linalg.norm(dd); lat = i1 - i5; lat -= dd * (lat @ dd); lat /= np.linalg.norm(lat); palma = np.cross(lat, dd) * (1 if s == 'L' else -1)
+        ix = JN.index; pl = J('wrist.' + s); i1, i5 = J('finger2-1.' + s), J('finger5-1.' + s); dd = (J('finger3-1.' + s) - pl); dd /= np.linalg.norm(dd); lat = i1 - i5; lat -= dd * (lat @ dd); lat /= np.linalg.norm(lat); palma = np.cross(lat, dd) * (-1 if s == "L" else 1)
         T_ = {}
         for f in range(1, 6):
             Mt = np.eye(4); js = [f'finger{f}-{k}.{s}' for k in (1, 2, 3)]
             for k, n in enumerate(js):
                 o = J(n); dr = J(n, 'tail') - o; dr /= np.linalg.norm(dr); ax = np.cross(dr, palma) if f > 1 else np.cross(dr, palma * .55 - lat * .8); ax /= np.linalg.norm(ax); a = (ang[k] * (1 + .06 * (f - 3)) if f > 1 else pulgar[k]); Kx = np.array([[0, -ax[2], ax[1]], [ax[2], 0, -ax[0]], [-ax[1], ax[0], 0]]); r = np.eye(3) + np.sin(a) * Kx + (1 - np.cos(a)) * Kx @ Kx
+                if k == 0 and f == 1 and opone: # el pulgar cruza la palma y monta sobre los dedos cerrados
+                    ay = dd; Ky = np.array([[0, -ay[2], ay[1]], [ay[2], 0, -ay[0]], [-ay[1], ay[0], 0]]); b = opone * (1 if s == 'L' else -1); r = (np.eye(3) + np.sin(b) * Ky + (1 - np.cos(b)) * Ky @ Ky) @ r
                 # reúne los dedos
-                if k == 0 and f > 1: b = (f - 3) * .07 * (-1 if s == 'L' else 1); ay = palma; Ky = np.array([[0, -ay[2], ay[1]], [ay[2], 0, -ay[0]], [-ay[1], ay[0], 0]]); r = (np.eye(3) + np.sin(b) * Ky + (1 - np.cos(b)) * Ky @ Ky) @ r
+                if k == 0 and f > 1: b = (f - 3) * .07 * (1 if s == 'L' else -1); ay = palma; Ky = np.array([[0, -ay[2], ay[1]], [ay[2], 0, -ay[0]], [-ay[1], ay[0], 0]]); r = (np.eye(3) + np.sin(b) * Ky + (1 - np.cos(b)) * Ky @ Ky) @ r
                 X = np.eye(4); X[:3, :3] = r; X[:3, 3] = o - r @ o; Mt = Mt @ X; T_[n] = Mt.copy()
         for n, X in T_.items(): w = W[:, ix(n)][:, None]; Q += w * ((P @ X[:3, :3].T + X[:3, 3]) - P)
     return Q
-rel, pun = dobla(B, (.25, .3, .2), (.1, .15, .1)), dobla(B, (1.38, 1.6, 1.0), (.45, .75, .8))
+rel, pun = dobla(B, (.2, .3, .16), (0, .1, .1), .15), dobla(B, (1.25, 1.45, .6), (.2, .6, .8), .75)
 _, l, L = brazoT(B); m = np.isin(RG[FV], [5, 6]).all(1) & (l[FV].min(1) > L - .06); mano = carne('hands', FV[m], FU[m], {'punoL': (pun - rel) * (B[:, :1] > 0), 'punoR': (pun - rel) * (B[:, :1] < 0), 'fuerte': G['fuerte']}, uvm); mano['P'] = rel[mano['vi']]
+fuera_ = (mano['uv'] < .002).any(1) | (mano['uv'] > .998).any(1); lisos = mano['I'][fuera_[mano['I']].any(1)]
+for _ in range(30): fuera_[lisos] = True; lisos = mano['I'][fuera_[mano['I']].any(1)]  # toda la isla de la muñeca
+print('muñeca lisa', fuera_.sum(), 'de', len(fuera_)); mano['uv'][fuera_] = [.83, .82]
 _n = normales(rel, FV[RG[FV].max(1) < 11]); mano['N'] = _n[mano['vi']]
 agarre = (pun[W[:, JN.index('finger3-1.L')] > .5].mean(0) + pun[W[:, JN.index('finger3-3.L')] > .5].mean(0)) / 2
 # ---- cejas, pestañas, pelo y ojos ----
