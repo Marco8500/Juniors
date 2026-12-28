@@ -181,10 +181,11 @@ export function clothMaterial(front) {
 
 // Caballo de picar: capa torda de la malla CC0, venda, cabezada, cuello y cola con movimiento; peto acolchado y cuero
 export function caballoMaterials() {
-  const u = { uT: { value: 0 }, uOn: { value: 0 } }, L = new THREE.TextureLoader(), map = L.load('/tex/caballo.jpg'); map.flipY = false; map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
+  const u = { uT: { value: 0 }, uOn: { value: 0 }, uP: { value: 0 }, uW: { value: 0 } }, L = new THREE.TextureLoader(), map = L.load('/tex/caballo.jpg'); map.flipY = false; map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
   const caballo = new THREE.MeshStandardMaterial({ map, roughness: 0.62, color: '#cfcac4' });
-  caballo.onBeforeCompile = (s) => { Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT,uOn; attribute float ao; varying vec3 vR; varying float vAo;').replace('#include <begin_vertex>', `#include <begin_vertex>
-      vR=position; vAo=ao; float cu=smoothstep(.55,1.15,position.z)*smoothstep(1.15,1.6,position.y); float an=sin(uT*.9)*.045+sin(uT*2.1)*.015-uOn*.16; vec2 d=vec2(position.z-.62,position.y-1.45); transformed.z+=cu*(-d.y*an); transformed.y+=cu*d.x*an; transformed.x+=cu*sin(uT*.6)*.05*d.x;
+  caballo.onBeforeCompile = (s) => { Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT,uOn,uP,uW; attribute float ao; varying vec3 vR; varying float vAo;').replace('#include <begin_vertex>', `#include <begin_vertex>
+      vR=position; vAo=ao; { float k=smoothstep(1.02,.12,position.y), f=fract(uP+(position.z>0.?(position.x>0.?.25:.75):(position.x>0.?0.:.5))), s=clamp((f-.62)/.38,0.,1.), q=s*s*(3.-2.*s); transformed.z+=(f<.62?mix(.5,-.5,f/.62):mix(-.5,.5,q))*.68*k*uW; transformed.y+=sin(3.14159*s)*.13*uW*smoothstep(.62,.05,position.y); }
+      float cu=smoothstep(.55,1.15,position.z)*smoothstep(1.15,1.6,position.y); float an=sin(uT*.9)*.045+sin(uT*2.1)*.015-uOn*.16; vec2 d=vec2(position.z-.62,position.y-1.45); transformed.z+=cu*(-d.y*an); transformed.y+=cu*d.x*an; transformed.x+=cu*sin(uT*.6)*.05*d.x;
       float co=smoothstep(-.82,-1.02,position.z)*smoothstep(1.45,.9,position.y); transformed.x+=co*sin(uT*1.6+position.y*2.)*.07; transformed.x*=1.+.012*sin(uT*2.)*smoothstep(1.,1.2,position.y)*smoothstep(.5,.2,abs(position.z));
       { vec2 e=normalize(vec2(.23,-.37)); float t=dot(position.zy-vec2(1.02,1.82),e); if(position.z>.9&&position.y>1.4) transformed+=normal*(.007*smoothstep(-.085,-.07,t)*smoothstep(.1,.085,t)*step(position.y,1.93)+.005*smoothstep(.235,.24,t)*smoothstep(.275,.27,t)); }`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vR; varying float vAo;').replace('#include <map_fragment>', `#include <map_fragment>

@@ -28,7 +28,7 @@ export const Contacto = {
 
   colision(dt) {
     const T = this.T, B = this.B; if (B.st === 'fuera' || T.st === 'burladero') return; if (T.st === 'caido') { if (T.f !== 'prendido' && T.f !== 'vuelo') this.respeta(); return; }
-    const c = this.contacto(T); if (!c) return; const lidia = !['fuera', 'muerto', 'quieto', 'guiado', 'quite'].includes(B.st) && !['matar', 'fijo'].includes(T.st);
+    const c = this.contacto(T); if (!c) return; const lidia = !['fuera', 'muerto', 'quieto', 'guiado', 'sigue', 'sujeto', 'quite'].includes(B.st) && !['matar', 'fijo'].includes(T.st);
     if (c.d >= 0) { // el toro bien toreado pasa ceñido pero se ajusta al hueco
       if (this.P && c.d < 0.1 && B.vicio !== 'cuela') { const e = min(0.1 - c.d, (0.55 + 0.6 * B.nobleza) * clamp(1.05 - max(0, -this.P.x - 0.1) * 1.7 - this.P.enganche * 0.45 - (this.P.tarde ? 0.5 : 0)) * dt); B.x -= c.nx * e; B.z -= c.nz * e; } return; }
     const vx = sin(B.h) * B.v + cos(B.h) * B.turn * 0.6, vz = cos(B.h) * B.v - sin(B.h) * B.turn * 0.6, golpe = vx * c.nx + vz * c.nz;
@@ -75,7 +75,7 @@ export const Contacto = {
   puesto(i) { const T = this.T, B = this.B; if (hypot(T.x, T.z) > 3 || this.qa === undefined) this.qa = this.qa === undefined ? atan2(T.x, T.z) : this.qa + wrap(atan2(T.x, T.z) - this.qa) * 0.02; const a = this.qa + [0.42, -0.42, 0.85][i], r = this.R - (this.B.st === 'salida' || this.B.st === 'fuera' ? 1.45 : 1.7); let x = sin(a) * r * this.ex, z = cos(a) * r; const dx = x - T.x, dz = z - T.z, d = hypot(dx, dz); if (d > 13) { x = T.x + dx / d * 13; z = T.z + dz / d * 13; } const bx = x - B.x, bz = z - B.z, b = hypot(bx, bz) || 1; if (B.st !== 'fuera' && b < 6) { x += bx / b * (6 - b); z += bz / b * (6 - b); } const o = { x, z }; this.inside(o, 0.9); return [o.x, o.z]; },
   ve(p, x, z, vmax, dt, mira) { const dx = x - p.x, dz = z - p.z, d = hypot(dx, dz), v = min(vmax, d * 4); if (d > 0.02) { p.x += dx / d * min(d, v * dt); p.z += dz / d * min(d, v * dt); } p.v = v > 0.25 ? v : 0; const a = mira !== undefined && (d < 1.5 || p.back) ? mira : v > 0.25 ? atan2(dx, dz) : mira ?? p.h; p.h = wrap(p.h + wrap(a - p.h) * (1 - exp(-9 * dt))); return d; },
   cuadrilla(dt) {
-    if (!this.ps) return; const T = this.T, B = this.B, [q, a, b] = this.ps, aire = T.st === 'caido' || (T.st === 'levantar'), carga = T.f === 'carga', dBT = hypot(B.x - T.x, B.z - T.z); for (const p of this.ps) { p.act = null; p.back = false; }
+    if (!this.ps || this.psFijo) return; const T = this.T, B = this.B, [q, a, b] = this.ps, aire = T.st === 'caido' || (T.st === 'levantar'), carga = T.f === 'carga', dBT = hypot(B.x - T.x, B.z - T.z); for (const p of this.ps) { p.act = null; p.back = false; }
     if (!aire) { if (B.st === 'quite') this.sueltaQuite(); for (const [i, p] of this.ps.entries()) { p.suelto = false; const [x, z] = this.puesto(i), d = hypot(x - p.x, z - p.z); p.va = d > (p.va ? 0.3 : 2.2); if (p.va) this.ve(p, x, z, d > 7 ? 4.6 : 1.7, dt); else { p.v = 0; const m = atan2(B.x - p.x, B.z - p.z); p.h = wrap(p.h + wrap(m - p.h) * (1 - exp(-4 * dt))); } } }
     else {
       // el primero se lleva al toro embebido en el capote
