@@ -1,21 +1,26 @@
 import * as THREE from 'three';
 import { Rig, damp, lerp, clamp, smooth, wrapPi } from './rig.js';
-import { MAN } from './skeletons.js';
-import { newSuit, skinMaterial, hairMaterial, monteraMaterial, eyeTexture } from './materials.js';
+import { MAN, OJOS, AGARRE } from './man.js';
+import { newSuit, skinMaterial, hairMaterial, browMaterial, lashMaterial, monteraMaterial, eyeTexture } from './materials.js';
 import { embroidery } from './textures.js';
 import { Cloth } from './cloth.js';
 const V = THREE.Vector3, v = (x, y, z) => new V(x, y, z), TAU = Math.PI * 2;
-const DOWN = v(0, -1, 0), FWD = v(0, 0, 1), GRIP = { L: v(0.548, 0.878, 0.008), R: v(-0.548, 0.878, 0.008) };
+const DOWN = v(0, -1, 0), FWD = v(0, 0, 1), GRIP = { L: v(...AGARRE), R: v(-AGARRE[0], AGARRE[1], AGARRE[2]) };
 export const SKINS = ['#c99a7a', '#b98062', '#a06a4c', '#845238', '#5e3a28'];
 export const HAIRS = { negro: '#0f0a08', castaño: '#2e1b10', claro: '#5a3a20', canoso: '#6d6a66' };
-const base = () => ({ drop: 0, hx: 0, hz: 0, lean: 0, side: 0, hip: 0, sp: 0, hy: 0, hp: 0, spin: 0, fLx: 0.1, fLz: 0.02, fLy: 0, fLr: 0.12, fRx: -0.1, fRz: -0.02, fRy: 0, fRr: -0.12, Lx: 0.3, Ly: 0.86, Lz: 0.06, Rx: -0.3, Ry: 0.86, Rz: 0.06, tilt: 0 });
+export const ROSTROS = [['clasico', 'Clásico'], ['afilado', 'Afilado'], ['recio', 'Recio'], ['aguileno', 'Aguileño'], ['veterano', 'Veterano']];
+const CARAS = { clasico: {}, afilado: { v_fino: 0.95 }, recio: { v_ancho: 0.95 }, aguileno: { v_nariz: 1, v_fino: 0.35 }, veterano: { v_edad: 1, v_ancho: 0.25 } };
+let iris; const base = () => ({ drop: 0, hx: 0, hz: 0, lean: 0, side: 0, hip: 0, sp: 0, hy: 0, hp: 0, spin: 0, fLx: 0.1, fLz: 0.02, fLy: 0, fLr: 0.12, fRx: -0.1, fRz: -0.02, fRy: 0, fRr: -0.12, Lx: 0.3, Ly: 0.86, Lz: 0.06, Rx: -0.3, Ry: 0.86, Rz: 0.06, tilt: 0 });
 const KEYS = Object.keys(base());
 
 export class ToreroModel {
   constructor(models, scene, { cloths = true, montera = 'montera' } = {}) {
-    const r = this.rig = new Rig(MAN); this.group = r.group; this.suit = newSuit(); this.skin = skinMaterial(); this.hairM = hairMaterial();
-    r.mesh(models.body, this.suit.body); r.mesh(models.jacket, this.suit.jacket); r.mesh(models.head, this.skin); r.mesh(models.hands, this.skin); r.mesh(models.hair, this.hairM); this.montera = r.mesh(models[montera], monteraMaterial()); if (montera === 'castoreno') this.montera.material.color.set('#8c7a5c');
-    const em = new THREE.MeshStandardMaterial({ map: eyeTexture(), roughness: 0.08 }); this.eyes = [1, -1].map((s) => { const e = new THREE.Mesh(new THREE.SphereGeometry(0.0132, 20, 14), em); e.position.set(s * 0.031, 1.6262, 0.0802); e.rotation.y = -Math.PI / 2; const g = new THREE.Group(); g.add(e); return r.attach('head', e); });
+    const r = this.rig = new Rig(MAN); this.group = r.group; this.suit = newSuit(); this.skin = skinMaterial(); this.brow = browMaterial(); this.hairs = [hairMaterial(1), hairMaterial(2)]; this.mm = [];
+    const pon = (n, m, sh) => { const o = r.mesh(models[n], m, sh); if (o.morphTargetInfluences) this.mm.push([o.morphTargetInfluences, models[n].userData.morfos]); return o; };
+    pon('traje', this.suit.mat); pon('head', this.skin); pon('hands', this.skin); pon('cejas', this.brow, false).renderOrder = 2; pon('pestanas', lashMaterial(), false).renderOrder = 3; this.pelos = [pon('pelo1', this.hairs[0]), pon('pelo2', this.hairs[1])];
+    this.montera = r.mesh(models[montera], monteraMaterial()); if (montera === 'castoreno') this.montera.material.color.set('#8c7a5c');
+    iris = iris || eyeTexture(); const em = new THREE.MeshStandardMaterial({ map: iris, roughness: 0.06, envMapIntensity: 1.3 }); this.eyes = [1, -1].map((s) => { const e = new THREE.Mesh(new THREE.SphereGeometry(OJOS.r, 28, 20), em); e.rotation.y = -Math.PI / 2; const g = new THREE.Group(); g.add(e); g.position.set(s * OJOS.c[0], OJOS.c[1], OJOS.c[2]); r.attach('head', g); return g; });
+    this.g = { parpado: 0, entorna: 0, ceno: 0, alza: 0, abre: 0, aprieta: 0, sonrie: 0, esfuerzo: 0, punoL: 0.2, punoR: 0.2 }; this.fijo = {}; this.pTmp = 2.4; this.mir = [0, 0]; this.sac = [0, 0, 0];
     this.sword = new THREE.Group(); const blade = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.82, 0.004), new THREE.MeshStandardMaterial({ color: '#dfe4ea', metalness: 1, roughness: 0.16 })); blade.position.y = 0.45; const hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.1, 8), new THREE.MeshStandardMaterial({ color: '#8a1420', roughness: 0.7 })); const gd = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.006, 6, 14), blade.material); gd.rotation.x = Math.PI / 2; gd.position.y = 0.045; this.sword.add(blade, hilt, gd); this.sword.traverse((o) => { o.castShadow = true; }); this.sword.visible = false;
     this.stick = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 1, 8), new THREE.MeshStandardMaterial({ color: '#5b3a20', roughness: 0.6 })); this.stick.castShadow = true; this.stick.visible = false;
     if (scene) scene.add(this.group, this.sword, this.stick); if (cloths && scene) { this.capote = new Cloth('capote', scene); this.muleta = new Cloth('muleta', scene); this.capote.group.visible = this.muleta.group.visible = false; }
@@ -23,8 +28,9 @@ export class ToreroModel {
   }
   dress(o) {
     const u = this.suit.u; u.mainC.value.set(o.traje); u.gold.value.set(o.bordado); u.sock.value.set(o.medias || '#d9718f'); u.sash.value.set(o.faja || '#101010'); u.emb.value = embroidery(o.estilo || 'clasico'); u.emg.value = u.emb.value.userData.grad; u.dens.value = o.estilo === 'minimal' ? 0.85 : 1;
-    this.skin.color.set(SKINS[o.piel ?? 1]); const hc = HAIRS[o.pelo] || HAIRS.negro; this.hairM.color.set(hc); this.skin.userData.u.hairC.value.set(hc); this.skin.userData.u.beard.value = o.barba ?? 0.35;
-    const c = { delgado: [-0.007, 1.0], atletico: [0, 1.0], fuerte: [0.011, 1.0] }[o.constitucion || 'atletico']; u.fat.value = c[0]; this.skin.userData.u.fat.value = c[0]; this.group.scale.setScalar(clamp(o.altura || 1.76, 1.6, 1.95) / 1.76); this.monteraOn = o.montera !== false; this.montera.visible = this.monteraOn;
+    this.skin.color.set(SKINS[o.piel ?? 1]); const hc = HAIRS[o.pelo] || HAIRS.negro, hs = new THREE.Color(hc).multiplyScalar(2.1); for (const m of this.hairs) m.color.copy(hs); this.brow.color.copy(hs).multiplyScalar(0.7); const pi = o.peinado === 'ondulado' ? 1 : 0; this.pelos.forEach((m, i) => { m.visible = i === pi; }); this.skin.userData.u.hairC.value.set(hc); this.skin.userData.u.beard.value = o.barba ?? 0.35;
+    this.fijo = { ...(CARAS[o.rostro] || CARAS.clasico), fuerte: { delgado: -0.45, atletico: 0, fuerte: 0.75 }[o.constitucion || 'atletico'] }; this.skin.userData.u.edad.value = o.rostro === 'veterano' ? 1 : 0; this.gesto(null, 0);
+    this.group.scale.setScalar(clamp(o.altura || 1.76, 1.6, 1.95) / 1.76); this.monteraOn = o.montera !== false; this.montera.visible = this.monteraOn;
     this.capote?.colors(o.capote || '#c2185b', o.capoteVuelta || '#e2b01c'); this.muleta?.colors(o.muleta || '#b01018', '#' + new THREE.Color(o.muleta || '#b01018').lerp(new THREE.Color('#5a0a12'), 0.45).getHexString());
   }
   setTool(t) { if (t === this.tool) return; this.tool = t; if (this.capote) { this.capote.group.visible = t === 'capote'; this.muleta.group.visible = t === 'muleta'; this.capote.first = this.muleta.first = true; } this.stick.visible = t === 'muleta'; this.sword.visible = t === 'muleta' || t === 'estoque'; }
@@ -59,6 +65,31 @@ export class ToreroModel {
     }
     return P;
   }
+  // Rostro vivo: parpadeo, mirada al toro y tensión según lo que ocurre; las manos cierran sobre los trastos
+  gesto(st, dt) {
+    const g = this.g, T = { parpado: 0, entorna: 0.12, ceno: 0.12, alza: 0, abre: 0, aprieta: 0.12, sonrie: 0, esfuerzo: 0, punoL: 0.22, punoR: 0.22 };
+    if (st) {
+      const a = st.act, p = st.p || 0, q = this.tool;
+      if (q === 'capote') T.punoL = T.punoR = 1; else if (q === 'muleta') { T.punoR = 1; T.punoL = this.inL || a === 'manoletina' ? 1 : 0.3; } else if (q === 'estoque') T.punoR = 1;
+      if (a === 'banderillas' || a === 'montado') T.punoL = T.punoR = 0.9; if (a === 'brindis') T.punoR = 0.75; if (a === 'saludo' || a === 'hombros') T.punoL = st.trofeo ? 0.8 : 0.1, T.punoR = 0.1;
+      if (a === 'saludo' || a === 'hombros') { T.sonrie = 0.85; T.alza = 0.35; T.ceno = 0; T.aprieta = 0; T.abre = 0.12; }
+      else if (a === 'brindis') { T.alza = 0.3; T.ceno = 0; T.aprieta = 0.2; }
+      else if (a === 'posado') { T.ceno = 0.2; T.sonrie = 0.12; }
+      else if (a === 'caido') { T.esfuerzo = 1; T.entorna = 0.9; T.ceno = 0.8; }
+      else if (a === 'desplante') { T.ceno = 0.7; T.esfuerzo = 0.45; T.alza = 0.2; }
+      else if (a === 'volapie' || a === 'banderillas') { T.esfuerzo = smooth(0.2, 0.7, p) * 0.9; T.ceno = 0.8; T.abre = 0.25 * p; }
+      else if (a) { const k = Math.sin(clamp(p) * Math.PI); T.ceno = 0.4 + 0.45 * k; T.aprieta = 0.35 + 0.5 * k; T.entorna = 0.25 + 0.25 * k; if (a === 'pecho') T.esfuerzo = 0.5 * p; }
+      else if (this.v > 3) { T.abre = 0.35; T.ceno = 0.35; }
+      if (st.cansado) T.abre = Math.max(T.abre, st.cansado * 0.3);
+    }
+    for (const k in g) if (k !== 'parpado') g[k] = dt ? damp(g[k], T[k], k[0] === 'p' ? 9 : 6, dt) : T[k];
+    this.pTmp -= dt; if (this.pTmp < -0.16) this.pTmp = 1.6 + ((this.t * 7.31) % 1) * 3.4; g.parpado = this.pTmp < 0 ? Math.sin((-this.pTmp / 0.16) * Math.PI) : 0;
+    for (const [inf, names] of this.mm) for (let i = 0; i < names.length; i++) inf[i] = g[names[i]] ?? this.fijo[names[i]] ?? 0;
+    // mirada: hacia el toro si está al alcance de los ojos, con pequeños movimientos sacádicos
+    const s = this.sac; s[2] -= dt; if (s[2] < 0) { s[2] = 0.5 + ((this.t * 3.77) % 1) * 1.6; s[0] = (((this.t * 11.3) % 1) - 0.5) * 0.1; s[1] = (((this.t * 5.9) % 1) - 0.5) * 0.05; }
+    let ty = 0, tx = 0.03; if (st && this.mira) { const e = this.rig.b.head; _v.copy(this.mira); this.group.worldToLocal(_v).sub(e.mp).applyQuaternion(_q.copy(e.mq).invert()); _v.y -= 0.04; ty = clamp(Math.atan2(_v.x, _v.z), -0.55, 0.55); tx = clamp(-Math.atan2(_v.y, Math.hypot(_v.x, _v.z)), -0.3, 0.38); if (_v.z < -0.5) ty *= 0.3; }
+    this.mir[0] = dt ? damp(this.mir[0], ty, 16, dt) : ty; this.mir[1] = dt ? damp(this.mir[1], tx, 16, dt) : tx; for (const e of this.eyes) e.rotation.set(this.mir[1] + s[1], this.mir[0] + s[0], 0, 'YXZ'); if (this.mir[1] > 0.12) for (const [inf, names] of this.mm) { const i = names.indexOf('parpado'); if (i >= 0) inf[i] = Math.max(inf[i], (this.mir[1] - 0.12) * 1.3); }
+  }
   // st: {x,z,h,v,act,p,side,theta,handY,look,rad,vaul}
   update(st, dt, bodies = [], wind = 0.4) {
     this.t += dt; const r = this.rig, b = r.b, p = this.p, sc = this.group.scale.x; this.v = damp(this.v, st.v || 0, 10, dt); if (this.yaw === null) this.yaw = st.h; const dy = wrapPi(st.h - this.yaw); const k = 1 - Math.exp(-9 * dt); this.yaw += dy * k; const yr = Math.abs(dy * 9); this.yr = damp(this.yr || 0, yr, 8, dt);
@@ -70,12 +101,14 @@ export class ToreroModel {
     const hy = clamp(p.hy - p.hip * 0.9 - p.sp * 0.9, -1.15, 1.15); r.fk(b.neck, p.hp * 0.4 + p.lean * -0.3, hy * 0.42, 0); r.fk(b.head, p.hp * 0.6 - p.lean * 0.3 + 0.03, hy * 0.58, 0);
     for (const s of ['L', 'R']) {
       const sg = s === 'L' ? 1 : -1, A = b['leg' + s], B = b['calf' + s], F = b['foot' + s], u = (this.ph + (s === 'L' ? 0 : 0.5)) % 1; let z, y = 0, sw = 0; if (u < duty) z = S * (0.5 - u / duty); else { sw = (u - duty) / (1 - duty); z = S * (sw * sw * (3 - 2 * sw) - 0.5); y = Math.sin(sw * Math.PI) * lerp(0.07, 0.24, run) * loco; }
-      const bx = lerp(p['f' + s + 'x'], sg * 0.075, loco), bz = lerp(p['f' + s + 'z'], z * dir, loco); _a.set(bx, 0.085 + y + p['f' + s + 'y'], bz - 0.02); if (p.tilt > 0.1) { _a.y += p.tilt * 0.08; _a.z += p.tilt * 0.62; _a.y = lerp(_a.y, 0.14, clamp(p.tilt)); }
+      const bx = lerp(p['f' + s + 'x'], sg * 0.075, loco), bz = lerp(p['f' + s + 'z'], z * dir, loco); _a.set(bx, F.rest.y + y + p['f' + s + 'y'], bz - 0.02); if (p.tilt > 0.1) { _a.y += p.tilt * 0.08; _a.z += p.tilt * 0.62; _a.y = lerp(_a.y, 0.14, clamp(p.tilt)); }
       _c.set(sg * 0.12, 0, 1); r.ik(A, B, F.rest, _a, FWD, _c); const pit = sw ? Math.sin(sw * Math.PI) * lerp(0.35, 0.95, run) * loco : 0; _e.set(pit + (p['f' + s + 'y'] > 0.02 && p.drop > 0.2 ? 0.9 : 0), p['f' + s + 'r'] * (1 - loco) + p.hip * 0.2, 0, 'YXZ'); F.mq.setFromEuler(_e); if (p.tilt > 0.5) F.mq.copy(B.mq); F.q.copy(B.mq).invert().multiply(F.mq); r.up(F);
       // brazo
-      const U = b['arm' + s], Fo = b['fore' + s], H = b['hand' + s]; _a.set(p[s + 'x'], p[s + 'y'] - p.drop * 0.7, p[s + 'z']); _c.set(sg * 0.55, -0.25, -0.85); r.ik(U, Fo, H.rest, _a, BK, _c); _d.copy(_a).sub(Fo.mp).normalize().lerp(DOWN, 0.35); r.aim(H, _v.subVectors(GRIP[s], H.rest), FWD, _d, FWD);
+      { const e = clamp((p[s + 'y'] - 1.15) / 0.6, -0.15, 1), f = clamp((p[s + 'z'] - 0.2) / 0.5, -0.3, 1); r.fk(b['clav' + s], 0, -sg * f * 0.22, sg * (e * 0.34 - 0.04)); } const U = b['arm' + s], Fo = b['fore' + s], H = b['hand' + s]; _a.set(p[s + 'x'], p[s + 'y'] - p.drop * 0.7, p[s + 'z']); _c.set(sg * 0.55, -0.25, -0.85); r.ik(U, Fo, H.rest, _a, BK, _c); _d.copy(_a).sub(Fo.mp).normalize().lerp(DOWN, 0.35); r.aim(H, _v.subVectors(GRIP[s], H.rest), FWD, _d, FWD);
+      { // el antebrazo acompaña el giro de la mano (pronación), así no se retuerce la muñeca
+        _ax.subVectors(H.rest, Fo.rest).normalize(); _q.copy(Fo.mq).invert().multiply(H.mq); let g = wrapPi(2 * Math.atan2(_q.x * _ax.x + _q.y * _ax.y + _q.z * _ax.z, _q.w)); const lim = clamp(g, -1.9, 1.9); if (lim !== g) { H.mq.copy(Fo.mq).multiply(_q.premultiply(_q3.setFromAxisAngle(_ax, lim - g))); g = lim; } Fo.mq.multiply(_q3.setFromAxisAngle(_ax, g * 0.72)); Fo.q.copy(U.mq).invert().multiply(Fo.mq); H.q.copy(Fo.mq).invert().multiply(H.mq); }
     }
-    r.commit(); this.group.updateMatrixWorld(true);
+    r.commit(); this.gesto(st, dt); this.group.updateMatrixWorld(true);
     for (const s of ['L', 'R']) { r.modelPoint(b['hand' + s], GRIP[s], this['g' + s]); this.group.localToWorld(this['g' + s]); }
     this.cloth(st, dt, bodies, wind);
   }
@@ -95,4 +128,4 @@ export class ToreroModel {
   pose(o, pos, dir) { o.position.copy(pos); o.quaternion.setFromUnitVectors(UP, _v3.copy(dir).normalize()); }
   show(x) { this.group.visible = x; if (this.capote) { this.capote.group.visible = x && this.tool === 'capote'; this.muleta.group.visible = x && this.tool === 'muleta'; } this.stick.visible = x && this.tool === 'muleta'; this.sword.visible = x && (this.tool === 'muleta' || this.tool === 'estoque'); }
 }
-const _a = v(0, 0, 0), _c = v(0, 0, 0), _d = v(0, 0, 0), _v = v(0, 0, 0), _v2 = v(0, 0, 0), _v3 = v(0, 0, 0), _e = new THREE.Euler(), UP = v(0, 1, 0), BK = v(0, 0, -1), _b1 = { a: v(0, 0, 0), b: v(0, 0, 0), r: 0.17 };
+const _q = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _ax = v(0, 0, 0), _a = v(0, 0, 0), _c = v(0, 0, 0), _d = v(0, 0, 0), _v = v(0, 0, 0), _v2 = v(0, 0, 0), _v3 = v(0, 0, 0), _e = new THREE.Euler(), UP = v(0, 1, 0), BK = v(0, 0, -1), _b1 = { a: v(0, 0, 0), b: v(0, 0, 0), r: 0.17 };
