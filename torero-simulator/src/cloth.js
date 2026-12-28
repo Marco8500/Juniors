@@ -29,6 +29,9 @@ export class Cloth {
     for (let s = 1; s <= steps; s++) this.step(h, A0.clone().lerp(A, s / steps), B0.clone().lerp(B, s / steps), bodies, wind, time + s * h);
     if (steps) { this.A.copy(A); this.B.copy(B); } this.sync();
   }
+  // Tela suelta: cae al suelo sin manos que la sujeten
+  suelta(dt, bodies, wind, time) { this.acc = Math.min(this.acc + dt, 1 / 20); const h = 1 / 90, n = Math.floor(this.acc / h); this.acc -= n * h; const W = this.w; if (!this.w1) this.w1 = new Float32Array(W.length).fill(1); this.w = this.w1; const P = this.pins; this.pins = []; for (let s = 0; s < n; s++) this.step(h, this.A, this.B, bodies, wind, time + s * h); this.pins = P; this.w = W; this.sync(); }
+  borde(A, B) { const p = this.p, k = (this.nx - 1) * 3; A.set(p[0], p[1], p[2]); B.set(p[k], p[k + 1], p[k + 2]); }
   sync() { this.geo.attributes.position.needsUpdate = true; this.geo.computeVertexNormals(); }
   pinPos(t, A, B, i, out) { if (this.kind === 'capote') { const s = t ? B : A; const col = i % this.nx, d = t ? col - (this.nx - 8) : col - 7; out[0] = s.x + (B.x - A.x) * 0.03 * d; out[1] = s.y + (i < this.nx ? 0.045 : 0); out[2] = s.z + (B.z - A.z) * 0.03 * d; } else { out[0] = A.x + (B.x - A.x) * t; out[1] = A.y + (B.y - A.y) * t; out[2] = A.z + (B.z - A.z) * t; } return out; }
   reset(A, B) {

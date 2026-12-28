@@ -57,6 +57,15 @@ export class ToreroModel {
       case 'saludo': { const w = Math.sin(this.t * 2.2) * 0.1; P.Rx = -0.42 + w; P.Ry = 1.72; P.Rz = 0.2; P.Lx = 0.42 + w; P.Ly = st.trofeo ? 1.72 : 0.95; P.Lz = 0.18; P.hp = -0.2; break; }
       case 'banderillas': { const g = smooth(0.4, 0.75, p) * smooth(1, 0.9, p); P.Lx = 0.13; P.Rx = -0.13; P.Ly = P.Ry = lerp(1.55, 1.85, smooth(0, 0.4, p)) - g * 0.5; P.Lz = P.Rz = 0.34 + g * 0.25; P.lean = g * 0.3; P.fLy = P.fRy = g * 0.12; break; }
       case 'caido': { P.drop = 0.79; P.tilt = 1.5; P.Lx = 0.4; P.Ly = 0.66; P.Lz = 0.72; P.Rx = -0.42; P.Ry = 0.64; P.Rz = 0.5; P.sp = 0.25; P.hy = 0.7; P.fLz = 0.25; P.fRz = -0.05; break; }
+      case 'susto': { const g = Math.sin(Math.min(1, p * 1.25) * Math.PI) ** 0.7, w = Math.sin(this.t * 17) * 0.05 * g; P.lean = -0.2 * g; P.drop = 0.12 * g; P.Lx = lerp(0.32, 0.62, g); P.Ly = lerp(0.95, 1.3, g) + w; P.Lz = 0.22 * g; P.Rx = -lerp(0.32, 0.56, g); P.Ry = lerp(0.95, 1.22, g) - w; P.Rz = 0.25 * g; P.fLx = 0.13; P.fRx = -0.13; P.fLz = 0.24 * g; P.fRz = -0.22 * g; P.fRy = 0.05 * g; P.hp = 0.18 * g; break; }
+      case 'aire': { const w = this.t * 9, k = 0.8; P.Lx = 0.5 + 0.14 * Math.sin(w); P.Ly = 1.55 + 0.2 * Math.cos(w * 0.8); P.Lz = 0.3 + 0.15 * Math.sin(w * 0.7); P.Rx = -0.55 + 0.12 * Math.cos(w); P.Ry = 1.4 + 0.22 * Math.sin(w * 0.9); P.Rz = 0.25 + 0.15 * Math.cos(w * 0.6); P.lean = 0.28; P.side = 0.18 * Math.sin(w * 0.5); P.hp = 0.25; P.fLy = 0.22 + 0.16 * Math.sin(w * k); P.fRy = 0.22 - 0.16 * Math.sin(w * k); P.fLz = 0.18 + 0.22 * Math.sin(w * k); P.fRz = 0.1 - 0.22 * Math.sin(w * k); P.fLx = 0.16; P.fRx = -0.18; break; }
+      case 'tendido': { const m = Math.sin(this.t * 1.6) * 0.012; P.Lx = 0.3; P.Ly = 1.78 + m; P.Lz = 0.03; P.Rx = -0.32; P.Ry = 1.66; P.Rz = 0.03; P.hy = 0.85; P.lean = -0.04; P.side = 0.07; P.fLx = 0.2; P.fRx = -0.13; P.fLy = 0.16; P.fLz = 0.02; break; }
+      case 'arrastrado': { P.Lx = 0.34; P.Ly = 1.6; P.Lz = 0.1; P.Rx = -0.34; P.Ry = 1.6; P.Rz = 0.1; P.hy = 0.4; P.hp = -0.2; P.lean = -0.1; P.fLx = 0.11; P.fRx = -0.12; break; }
+      case 'cargado': { P.Lx = 0.13; P.Ly = 1.12; P.Lz = 0.24; P.Rx = -0.13; P.Ry = 1.08; P.Rz = 0.25; P.hp = -0.2; P.hy = 0.35; P.lean = 0.16; P.fLz = 0.24; P.fRz = 0.16; P.fLy = 0.12; P.fRy = 0.08; P.fLx = 0.08; P.fRx = -0.08; break; }
+      case 'levantar': { const g = smooth(0, 0.35, p) * smooth(1, 0.6, p), u = smooth(0.1, 0.55, p); P.fLz = 0.34 * g; P.fRz = -0.4 * g; P.fLy = 0.12 * g * (1 - u); P.fRy = 0.06 * g; P.fRr = 0; P.Lx = lerp(0.3, 0.2, g); P.Ly = lerp(lerp(1.5, 0.92, u), 0.86, smooth(0.6, 1, p)); P.Lz = lerp(0.3, 0.06, u); P.Rx = -0.42; P.Ry = lerp(1.45, 0.98, u); P.Rz = 0.18; P.lean = 0.3 * smooth(1, 0.5, p); P.hp = 0.25 * (1 - p); break; }
+      case 'arrastra': { const g = clamp(p), w = Math.sin(this.t * 7) * 0.02; P.lean = 1.0 * g; P.drop = 0.2 * g; P.hz = -0.16 * g; P.hp = -0.45 * g; P.Lx = 0.2; P.Rx = -0.2; P.Ly = P.Ry = lerp(0.9, 0.34, g) + w; P.Lz = P.Rz = 0.44; P.fLz = 0.16; P.fRz = -0.24; P.fLx = 0.16; P.fRx = -0.16; break; }
+      case 'ayuda': { P.lean = 0.24; P.Lx = 0.16; P.Rx = -0.16; P.Ly = 1.05; P.Ry = 1.18; P.Lz = P.Rz = 0.36; P.fLz = 0.12; P.fRz = -0.14; P.hp = 0.1; break; }
+      case 'lleva': { const k = -sd; P.lean = 0.05; P.side = sd * 0.1; P.hip = 0; P.Lx = k > 0 ? 0.42 : -0.34; P.Rx = k > 0 ? 0.34 : -0.42; P.Ly = P.Ry = 0.9; P.Lz = k > 0 ? 0.08 : 0.34; P.Rz = k > 0 ? 0.34 : 0.08; P.hy = k * 0.5; break; }
       case 'montado': { P.fLx = 0.29; P.fRx = -0.29; P.fLy = P.fRy = 0.28; P.fLz = P.fRz = 0.16; P.Rx = -0.42; P.Ry = 1.18; P.Rz = 0.18; P.Lx = 0.16; P.Ly = 1.08; P.Lz = 0.34; P.lean = 0.12 + (st.p || 0) * 0.16; P.side = 0.12 + (st.p || 0) * 0.1; break; }
       case 'hombros': { P.fLx = 0.15; P.fRx = -0.15; P.fLy = P.fRy = 0.34; P.fLz = P.fRz = 0.3; const w = Math.sin(this.t * 2.2) * 0.08; P.Rx = -0.46 + w; P.Ry = 1.74; P.Rz = 0.18; P.Lx = 0.46 + w; P.Ly = 1.7; P.Lz = 0.18; P.hp = -0.12; P.lean = -0.03; break; }
       case 'posado': { P.fLx = 0.07; P.fLz = 0.1; P.fRz = -0.04; P.fLr = 0.35; P.Lx = 0.21; P.Ly = 1.0; P.Lz = 0.05; P.Rx = -0.27; P.Ry = 0.88; P.Rz = 0.05; P.hip = -0.12; P.hp = -0.05; P.lean = -0.02; P.hy = Math.sin(this.t * 0.4) * 0.12; break; }
@@ -66,6 +75,8 @@ export class ToreroModel {
     }
     return P;
   }
+  // Cuerpo derribado: gira alrededor de la cadera, que está a la altura «alto»
+  tumba(st, sc) { const g = this.group; g.quaternion.multiply(_q.setFromAxisAngle(EX, st.vuelco || 0)); if (st.rueda) g.quaternion.multiply(_q.setFromAxisAngle(UP, st.rueda)); _v.set(0, 0.99 * sc, 0).applyQuaternion(g.quaternion); g.position.set(st.x - _v.x, st.alto * (st.vuelco ? 1 : sc) - _v.y, st.z - _v.z); }
   // Rostro vivo: parpadeo, mirada al toro y tensión según lo que ocurre; las manos cierran sobre los trastos
   gesto(st, dt) {
     const g = this.g, T = { parpado: 0, entorna: 0.12, ceno: 0.12, alza: 0, abre: 0, aprieta: 0.12, sonrie: 0, esfuerzo: 0, punoL: 0.22, punoR: 0.22 };
@@ -76,7 +87,10 @@ export class ToreroModel {
       if (a === 'saludo' || a === 'hombros') { T.sonrie = 0.85; T.alza = 0.35; T.ceno = 0; T.aprieta = 0; T.abre = 0.12; }
       else if (a === 'brindis') { T.alza = 0.3; T.ceno = 0; T.aprieta = 0.2; }
       else if (a === 'posado') { T.ceno = 0.2; T.sonrie = 0.12; }
-      else if (a === 'caido') { T.esfuerzo = 1; T.entorna = 0.9; T.ceno = 0.8; }
+      else if (['caido', 'tendido', 'arrastrado', 'cargado', 'levantar'].includes(a)) { T.esfuerzo = 1; T.entorna = 0.9; T.ceno = 0.8; }
+      else if (a === 'susto') { T.alza = 0.9 * (1 - p * 0.6); T.abre = 0.75 * (1 - p * 0.7); T.entorna = 0; T.ceno = 0.15; T.aprieta = 0; }
+      else if (a === 'aire') { T.abre = 0.95; T.esfuerzo = 0.7; T.alza = 0.6; T.entorna = 0.3; T.punoL = T.punoR = 0.35; }
+      else if (a === 'arrastra' || a === 'lleva' || a === 'ayuda') { T.esfuerzo = 0.55; T.ceno = 0.6; T.punoL = T.punoR = 0.7; }
       else if (a === 'desplante') { T.ceno = 0.7; T.esfuerzo = 0.45; T.alza = 0.2; }
       else if (a === 'volapie' || a === 'banderillas') { T.esfuerzo = smooth(0.2, 0.7, p) * 0.9; T.ceno = 0.8; T.abre = 0.25 * p; }
       else if (a) { const k = Math.sin(clamp(p) * Math.PI); T.ceno = 0.4 + 0.45 * k; T.aprieta = 0.35 + 0.5 * k; T.entorna = 0.25 + 0.25 * k; if (a === 'pecho') T.esfuerzo = 0.5 * p; }
@@ -93,10 +107,10 @@ export class ToreroModel {
   }
   // st: {x,z,h,v,act,p,side,theta,handY,look,rad,vaul}
   update(st, dt, bodies = [], wind = 0.4) {
-    this.t += dt; const r = this.rig, b = r.b, p = this.p, sc = this.group.scale.x; this.v = damp(this.v, st.v || 0, 10, dt); if (this.yaw === null) this.yaw = st.h; const dy = wrapPi(st.h - this.yaw); const k = 1 - Math.exp(-9 * dt); this.yaw += dy * k; const yr = Math.abs(dy * 9); this.yr = damp(this.yr || 0, yr, 8, dt);
-    const T = this.target(st), rate = ['volapie', 'banderillas', 'caido'].includes(st.act) ? 11 : st.act && st.p > 0 ? 15 : 7; for (const q of KEYS) p[q] = q === 'spin' ? (Math.abs(T.spin) > 0.01 ? T.spin : 0) : damp(p[q], T[q], rate, dt);
-    const loco = Math.max(smooth(0.08, 0.7, this.v), smooth(0.7, 2, this.yr) * 0.6) * (st.act === 'montado' ? 0 : 1), run = smooth(2.2, 4.2, this.v), f = loco < 0.02 ? 0 : lerp(0.85 + this.v * 0.28, 1.35 + this.v * 0.12, run); this.ph = (this.ph + f * dt) % 1; const duty = lerp(0.6, 0.36, run), S = f ? Math.min(this.v / f * duty, 0.85) : 0, dir = st.back ? -1 : 1;
-    this.group.position.set(st.x, st.y || 0, st.z); this.group.rotation.set(0, this.yaw + p.spin, 0); const m = this.ph * TAU;
+    this.t += dt; const r = this.rig, b = r.b, p = this.p, sc = this.group.scale.x; this.v = damp(this.v, st.v || 0, 10, dt); if (this.yaw === null || (st.alto !== undefined && st.vuelco)) this.yaw = st.h; const dy = wrapPi(st.h - this.yaw); const k = 1 - Math.exp(-9 * dt); this.yaw += dy * k; const yr = Math.abs(dy * 9); this.yr = damp(this.yr || 0, yr, 8, dt);
+    const T = this.target(st), rate = ['volapie', 'banderillas', 'caido', 'susto', 'aire', 'levantar'].includes(st.act) ? 11 : st.act && st.p > 0 ? 15 : 7; for (const q of KEYS) p[q] = q === 'spin' ? (Math.abs(T.spin) > 0.01 ? T.spin : 0) : damp(p[q], T[q], rate, dt);
+    const loco = Math.max(smooth(0.08, 0.7, this.v), smooth(0.7, 2, this.yr) * 0.6) * (st.act === 'montado' || st.vuelco ? 0 : 1), run = smooth(2.2, 4.2, this.v), f = loco < 0.02 ? 0 : lerp(0.85 + this.v * 0.28, 1.35 + this.v * 0.12, run); this.ph = (this.ph + f * dt) % 1; const duty = lerp(0.6, 0.36, run), S = f ? Math.min(this.v / f * duty, 0.85) : 0, dir = st.back ? -1 : 1;
+    this.group.position.set(st.x, st.y || 0, st.z); this.group.rotation.set(0, this.yaw + p.spin, 0); if (st.vuelco || (st.alto !== undefined && st.alto < 0.985)) this.tumba(st, sc); const m = this.ph * TAU;
     const br = Math.sin(this.t * 1.7) * 0.005; r.rootOff.set(p.hx, -p.drop - 0.012 - S * S * 0.09 + Math.abs(Math.sin(m)) * 0.035 * run + Math.cos(m * 2) * 0.012 * loco * (1 - run), p.hz);
     r.fk(b.hips, p.tilt + p.lean * 0.25, p.hip + Math.sin(m) * 0.1 * loco * (1 - run * 0.4), Math.cos(m) * 0.03 * loco); r.fk(b.spine, p.lean * 0.5 + br, p.sp * 0.5 - Math.sin(m) * 0.09 * loco, p.side * 0.5); r.fk(b.chest, p.lean * 0.4 - br - 0.05, p.sp * 0.5 - Math.sin(m) * 0.07 * loco, p.side * 0.5);
     const hy = clamp(p.hy - p.hip * 0.9 - p.sp * 0.9, -1.15, 1.15); r.fk(b.neck, p.hp * 0.4 + p.lean * -0.3, hy * 0.42, 0); r.fk(b.head, p.hp * 0.6 - p.lean * 0.3 + 0.03, hy * 0.58, 0);
@@ -114,7 +128,7 @@ export class ToreroModel {
     this.cloth(st, dt, bodies, wind);
   }
   cloth(st, dt, bodies, wind) {
-    if (this.tool === 'none') { return; } const y = this.yaw + this.p.spin, c0 = _b1; c0.a.copy(this.group.position).setY(0.25); c0.b.copy(this.group.position).setY(1.35); c0.r = 0.17 * this.group.scale.x; const bd = [c0, ...bodies];
+    if (this.tool === 'none') { return; } if (st.suelta) { const c = this.tool === 'capote' ? this.capote : this.tool === 'muleta' ? this.muleta : null; if (c) { c.suelta(dt, bodies, wind, this.t); if (c === this.muleta) { c.borde(this.A, this.B); this.pose(this.stick, _v2.lerpVectors(this.A, this.B, 0.5), _d.subVectors(this.B, this.A)); } } const w = this.sword; if (w.visible) { this.caeE = (this.caeE || 0) + dt; w.position.y = Math.max(0.02, w.position.y - this.caeE * 9 * dt); if (w.position.y <= 0.03) { _d.set(0, 1, 0).applyQuaternion(w.quaternion).setY(0.01).normalize(); this.pose(w, w.position, _d); } } this.suelto = true; return; } if (this.suelto) { this.suelto = false; this.caeE = 0; if (this.capote) this.capote.first = this.muleta.first = true; } const y = this.yaw + this.p.spin, c0 = _b1; c0.a.copy(this.group.position).setY(0.25); c0.b.copy(this.group.position).setY(1.35); c0.r = 0.17 * this.group.scale.x; const bd = [c0, ...bodies];
     if (this.tool === 'capote') { this.capote.update(dt, this.gR, this.gL, bd, wind, this.t); this.sword.visible = false; return; }
     if (this.tool === 'estoque') { this.pose(this.sword, this.gR, _v.set(Math.sin(y) , -0.12, Math.cos(y))); return; }
     const act = st.act, sd = st.side || 1, th = st.theta ?? 0.6, th2 = act === 'molinete' ? 1.2 : th; const inL = act ? (act === 'cambio' ? (st.p > 0.5 ? sd < 0 : sd > 0) : act === 'perfilar' || act === 'volapie' || act === 'desplante' || (['derechazo', 'natural', 'trincherazo', 'redondo', 'pecho', 'molinete', 'manoletina'].includes(act) && sd > 0)) : false;
@@ -129,4 +143,4 @@ export class ToreroModel {
   pose(o, pos, dir) { o.position.copy(pos); o.quaternion.setFromUnitVectors(UP, _v3.copy(dir).normalize()); }
   show(x) { this.group.visible = x; if (this.capote) { this.capote.group.visible = x && this.tool === 'capote'; this.muleta.group.visible = x && this.tool === 'muleta'; } this.stick.visible = x && this.tool === 'muleta'; this.sword.visible = x && (this.tool === 'muleta' || this.tool === 'estoque'); }
 }
-const _q = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _ax = v(0, 0, 0), _a = v(0, 0, 0), _c = v(0, 0, 0), _d = v(0, 0, 0), _v = v(0, 0, 0), _v2 = v(0, 0, 0), _v3 = v(0, 0, 0), _e = new THREE.Euler(), UP = v(0, 1, 0), BK = v(0, 0, -1), _b1 = { a: v(0, 0, 0), b: v(0, 0, 0), r: 0.17 };
+const _q = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _ax = v(0, 0, 0), _a = v(0, 0, 0), _c = v(0, 0, 0), _d = v(0, 0, 0), _v = v(0, 0, 0), _v2 = v(0, 0, 0), _v3 = v(0, 0, 0), _e = new THREE.Euler(), UP = v(0, 1, 0), EX = v(1, 0, 0), BK = v(0, 0, -1), _b1 = { a: v(0, 0, 0), b: v(0, 0, 0), r: 0.17 };

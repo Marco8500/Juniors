@@ -1,6 +1,7 @@
 // Núcleo de la lidia: física y comportamiento del toro, suertes, temple y valoración.
 // Sin dependencias gráficas para poder probarlo en Node.
 import { SUERTES } from './data.js';
+import { Contacto, R_TORERO } from './contacto.js';
 const { sin, cos, hypot, atan2, max, min, abs, exp, PI } = Math;
 export const clamp = (x, a = 0, b = 1) => min(b, max(a, x));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -16,7 +17,7 @@ export class Lidia {
     this.toroD = toro; this.st = torero.st; this.plaza = plaza; this.dif = DIFICULTAD[dificultad]; this.r = semilla(seed); this.R = plaza.r; this.ex = plaza.ex || 1; this.ev = []; this.t = 0;
     const a = toro, n = (k) => a[k] / 100;
     this.B = { x: 0, z: -(this.R - 2.5), h: 0, v: 0, turn: 0, st: 'fuera', tS: 0, low: 0.1, yaw: 0, toss: 0, energia: 1, fuerza0: n('fuerza'), bravura: n('bravura'), nobleza: n('nobleza'), mov: n('movilidad'), sentido: n('sentido') * this.dif.peligro, fijeza: 0.4, castigo: 0, aprendido: 0, esc: 1, mole: 0 };
-    this.T = { x: 3, z: 3, h: PI, v: 0, act: null, p: 0, side: 1, theta: TH0, handY: 0.92, st: 'libre', tS: 0, look: 0, rad: 1.15, inv: 0, salud: 100 };
+    this.T = { x: 3, z: 3, h: PI, v: 0, act: null, p: 0, side: 1, theta: TH0, handY: 0.92, st: 'libre', tS: 0, look: 0, rad: 1.15, inv: 0, salud: 100, f: null, alto: 0.99, vuelco: 0, rueda: 0, rv: 0 }; this.rT = R_TORERO; this.sustos = 0;
     this.P = null; this.tool = 'capote'; this.pases = []; this.serie = []; this.series = []; this.tUlt = -99; this.emocion = 8; this.cogidas = 0; this.quieto = 0; this.input = { mx: 0, mz: 0, run: false, hold: false, up: false, side: 0 }; this.ligar = 0;
   }
   emit(t, d = {}) { this.ev.push({ t, ...d }); }
@@ -29,7 +30,7 @@ export class Lidia {
 
   // ---- Órdenes del jugador ----
   suerte(id, side) {
-    const T = this.T, S = SUERTES[id]; if (!S || S.t !== this.tool || ['caido', 'matar'].includes(T.st)) return false; if (this.T.st === 'levantar') return false;
+    const T = this.T, S = SUERTES[id]; if (!S || S.t !== this.tool || ['caido', 'matar', 'susto'].includes(T.st)) return false; if (this.T.st === 'levantar') return false;
     if (S.mec === 'adorno') return this.desplante();
     if (this.P) { // segunda acción dentro del pase
       if (id === 'cambio' && ['derechazo', 'natural'].includes(this.P.id) && !this.P.cambio) return this.cambioMano();
@@ -70,6 +71,7 @@ export class Lidia {
         if (P) { rate = 2.6 + B.nobleza * 1.8; { const vn = (TH1 - TH0) / P.dur * 1.12; tv = clamp(vn + (gap - 0.55) * 2.4, 0.7, vmax * 0.8); } if (B.vicio === 'corto' && T.p > 0.4) tv *= 0.7; if (B.vicio === 'derrote' && !P.derr && T.p > 0.4) { P.derr = true; B.toss = 1; this.emit('derrote'); if (gap < 0.85) this.enganchon(P, 0.8); P.banda *= 0.7; } }
         if (!P && usa && gap < 2.3) this.jurisdiccion(gap); if (!usa) { if (B.tS > 4.5 || (d > 4 && abs(off) > 2)) this.sale(); if (['caido'].includes(T.st)) this.sale(); } if (usa && !P && B.tS > 8) { B.st = 'mira'; B.tS = 0; } if (!P && usa && abs(off) > 1.9 && gap < 3) this.sale(); break; }
       case 'sale': { tv = vmax * lerp(0.75, 0.25, clamp(B.tS / 1.2)); th = B.hS; low = 0.25; const L = (B.largo || 1) * (this.tool === 'muleta' ? 0.75 : 1); if (B.tS > 0.55 * L + 0.25) { th = toT; rate = 2.5 + B.bravura * 0.9 + this.ligar; tv = 2.3; if (abs(wrap(toT - B.h)) < 0.35) { B.st = 'mira'; B.tS = this.ligar * 0.7; } } if (B.tS > 5) { B.st = 'mira'; B.tS = 0; } break; }
+      case 'prende': case 'cornea': case 'quite': { const o = B.st === 'quite' ? this.toroQuite(B) : this.toroCogida(dt, B, T); ({ tv, th, low, yaw, rate } = o); break; }
       case 'guiado': { th = atan2(B.gx - B.x, B.gz - B.z); const g = hypot(B.gx - B.x, B.gz - B.z); tv = g > 0.4 ? min(B.gv || 3, g * 2 + 0.6) : 0; if (g <= 0.45) { th = B.gh ?? B.h; if (!B.lleg) { B.lleg = true; this.emit('llega'); } } low = B.glow || 0.1; rate = 3; break; }
       case 'quieto': { tv = 0; low = B.glow ?? 0.3; break; }
       case 'muerto': { tv = 0; B.down = 1; low = 0.4; break; }
@@ -118,26 +120,20 @@ export class Lidia {
     if (T.st === 'cite') { const k = 1 - exp(-5 * dt); T.h = wrap(T.h + wrap(toB - T.h) * (d > 2.6 || B.st !== 'embiste' ? k : 0)); T.v = 0; if (m > 0.15) { const s = 0.95; tv = s * m; T.x += I.mx * s * dt; T.z += I.mz * s * dt; T.v = tv; this.quieto = 0; if (I.run) { T.st = 'libre'; T.act = null; } } else this.quieto += dt; }
     else if (T.st === 'libre') { const vm = I.run ? 5.6 : 2.3; tv = vm * m; T.v += clamp(tv - T.v, -14 * dt, 11 * dt); if (m > 0.1) { const a = atan2(I.mx, I.mz); T.x += I.mx / max(m, 0.001) * T.v * dt; T.z += I.mz / max(m, 0.001) * T.v * dt; const near = d < 9 && !I.run, back = near && cos(wrap(a - toB)) < -0.2; T.back = back; const f = near ? toB + clamp(wrap(a - toB), -0.6, 0.6) * (back ? 0 : 1) : a; T.h = wrap(T.h + wrap(f - T.h) * (1 - exp(-10 * dt))); this.quieto = 0; } else { T.v = max(0, T.v - 14 * dt); if (d < 16) T.h = wrap(T.h + wrap(toB - T.h) * (1 - exp(-4 * dt))); this.quieto += dt; } T.look = clamp(wrap(toB - T.h), -1, 1); }
     else if (T.st === 'adorno') { T.p = clamp(T.tS / 3); T.v = 0; if (this.desp.pel && T.tS > 1.5) { this.desp.pel = false; this.arranca(true); T.st = 'libre'; T.act = null; this.emit('aviso', { m: '¡Se arranca!' }); } else if (T.tS >= 3) { T.st = 'libre'; T.act = null; T.p = 0; const q = clamp(4.2 + this.desp.dom * 5 + this.st.valor / 100 - (this.pases.filter((p) => p.id === 'desplante').length) * 2.2, 1, 9.5), z = {}; for (const c of CATS) z[c] = q; const pz = { id: 'desplante', n: 'Desplante', t: 'muleta', q, v: z, minC: 1, tm: this.t, lim: true }; this.pases.push(pz); this.emocion = clamp(this.emocion + (q - 4) * 2, 0, 100); this.emit('valor', { pz, serie: 0, ole: q > 5 }); } }
-    else if (T.st === 'caido') { T.v = 0; T.y = max(0, (T.vy = (T.vy || 0) - 9.8 * dt) * dt + (T.y || 0)); if (T.y > 0) { T.x += T.kx * dt; T.z += T.kz * dt; } if (T.tS > 2.3) { T.st = 'levantar'; T.act = null; T.tS = 0; T.inv = 3; } }
-    else if (T.st === 'levantar') { if (T.tS > 1.2) T.st = 'libre'; }
+    else if (T.st === 'susto') this.pasoSusto(dt); else if (T.st === 'caido') this.pasoCaido(dt); else if (T.st === 'levantar') this.pasoLevantar();
     this.inside(T, 0.55);
   }
-  colision() {
-    const T = this.T, B = this.B; if (['fuera', 'muerto', 'quieto', 'guiado'].includes(B.st) || ['caido', 'matar'].includes(T.st) || T.inv > 0) return; const c = this.holgura(); if (c > 0) return;
-    const k = hypot(T.x - B.x, T.z - B.z) || 1; if (B.v > 1.9 && (this.P ? c < -0.1 : true)) { // cogida
-      const g = clamp((B.v - 1.5) / 5 + B.toroPeso * 0.1 || 0.4); this.cogidas++; const dn = (10 + 24 * g * (0.6 + this.r() * 0.8)) * (this.dif.peligro * 0.5 + 0.5); T.salud = max(0, T.salud - dn); if (this.P) { this.P.enganche += 1; this.P = null; } this.serie = []; T.st = 'caido'; T.act = 'caido'; T.tS = 0; T.y = 0.05; T.vy = 2.4 + g * 1.8; const s = ((T.x - B.x) * cos(B.h) - (T.z - B.z) * sin(B.h)) > 0 ? 1 : -1; T.kx = sin(B.h) * 1.8 + cos(B.h) * s * 1.5; T.kz = cos(B.h) * 1.8 - sin(B.h) * s * 1.5; B.toss = 1; this.emocion = clamp(this.emocion + 4, 0, 100); this.emit('cogida', { dn, salud: T.salud }); this.sale(); this.avisado = false;
-    } else { const nx = (T.x - B.x) / k, nz = (T.z - B.z) / k; T.x += nx * -c * 0.4; T.z += nz * -c * 0.4; }
-  }
   step(dt) {
-    this.t += dt; const sub = Math.ceil(dt / 0.0125), h = dt / sub; for (let i = 0; i < sub; i++) { this.bull(h); this.torero(h); this.colision(); if (['caido', 'levantar'].includes(this.T.st) && ['embiste', 'mira', 'anda'].includes(this.B.st)) { this.B.st = 'sale'; this.B.tS = 0; this.B.hS = atan2(this.B.x - this.T.x, this.B.z - this.T.z); } }
+    this.t += dt; const sub = Math.ceil(dt / 0.0125), h = dt / sub; for (let i = 0; i < sub; i++) { this.bull(h); this.torero(h); if (['caido', 'levantar'].includes(this.T.st) && ['embiste', 'pase', 'mira', 'anda', 'parado'].includes(this.B.st)) { this.B.st = 'cornea'; this.B.tS = 0; } this.colision(h); this.cuadrilla(h); this.colision(h); }
     this.emocion = max(0, this.emocion - dt * (this.t - this.tUlt > 9 ? 0.5 : 0.12)); if (this.serie.length && this.t - this.tUlt > 7) this.serieFin();
   }
   // ---- Nota de la faena: siempre la misma para la misma actuación ----
   nota(estocada = null) {
     const ps = this.pases, m = {}, w = (p) => SUERTES[p.id].val * (p.t === 'muleta' ? 1.25 : 0.75); const W = ps.reduce((a, p) => a + w(p), 0) || 1; for (const c of CATS) m[c] = ps.reduce((a, p) => a + p.v[c] * w(p), 0) / W; const dis = new Set(ps.filter((p) => p.q > 4).map((p) => p.id)).size; m.variedad = 10 * clamp(dis / 9); m.conexion = clamp(this.emocion / 9.2, 0, 10); const q = ps.reduce((a, p) => a + p.q * w(p), 0) / W, vol = clamp(ps.filter((p) => p.q > 4).length / 20), lig = clamp(this.series.filter((s) => s.n >= 3 && s.q > 5).length / 4);
-    let nota = ps.length ? (q * 0.6 + m.conexion * 0.2 + m.variedad * 0.09 + lig * 10 * 0.11) * (0.42 + 0.58 * vol) - this.cogidas * 0.25 - (this.avisos || 0) * 0.35 : 0; nota = clamp(nota, 0, 10); const total = estocada === null ? nota : clamp(nota * 0.76 + estocada * 0.24, 0, 10); return { cats: m, faena: nota, total, estocada, pases: ps.length, series: this.series.length, mejor: ps.reduce((a, p) => (p.q > (a?.q || 0) ? p : a), null) };
+    let nota = ps.length ? (q * 0.6 + m.conexion * 0.2 + m.variedad * 0.09 + lig * 10 * 0.11) * (0.42 + 0.58 * vol) - this.cogidas * 0.25 - min(0.4, this.sustos * 0.05) - (this.avisos || 0) * 0.35 : 0; nota = clamp(nota, 0, 10); const total = estocada === null ? nota : clamp(nota * 0.76 + estocada * 0.24, 0, 10); return { cats: m, faena: nota, total, estocada, pases: ps.length, series: this.series.length, mejor: ps.reduce((a, p) => (p.q > (a?.q || 0) ? p : a), null) };
   }
 }
+Object.assign(Lidia.prototype, Contacto);
 // Trofeos deterministas en función de la nota, la espada y la exigencia de la plaza
 export function trofeos(n, plaza, intentos = 1) {
   const u = (plaza.exig - 60) / 100, t = n.total, e = n.estocada ?? 0; let or = 0, rabo = false, pet = false; if (e >= 3.5 && intentos <= 2) { if (t >= 6.2 + u) pet = true; if (t >= 6.5 + u) or = 1; if (t >= 7.7 + u && intentos === 1) or = 2; if (t >= 8.9 + u * 0.6 && e >= 7.5 && intentos === 1) { or = 2; rabo = true; } } const res = rabo ? 'Dos orejas y rabo' : or === 2 ? 'Dos orejas' : or === 1 ? 'Una oreja' : pet ? 'Vuelta al ruedo tras petición' : t >= 5.2 ? 'Ovación con saludos' : t >= 4 ? 'Palmas' : t >= 2.6 ? 'Silencio' : 'Pitos'; return { orejas: or, rabo, peticion: pet || or > 0, res };
@@ -153,6 +149,6 @@ export class Piloto {
     const L = this.L, I = L.input, T = L.T, B = L.B; this.t -= dt; I.mx = I.mz = 0; I.run = false; I.up = false; I.side = 0;
     if (L.P) { const P = L.P, S = SUERTES[P.id], g = P.gap ?? 1; if (P !== this.uP) { this.uP = P; this.e = (this.r() - 0.5) * 2 * (1 - this.hab); } if (S.mec === 'soltar') I.hold = T.p < 0.7 + (this.e || 0) * 0.4; else I.hold = this.fijo || P.x + P.u * 0.32 < this.e * 1.1 + 0.02; if (B.vicio === 'cuela' && this.hab > 0.4) I.side = T.side; if (S.mec === 'subir') { I.up = T.p > 0.58; } if (S.mec === 'toque' && !P.tocado && g < 1.05) L.toque(); return; } I.hold = !!this.fijo;
     if (T.st === 'cite') { const [nx, nz] = L.nose(), [lx, lz] = L.lure(), g = hypot(nx - lx, nz - lz), S = SUERTES[T.act]; if (B.st === 'embiste' && !B.cuerpo) { if (S.mec === 'toque') { if (g < 1.08 + (this.e || 0)) L.toque(); } else I.hold = this.fijo || g < 1.35 + (this.e || 0) * 0.8; } else if (this.t <= 0 && ['mira', 'parado', 'anda'].includes(B.st)) { this.t = 1.1; L.toqueCite(); if (L.dist > 9) { L.soltarCite(); } } return; }
-    if (T.st !== 'libre') return; const d = L.dist, a = atan2(B.x - T.x, B.z - T.z); if (B.st === 'embiste' && B.cuerpo) { L.suerte(lista[0]); B.cuerpo = this.r() > 0.75; return; } if (['salida', 'fuera'].includes(B.st)) return; const opt = L.serie.length ? 3.2 : 5.5; if (d > opt + 1.5) { I.mx = sin(a) * 0.9; I.mz = cos(a) * 0.9; } else if (d < 2) { I.mx = -sin(a); I.mz = -cos(a); } else if (['mira', 'parado', 'anda', 'sale'].includes(B.st) && this.t <= 0) { const s = L.serie.length; const id = s >= 5 ? lista[lista.length - 1] : lista[Math.floor(this.n / 6) % (lista.length - 1)]; this.n++; this.t = 0.5; L.suerte(id); }
+    if (T.st !== 'libre' || ['cornea', 'prende', 'quite'].includes(B.st)) return; const d = L.dist, a = atan2(B.x - T.x, B.z - T.z); if (B.st === 'embiste' && B.cuerpo) { L.suerte(lista[0]); B.cuerpo = this.r() > 0.75; return; } if (['salida', 'fuera'].includes(B.st)) return; const opt = L.serie.length ? 3.2 : 5.5; if (d > opt + 1.5) { I.mx = sin(a) * 0.9; I.mz = cos(a) * 0.9; } else if (d < 2) { I.mx = -sin(a); I.mz = -cos(a); } else if (['mira', 'parado', 'anda', 'sale'].includes(B.st) && this.t <= 0) { const s = L.serie.length; const id = s >= 5 ? lista[lista.length - 1] : lista[Math.floor(this.n / 6) % (lista.length - 1)]; this.n++; this.t = 0.5; L.suerte(id); }
   }
 }
