@@ -7,12 +7,27 @@ P, I = glb(R + '/fuentes/toro_cc0.glb'); P[:, 1] -= P[:, 1].min(); P[:, 2] = P[:
 # astas: pieza aparte (cambian con la encornadura); el resto queda con la cepa cerrada
 asta = lambda Q: (np.abs(Q[:, 0]) > 0.133) & (Q[:, 1] > 1.352) & (Q[:, 2] > 0.86)
 ha = asta(P)[I].all(1); HP, HI = compactar(P, I[ha]); BP, BI = compactar(P, I[~ha])
+def cepas(P, I, tapa):
+    """Iguala el borde cortado del nacimiento del asta y, en la cabeza, lo cierra con un rodete de piel."""
+    E = np.vstack([I[:, [0, 1]], I[:, [1, 2]], I[:, [2, 0]]]); S = {tuple(e) for e in E}; nxt = {a: b for a, b in S if (b, a) not in S and np.abs(P[a, 0]) > .1 and P[a, 1] > 1.3 and P[a, 2] > .84}; P = P.copy(); I = [I]; extra = []
+    while nxt:
+        a0 = next(iter(nxt)); L = [a0]; b = nxt.pop(a0)
+        while b != a0 and b in nxt: L.append(b); b = nxt.pop(b)
+        if len(L) < 6: continue
+        L = np.array(L); s = np.sign(P[L, 0].mean()); Q = P[L]; c = Q.mean(0); eje = np.array([s * .93, .30, .05]); eje /= np.linalg.norm(eje); D = Q - c; D -= (D @ eje)[:, None] * eje; r = np.linalg.norm(D, axis=1); u = np.array([0, 0, 1.]) - eje[2] * eje; u /= np.linalg.norm(u); w = np.cross(eje, u); g = np.arctan2(D @ w, D @ u); g = np.unwrap(g); g = g[0] + np.linspace(0, 1, len(L), endpoint=False) * np.sign(g[-1] - g[0]) * 2 * np.pi; R0 = np.median(r); print('cepa', len(L), 'radio', R0.round(3), c.round(3))
+        P[L] = c + (np.cos(g)[:, None] * u * 1.05 + np.sin(g)[:, None] * w) * R0
+        if tapa:
+            for k, (e, h) in enumerate(((.86, .014), (.55, .016))):
+                n0 = len(P); P = np.vstack([P, c + (P[L] - c) * e + eje * h]); M = np.arange(n0, n0 + len(L)); prev = L if k == 0 else prev; sg = np.roll(np.arange(len(L)), -1); I.append(np.c_[prev[sg], prev, M]); I.append(np.c_[prev[sg], M, M[sg]]); prev = M
+            P = np.vstack([P, c + eje * .016]); I.append(np.c_[prev[sg], prev, np.full(len(L), len(P) - 1)])
+    return P, np.vstack(I)
+BP, BI = cepas(BP, BI, True); HP, HI = cepas(HP, HI, False)
 B1, J1 = loop(BP, BI); B1 = suaviza(B1, J1, 1, 0.35)
 HP2, HI2 = loop(HP, HI)
 def recorrido(P, I):
     A = vecinos(len(P), I).tocoo(); G = sparse.csr_matrix((np.linalg.norm(P[A.row] - P[A.col], axis=1), (A.row, A.col)), shape=A.shape); u = np.zeros(len(P))
     for s in (1, -1):
-        m = P[:, 0] * s > 0; d = dijkstra(G, indices=np.where(m & (np.abs(P[:, 0]) < 0.142))[0], min_only=True); u[m] = d[m] / d[m][np.isfinite(d[m])].max()
+        m = P[:, 0] * s > 0; d = dijkstra(G, indices=np.where(m & (np.abs(P[:, 0]) < np.abs(P[m, 0]).min() + 0.02))[0], min_only=True); u[m] = d[m] / d[m][np.isfinite(d[m])].max()
     return np.clip(np.nan_to_num(u), 0, 1)
 def permite(n, p):
     x, y, z = p.T; lado = x > -0.012 if n.endswith('L') else x < 0.012 if n.endswith('R') else np.ones(len(p), bool)

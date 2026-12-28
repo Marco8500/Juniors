@@ -50,7 +50,7 @@ export function archMaterial() {
   return m;
 }
 function sandMaterial(albero, r, ex, hi) {
-  const m = new THREE.MeshStandardMaterial({ color: albero, roughness: 0.96 }), cv = document.createElement('canvas'); cv.width = cv.height = hi ? 2048 : 1024; const cx = cv.getContext('2d'); cx.fillStyle = '#808080'; cx.fillRect(0, 0, cv.width, cv.width);
+  const m = new THREE.MeshStandardMaterial({ color: new THREE.Color(albero).lerp(new THREE.Color('#b59a78'), 0.38), roughness: 0.96 }), cv = document.createElement('canvas'); cv.width = cv.height = hi ? 2048 : 1024; const cx = cv.getContext('2d'); cx.fillStyle = '#808080'; cx.fillRect(0, 0, cv.width, cv.width);
   const tr = new THREE.CanvasTexture(cv); tr.anisotropy = 4; const U = { st: { value: sandTex(1024) }, nt: { value: noiseTex() }, tr: { value: tr }, R: { value: r }, ex: { value: ex }, wet: { value: 0 } }; m.userData = { U, cx, cv, tr, r: r + 1 };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xyz;');
@@ -161,8 +161,8 @@ export function clearSand(root) { const { cx, cv, tr } = root.userData.sand.user
 // ---------- Cielo ----------
 export const HORAS = {
   manana: { sun: [0.9, 0.62], sc: '#fff1da', si: 3.6, top: '#2f6fb8', hor: '#bcd6ea', cloud: 0.35, amb: 0.75, exp: 0.86, fog: '#cfdde6' },
-  tarde: { sun: [2.35, 0.72], sc: '#ffe9c8', si: 4.0, top: '#2867b0', hor: '#c6d8e4', cloud: 0.28, amb: 0.7, exp: 0.84, fog: '#d5dde0' },
-  ocaso: { sun: [2.2, 0.36], sc: '#ffc084', si: 3.7, top: '#3f6399', hor: '#efc398', cloud: 0.5, amb: 0.7, exp: 0.95, fog: '#e6bd96' },
+  tarde: { sun: [2.35, 0.72], sc: '#fff0db', si: 4.0, top: '#2867b0', hor: '#c6d8e4', cloud: 0.28, amb: 0.7, exp: 0.84, fog: '#d5dde0' },
+  ocaso: { sun: [2.2, 0.42], sc: '#ffd2a0', si: 3.8, top: '#3f6399', hor: '#efc398', cloud: 0.5, amb: 0.7, exp: 0.95, fog: '#e6bd96' },
   nublado: { sun: [2.3, 0.85], sc: '#eef0f2', si: 1.7, top: '#8796a5', hor: '#c3cbd1', cloud: 1, amb: 1.15, exp: 0.95, fog: '#bfc7cc' },
   noche: { sun: [2.5, 1.05], sc: '#fff0d4', si: 3.0, top: '#050912', hor: '#1a2234', cloud: 0.1, amb: 0.42, exp: 1.0, fog: '#0c111c', night: 1 },
   cubierta: { sun: [2.5, 1.2], sc: '#fff4e2', si: 2.5, top: '#6f8296', hor: '#c9d1d6', cloud: 0.7, amb: 1.0, exp: 0.95, fog: '#c9cfd2' },

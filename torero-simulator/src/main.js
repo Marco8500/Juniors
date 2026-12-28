@@ -13,7 +13,7 @@ import { PLAZAS, TOREROS, GANADERIAS, by, crearToro } from './data.js';
 import { semilla } from './sim.js';
 import { UI } from './ui.js';
 const v3 = (x, y, z) => new THREE.Vector3(x, y, z), espera = (ms) => new Promise((r) => setTimeout(r, ms)), pinta = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
-const CAMS = ['tercera', 'lateral', 'cercana', 'panoramica', 'primer', 'toro', 'cine'];
+const CAMS = ['tercera', 'lateral', 'tele', 'cercana', 'panoramica', 'primer', 'toro', 'cine'];
 
 class App {
   constructor() { this.save = cargar(); this.audio = new Audio(); this.audio.setVol(this.save.ajustes.vol); this.dir = null; this.vit = { modo: 'menu', t: 0, yaw: 0, pitch: 0 }; this.cola = []; this.fotos = new Map(); this.pausado = false; }

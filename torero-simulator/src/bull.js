@@ -10,15 +10,15 @@ const LEGS = [['FL', 'shoulderL', 'forearmL', 'cannonFL', 'hoofFL'], ['FR', 'sho
 const OFF = { FL: [0.25, 0.5, 0.42], FR: [0.75, 0, 0.55], HL: [0, 0, 0], HR: [0.5, 0.5, 0.13] };
 
 // Encornaduras: se deforma el asta base a lo largo de su recorrido (u: 0 cepa, 1 pitón)
-const ASTAS = { abierto: [0.11, -0.05, 0.0, 1], veleto: [-0.01, 0.07, -0.05, 1], cornidelantero: [-0.03, -0.13, 0.13, 0.95], gacho: [0.03, -0.27, 0.07, 1], astifino: [0.02, -0.03, 0.04, 0.8] };
+const ASTAS = { abierto: [0.11, -0.05, 0.0, 1], veleto: [-0.01, 0.07, -0.05, 1], cornidelantero: [-0.05, -0.08, 0.08, 0.95], gacho: [0.03, -0.27, 0.07, 1], astifino: [0.02, -0.03, 0.04, 0.8] };
 const HC = ['#9b8b68', '#d9ccae', '#2b241d'].map((c) => new THREE.Color(c)), _hc = new THREE.Color();
 function hornGeo(base, type, len, seed) {
-  const g = new THREE.BufferGeometry(), P = base.attributes.position.array.slice(), u = base.attributes.ao.array, o = ASTAS[type] || ASTAS.astifino, col = new Float32Array(P.length), B = 24, C = [new Float32Array(B * 3), new Float32Array(B * 3)], n = [new Float32Array(B), new Float32Array(B)]; const k = u.length;
+  const g = new THREE.BufferGeometry(), P = base.attributes.position.array.slice(), u = base.attributes.ao.array, o = ASTAS[type] || ASTAS.astifino, col = new Float32Array(P.length), B = 16, C = [new Float32Array(B * 3), new Float32Array(B * 3)], n = [new Float32Array(B), new Float32Array(B)]; const k = u.length;
   for (let i = 0; i < k; i++) { const s = P[i * 3] > 0 ? 0 : 1, b = Math.min(B - 1, Math.floor((u[i] / 254) * B)); n[s][b]++; for (let a = 0; a < 3; a++) C[s][b * 3 + a] += P[i * 3 + a]; }
   for (let s = 0; s < 2; s++) for (let b = 0; b < B; b++) for (let a = 0; a < 3; a++) C[s][b * 3 + a] /= n[s][b] || 1;
   for (let i = 0; i < k; i++) {
-    const s = P[i * 3] > 0 ? 0 : 1, sg = s ? -1 : 1, t = u[i] / 254, f = clamp(t * B - 0.5, 0, B - 1.001), b = Math.floor(f), w = Math.pow(t, 1.5), r = lerp(1.04, o[3] * 0.92, smooth(0, 0.4, t)), as = 1 + (s ? -1 : 1) * ((seed % 7) - 3) * 0.012;
-    for (let a = 0; a < 3; a++) { const c = lerp(C[s][b * 3 + a], C[s][(b + 1) * 3 + a], f - b), c0 = C[s][a], d = P[i * 3 + a] - c, L = lerp(1, len * as, smooth(0, 0.25, t)); P[i * 3 + a] = c0 + (c - c0) * L + d * r + o[a] * w * (a ? 1 : sg) - (a ? 0 : sg * 0.05 * (1 - smooth(0, 0.1, t))); }
+    const s = P[i * 3] > 0 ? 0 : 1, sg = s ? -1 : 1, t = u[i] / 254, f = clamp(t * B - 0.5, 0, B - 1.001), b = Math.floor(f), w = Math.pow(t, 1.5), r = lerp(0.84, o[3] * 0.92, smooth(0, 0.4, t)), as = 1 + (s ? -1 : 1) * ((seed % 7) - 3) * 0.012;
+    for (let a = 0; a < 3; a++) { const c = lerp(C[s][b * 3 + a], C[s][(b + 1) * 3 + a], f - b), c0 = C[s][a], d = P[i * 3 + a] - c, L = lerp(1, len * as, smooth(0, 0.25, t)); P[i * 3 + a] = c0 + (c - c0) * L + d * r + o[a] * w * (a ? 1 : sg) - (a ? 0 : sg * 0.022 * (1 - smooth(0, 0.1, t))); }
     _hc.copy(HC[0]).lerp(HC[1], smooth(0.02, 0.2, t)).lerp(HC[2], smooth(0.62, 0.9, t)); const v2 = 1 - 0.1 * (0.5 + 0.5 * Math.sin(t * 150)) * smooth(0.3, 0.05, t); col[i * 3] = _hc.r * v2; col[i * 3 + 1] = _hc.g * v2; col[i * 3 + 2] = _hc.b * v2;
   }
   g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(base.index); g.computeVertexNormals(); return g;
