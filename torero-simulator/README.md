@@ -28,6 +28,9 @@ Parámetros de URL: `?calidad=0..3`, `?plaza=ventas`.
 | `src/career.js`, `src/save.js` | Carrera, festejos y guardado en localStorage |
 | `src/data.js` | Toreros, plazas, ganaderías, ferias, suertes, desafíos |
 | `src/engine.js`, `src/plaza.js`, `src/materials.js` | Render, plazas, público y materiales |
+| `src/sombra.js` | Sombra fija de la plaza (una sola vez) y sombra móvil de los personajes |
+| `src/gentio.js` | Público lejano: láminas reveladas desde los modelos 3D |
+| `src/contacto.js` | Contacto físico toro-torero: susto, cogida, volteo y cuadrilla al quite |
 | `src/torero.js`, `src/bull.js`, `src/cloth.js` | Personajes, animación y telas |
 | `src/ui.js`, `src/input.js`, `src/audio.js` | Interfaz, controles y sonido |
 | `tools/toro.py`, `torero.py`, `publico.py`, `caballo.py` | Construyen `public/models/*.bin` a partir de las mallas de origen |
@@ -43,5 +46,8 @@ Parámetros de URL: `?calidad=0..3`, `?plaza=ventas`.
 - Tipografías: Bodoni Moda y Barlow Condensed (OFL).
 
 ## Pendiente de comprobar
+
+- Fotogramas por segundo en teléfonos reales: el juego se adapta a pantallas de 60, 90 y 120 Hz, pero aquí solo se ha medido con gráficos por software.
+- Estatura, complexión y rasgos de los toreros son aproximaciones de diseño: no se han encontrado medidas publicadas.
 
 Fluidez en tarjetas gráficas y móviles reales, y escucha del sonido: el desarrollo se probó en un navegador sin tarjeta gráfica ni altavoces.

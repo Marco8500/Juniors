@@ -84,7 +84,7 @@ export const Contacto = {
       // los otros dos van a por el compañero
       const libre = dBT > 3.4 || B.st === 'quite' && dBT > 2.6; let listo = 0; const sh = sin(T.h), ch = cos(T.h);
       for (const [p, s] of [[a, 1], [b, -1]]) {
-        const L = T.f === 'carga' ? [s * 0.5, s > 0 ? 0.42 : -0.2, T.h, 'lleva'] : T.f === 'arriba' ? [s * 0.56, 0.08, wrap(T.h - s * PI / 2), 'ayuda'] : [s * 0.46, 0.98, wrap(T.h + PI), 'arrastra'], tx = T.x + sh * L[1] + ch * L[0], tz = T.z + ch * L[1] - sh * L[0]; p.side = s;
+        const L = T.f === 'carga' ? [s * 0.47, s > 0 ? 0.3 : -0.16, wrap(T.h - s * 1.05), 'lleva'] : T.f === 'arriba' ? [s * 0.56, 0.08, wrap(T.h - s * PI / 2), 'ayuda'] : [s * 0.46, 0.98, wrap(T.h + PI), 'arrastra'], tx = T.x + sh * L[1] + ch * L[0], tz = T.z + ch * L[1] - sh * L[0]; p.side = s;
         if (T.f === 'prendido' || T.f === 'vuelo' || (T.f === 'suelo' && !libre)) { const m = atan2(T.x - B.x, T.z - B.z) + s * 0.6; this.ve(p, T.x + sin(m) * 3.6, T.z + cos(m) * 3.6, 6.4, dt, atan2(T.x - p.x, T.z - p.z)); }
         else { const d = this.ve(p, tx, tz, 6.4, dt, L[2]); if (d < 0.5) { p.suelto = true; p.act = L[3]; p.p = T.f === 'suelo' ? clamp(T.fT) : 1; p.h = wrap(p.h + wrap(L[2] - p.h) * (1 - exp(-10 * dt))); if (T.f === 'arrastre') { p.back = true; p.v = 1.3; } listo++; } }
       }
