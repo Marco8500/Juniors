@@ -8,7 +8,7 @@ export const PICO = 0.644; // ángulo, desde el centro del capote, al que está 
 
 // Giro del cuerpo respecto a como citó. En la chicuelina y el molinete, contrario al viaje; en los remates, con el toro
 const GIROS = {
-  chicuelina: (p) => -0.7 * PI * S(0.24, 1, p), galleo: (p) => -TAU * S(0.25, 0.85, p), molinete: (p) => -TAU * S(0.2, 0.9, p), manoletina: (p) => S(0.65, 1, p) * 1.2,
+  chicuelina: (p) => -0.7 * PI * S(0.24, 1, p), molinete: (p) => -TAU * S(0.2, 0.9, p), manoletina: (p) => S(0.65, 1, p) * 1.2,
   revolera: (p) => PI * S(0.25, 1, p), farol: (p) => PI * S(0.3, 1, p), afarolado: (p) => PI * S(0.35, 1, p), cordobesa: (p) => 1.9 * S(0.4, 1, p),
 };
 export const giroDe = (id, sd, p) => (GIROS[id] ? sd * GIROS[id](p) : 0);

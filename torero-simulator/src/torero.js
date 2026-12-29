@@ -34,7 +34,14 @@ export class ToreroModel {
     const o = [0, 0, 0]; for (const n in this.dOjo) { const w = this.fijo[n] || 0; if (w) for (let a = 0; a < 3; a++) o[a] += this.dOjo[n][a] * w; } this.eyes.forEach((e, i) => e.position.set((i ? -1 : 1) * (OJOS.c[0] + o[0]), OJOS.c[1] + o[1], OJOS.c[2] + o[2]));
   }
   // En primera persona la cámara va en los ojos: la cabeza no se pinta, pero sigue dando sombra
-  sinCabeza(x) { if (!!this.sinC === x) return; this.sinC = x; for (const m of [this.mCab, this.montera]) { if (x) { m.userData.mat = m.material; m.material = SOLO; } else m.material = m.userData.mat; } for (const m of [...this.pelos, ...this.puntas, ...this.finos, ...this.eyes]) m.traverse((o) => o.layers.set(x ? 5 : 0)); }
+  sinCabeza(x) { if (!!this.sinC === x) return; this.sinC = x; for (const m of [this.mCab, this.montera]) { if (x) { m.userData.mat = m.material; m.material = SOLO; } else m.material = m.userData.mat; } for (const m of [...this.pelos, ...this.puntas, ...this.finos, ...this.eyes]) m.traverse((o) => o.layers.set(x ? 5 : 0));
+    const t = this.mTraje; let g = null, i0 = null; t.onBeforeRender = x ? () => { g = t.geometry; i0 = g.index; g.index = this.sinNuca(g); } : () => {}; t.onAfterRender = x ? () => { if (g) g.index = i0; g = null; } : () => {};
+  }
+  // El traje sin la castañeta, que va cosida a la nuca y taparía la vista al mirar atrás
+  sinNuca(g) {
+    if (g.userData.sinN) return g.userData.sinN; const I = g.index, A = g.attributes.skinIndex, W = g.attributes.skinWeight, c = this.mTraje.skeleton.bones.findIndex((b) => b.name === 'head'), o = [], nuca = (v) => { let w = 0; for (let q = 0; q < 4; q++) if (A.getComponent(v, q) === c) w += W.getComponent(v, q); return w > 0.3; };
+    for (let i = 0; i < I.count; i += 3) { const a = I.getX(i), b = I.getX(i + 1), d = I.getX(i + 2); if (!(nuca(a) || nuca(b) || nuca(d))) o.push(a, b, d); } return (g.userData.sinN = new THREE.BufferAttribute(new I.array.constructor(o), 1));
+  }
   // De lejos no se distinguen cejas, pestañas ni ojos: no se dibujan
   lejano(x) { if (this.lej === x) return; this.lej = x; for (const m of this.finos) m.visible = !x; for (const e of this.eyes) e.visible = !x; }
   // puntas: protagonista o figura de cerca; sin ellas (cuadrilla, picador) las mallas son mucho más ligeras
@@ -62,7 +69,7 @@ export class ToreroModel {
       case 'veronica': case 'recibo': case 'media': case 'quite': { arc(); compas(st.act === 'recibo' ? 0.28 : 0.17); const inn = sd > 0 ? 'R' : 'L', out = sd > 0 ? 'L' : 'R'; let y = low; if (st.act === 'recibo') { P.drop = 0.1; y += 0.02; } hold(out, 0.72, y + 0.04); { hold(inn, 0.16, y + 0.06); if (inn === 'R') { P.Rx -= 0.05 * C; P.Rz += 0.17; } else { P.Lx += 0.05 * C; P.Lz += 0.17; } } if (st.act === 'media') { const g = smooth(0.45, 0.95, p); { const o = sd > 0 ? 'L' : 'R', n = sd > 0 ? 'R' : 'L'; P[o + 'x'] = lerp(P[o + 'x'], sd * 0.34, g); P[o + 'z'] = lerp(P[o + 'z'], 0.02, g); P[n + 'x'] = lerp(P[n + 'x'], sd * 0.04, g); P[n + 'z'] = lerp(P[n + 'z'], 0.26, g); } P.Ly = lerp(P.Ly, 0.98, g); P.Ry = lerp(P.Ry, 1.0, g); } break; }
       // Chicuelina: cita con el capote por delante a dos manos; al llegar, el brazo del lado del toro le marca la salida y el
       // otro recoge a la cintura; gira al revés que el viaje, envuelto en el capote, y termina de cara al toro
-      case 'chicuelina': case 'galleo': { const o = sd > 0 ? 'L' : 'R', n = sd > 0 ? 'R' : 'L', rec = !!st.rec, e = rec ? 0 : smooth(0, 0.3, p) * (1 - smooth(0.34, 0.6, p)), g = rec ? 1 : smooth(0.26, 0.62, p), f = rec ? smooth(0.45, 1, st.q || 0) : 0; P.spin = rec ? 0 : giroDe(st.act, sd, p);
+      case 'chicuelina': { const o = sd > 0 ? 'L' : 'R', n = sd > 0 ? 'R' : 'L', rec = !!st.rec, e = rec ? 0 : smooth(0, 0.3, p) * (1 - smooth(0.34, 0.6, p)), g = rec ? 1 : smooth(0.26, 0.62, p), f = rec ? smooth(0.45, 1, st.q || 0) : 0; P.spin = rec ? 0 : giroDe(st.act, sd, p);
         P[o + 'x'] = sd * lerp(lerp(0.3 + 0.34 * e, 0.02, g), 0.27, f); P[o + 'z'] = lerp(lerp(0.42 - 0.06 * e, 0.27, g), 0.36, f); P[o + 'y'] = lerp(lerp(1.0 - 0.06 * e, 0.98, g), 1.0, f);
         const r = rec ? 1 : smooth(0.72, 0.98, p); P[n + 'x'] = -sd * lerp(lerp(lerp(0.12 - 0.1 * e, 0.42, g), 0.14, r), 0.27, f); P[n + 'z'] = lerp(lerp(lerp(0.4, 0.02, g), 0.3, r), 0.36, f); P[n + 'y'] = lerp(lerp(1.06, 0.9, g), 1.0, f);
         P.sp = -sd * 0.22 * g * (1 - f); P.hip = sd * 0.1 * (1 - g); P.hy = clamp(sd * (rec ? 0.2 : lerp(0.35, -0.9, smooth(0.35, 0.55, p)) * (1 - 0.7 * smooth(0.75, 1, p))), -1, 1); P.hp = 0.2; P.lean = 0.03; P.fLx = 0.075; P.fRx = -0.075; P.fLz = 0.03; P.fRz = -0.03; break; }
@@ -98,7 +105,7 @@ export class ToreroModel {
       case 'descabello': { P.hip = -0.25; P.sp = -0.1 + 0.1 * p; P.hy = 0.15; P.hp = 0.28; P.lean = 0.12 + 0.14 * p; P.Rx = -0.14; P.Ry = lerp(1.6, 1.36, p); P.Rz = lerp(0.3, 0.5, p); P.Lx = 0.13; P.Ly = 0.74; P.Lz = 0.46; P.fLz = 0.2 + 0.04 * p; P.fRz = -0.16; break; }
       // el puntillero, agachado junto al testuz: la izquierda en el pitón y la derecha a la nuca
       case 'puntilla': { const g = clamp(st.arma ?? 1); P.drop = 0.27 * g; P.lean = 0.62 * g + 0.1 * p; P.hp = 0.28 * g; P.hz = -0.1 * g; P.fLz = 0.2 * g + 0.02; P.fRz = -0.24 * g; P.fLx = 0.14; P.fRx = -0.14; P.Rx = lerp(-0.3, -0.04, g); P.Ry = lerp(0.95, lerp(1.24, 0.82, p), g); P.Rz = lerp(0.1, 0.48, g); P.Lx = lerp(0.3, 0.34, g); P.Ly = lerp(0.9, 0.86, g); P.Lz = lerp(0.05, 0.4, g); break; }
-      case 'brazo': { const g = smooth(0, 1, p); P.Rx = lerp(-0.3, -0.2, g); P.Ry = lerp(1.0, 1.9, g); P.Rz = lerp(0.1, 0.3, g); P.Lx = 0.28; P.Ly = 0.9; P.Lz = 0.1; P.hp = 0.05; P.lean = -0.04 * g; P.fLz = 0.14; P.fRz = -0.12; break; } // mano en alto, esperando a que doble
+      case 'brazo': { const g = smooth(0, 1, p); P.Rx = this.sinC ? lerp(-0.3, -0.62, g) : lerp(-0.3, -0.2, g); P.Ry = lerp(1.0, 1.9, g); P.Rz = lerp(0.1, 0.3, g); P.Lx = 0.28; P.Ly = 0.9; P.Lz = 0.1; P.hp = 0.05; P.lean = -0.04 * g; P.fLz = 0.14; P.fRz = -0.12; break; } // mano en alto, esperando a que doble
       case 'brindis': { P.Rx = -0.34; P.Ry = 1.78 + Math.sin(this.t * 1.4) * 0.02; P.Rz = 0.26; P.hp = -0.22; P.lean = -0.04; break; }
       case 'espada': { const g = smooth(0, 1, p); P.Rx = lerp(-0.3, -0.12, g); P.Ry = lerp(1.0, 1.32, g); P.Rz = lerp(0.12, 0.55, g); P.Lx = 0.24; P.Ly = 0.9; P.Lz = 0.1; P.lean = 0.07 * g; P.hp = 0.06; P.fLz = 0.08; P.fRz = -0.08; break; } // tiende la derecha para dejar la ayuda y tomar el acero
       case 'mira-espada': { const g = smooth(0, 1, p); P.Rx = lerp(-0.12, -0.3, g); P.Ry = lerp(1.32, 1.42, g); P.Rz = lerp(0.55, 0.38, g); P.Lx = 0.24; P.Ly = 0.9; P.Lz = 0.1; P.hy = -0.25 * g; P.hp = 0.05; break; }
@@ -183,7 +190,7 @@ export class ToreroModel {
     { // al llevar la tela a la espalda (gaonera, manoletina) o devolverla al frente, se recoloca a ese lado: nunca cruza el cuerpo
       const t = this.p.Lz + this.p.Rz < -0.06 && this.tool !== 'estoque' && !VUELAN.has(st.act); if (t !== !!this.tras) { this.tras = t; const c = this.tool === 'capote' ? this.capote : this.muleta; c.first = true; } }
     if (this.tool === 'capote') { // capote al vuelo: qué punta lleva cada mano y hacia dónde mira el centro de la tela
-      const sd = st.side || 1, u = st.act === 'revolera' || st.act === 'farol' ? vuelo(st.act, st.p || 0, st.q || 0, !!st.rec) : null; bd.aire = st.act === 'chicuelina' || st.act === 'galleo' ? 0.16 : 0;
+      const sd = st.side || 1, u = st.act === 'revolera' || st.act === 'farol' ? vuelo(st.act, st.p || 0, st.q || 0, !!st.rec) : null; bd.aire = st.act === 'chicuelina' ? 0.16 : 0;
       if (u && u.k > 0.05) { const V = this.vuT = this.vuT || {}, s = this.group.scale.x, a = u.suj; V.ang = y + sd * u.ang; V.y = this.group.position.y + (u.y - this.p.drop) * s; V.cae = u.cae; V.k = u.k; V.aire = u.aire; V.sg = sd; V.suj = sd > 0 ? [a[1], a[0]] : [a[0], a[1]]; bd.vuelo = V; if (u.e) { _v2.lerpVectors(sd > 0 ? this.gL : this.gR, sd > 0 ? this.gR : this.gL, u.e); } this.capote.update(dt, sd > 0 || !u.e ? this.gR : _v2, sd < 0 || !u.e ? this.gL : _v2, bd, wind, this.t); this.sword.visible = false; return; }
       if (st.act === 'cordobesa') { const s = st.rec || (st.p || 0) > 0.14 ? 0 : 1; bd.vuelo = Object.assign(this.vuC = this.vuC || {}, { ang: y, k: 0, aire: 0.5, sg: sd, suj: sd > 0 ? [s, 1] : [1, s] }); }
       this.capote.update(dt, this.gR, this.gL, bd, wind, this.t); this.sword.visible = false; return; }
