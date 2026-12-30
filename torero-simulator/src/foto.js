@@ -23,4 +23,5 @@ export function cielo(k, fino) {
   if (!SOL[k]) return null; const w = fino ? 4096 : 2048, c = cielos[k]; if (c && c.w >= w) return c; const o = cielos[k] = { w, sol: SOL[k], hay: 0, t: null };
   const m = new Image(); o.lista = new Promise((si) => { m.onload = () => { o.t = Object.assign(new THREE.Texture(m), { colorSpace: THREE.SRGBColorSpace, wrapS: THREE.RepeatWrapping, minFilter: THREE.LinearFilter, generateMipmaps: false, flipY: false, needsUpdate: true }); o.hay = 1; si(o); }; m.onerror = () => si(o); }); m.src = `/foto/cielo-${k}-${w}.webp`; llega.push(o.lista); return o;
 }
+export const pendiente = (p) => llega.push(p);
 export const fotosListas = (ms) => Promise.race([Promise.all(llega), new Promise((s) => setTimeout(s, ms))]);

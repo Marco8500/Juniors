@@ -2,5 +2,7 @@
   Cache-Control: public, max-age=31536000, immutable
 /musica/*
   Cache-Control: public, max-age=604800
+/sonido/*
+  Cache-Control: public, max-age=604800
 /*
   X-Content-Type-Options: nosniff

@@ -1,6 +1,6 @@
 # Torero Simulator
 
-Simulador taurino 3D para navegador (ordenador y móvil). Trajes, telas, plazas y sonidos son originales; la música es un pasodoble de dominio público tocado por una banda de instrumentos muestreados; las mallas anatómicas de partida son de dominio público (ver Créditos). Los toreros reales son representaciones ilustrativas con un rostro genérico, sin vínculo con sus titulares.
+Simulador taurino 3D para navegador (ordenador y móvil). Trajes, telas y plazas son originales; olés, aplausos, pasos y voces del toro son grabaciones reales de dominio público; la música es un pasodoble de dominio público tocado por una banda de instrumentos muestreados; las mallas anatómicas de partida son de dominio público (ver Créditos). Los toreros reales son representaciones ilustrativas con un rostro genérico, sin vínculo con sus titulares.
 
 ## Uso
 
@@ -52,11 +52,15 @@ Parámetros de URL: `?calidad=0..3`, `?plaza=ventas`.
 | `src/engine.js`, `src/plaza.js`, `src/materials.js` | Render, plazas, público y materiales |
 | `src/particulas.js` | Polvo, terrones de arena y motas a contraluz |
 | `src/sombra.js` | Sombra fija de la plaza (una sola vez) y sombra móvil de los personajes |
-| `src/gentio.js` | Público lejano: láminas reveladas desde los modelos 3D |
+| `src/gentio.js` | Público: 20 personas distintas en cinco posturas y tres ángulos, con ropa de color propio, luz de la plaza y olé, palmas y pañuelos |
+| `src/huellas.js` | Huellas en la arena, pintadas en la gráfica |
 | `src/contacto.js` | Contacto físico toro-torero: susto, cogida, volteo y cuadrilla al quite |
 | `src/torero.js`, `src/bull.js`, `src/cloth.js` | Personajes, animación y telas |
 | `src/ui.js`, `src/input.js`, `src/audio.js` | Interfaz, controles y sonido |
-| `tools/toro.py`, `torero.py`, `publico.py`, `caballo.py` | Construyen `public/models/*.bin` a partir de las mallas de origen |
+| `tools/toro.py`, `torero.py`, `caballo.py` | Construyen `public/models/*.bin` a partir de las mallas de origen |
+| `tools/gentio.py` | Revela el público con Blender (módulo `bpy`) y monta el atlas `public/tex/gentio*.webp` |
+| `tools/sonido.py` | Recorta, limpia y normaliza las grabaciones de `public/sonido/` |
+| `tools/publico.py`, `tools/fuentes/publico.bin` | Público anterior, de pocos polígonos. Ya no se usa ni se publica |
 
 ## Modelos
 
@@ -73,6 +77,7 @@ Arranca con el primer pase de la segunda tanda de muleta, en todas las faenas. C
 ## Créditos
 
 - Figuras humanas, ropa del público y peinados: MakeHuman (Data Collection AB, Joel Palmius, Jonas Hauquier) y paquetes de la comunidad de Margaret Toigo, Elvaerwyn, culturalibre, RehmanPolanski, aethelraed, mindfront y wdg. CC0 1.0.
+- Sonidos grabados (Freesound, CC0 1.0): craigsmith (olé 438434, plaza 438435, silbidos 480690, galope 675420), thedapperdan (aplausos 26807), felix.blume (pasos 705743), ShangusBurger (uy 763876), TheKingOfGeeks360 (mugido 827111) y black_trillium (resoplido 397236). Si alguno no carga, suena la versión sintetizada.
 - Toro y caballo: mint.gg, [bull](https://mint.gg/free-3d-models/bull) y [percheron-horse](https://mint.gg/free-3d-models/percheron-horse). CC0 1.0.
 - Arena, muros, madera, teja y cielos: fotografías de [Poly Haven](https://polyhaven.com) (Dimitrios Savva, Rob Tuytel, Amal Kumar, Rico Cilliers, Dario Barresi, Greg Zaal, Jarod Guest). CC0 1.0. Se empaquetan con `tools/foto.py`.
 - «Suspiros de España»: partitura de la Sociedad de Autores Españoles, 1906 (dominio público), a través de [IMSLP](https://imslp.org/wiki/Suspiros_de_Espa%C3%B1a_(%C3%81lvarez_Alonso,_Antonio)). Instrumentos: SoundFont MuseScore_General de S. Christian Collins, basado en FluidR3 de Frank Wen (MIT).

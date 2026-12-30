@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { clothMaterial } from './materials.js';
 // Tela con integración de Verlet: capote (abanico sujeto con dos manos) y muleta (sujeta al estaquillador).
+const COLGADA = {}; // forma ya asentada de cada engaño
 const GC = 8; // columna por la que se agarra el capote
 function telaMat(col) { const m = clothMaterial(col), old = m.onBeforeCompile, key = m.customProgramCacheKey(); m.side = THREE.FrontSide; m.onBeforeCompile = (s, r) => { old(s, r); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float bor;').replace('vRest=position;', 'vRest=vec3(uv,bor);'); }; m.customProgramCacheKey = () => 'tela' + key; return m; }
 export class Cloth {
@@ -25,7 +26,7 @@ export class Cloth {
   colors(f, b) { this.front.color.set(f); this.front.sheenColor.set(f).lerp(new THREE.Color('#fff'), 0.3); this.back.color.set(b); this.back.sheenColor.set(b).lerp(new THREE.Color('#fff'), 0.3); if (this.escl) { this.escl.color.set(f).multiplyScalar(0.8); this.escl.sheenColor.copy(this.front.sheenColor); } }
   // A y B: extremos de agarre en el mundo. bodies: [{a:Vector3,b:Vector3,r}]
   update(dt, A, B, bodies, wind = 0.4, time = 0) {
-    this.arrastra(bodies, dt); this.sujeta(bodies.vuelo?.suj, dt); if (this.first || this.A.distanceTo(A) > 1.2) { this.reset(A, B, bodies); this.first = false; for (let i = 0; i < (this.lejos ? 30 : 110); i++) this.step(1 / 120, A, B, bodies, wind, time); }
+    this.arrastra(bodies, dt); this.sujeta(bodies.vuelo?.suj, dt); if (this.first || this.A.distanceTo(A) > 1.2) { const c = this.reset(A, B, bodies); this.first = false; for (let i = 0, n = c ? 10 : this.lejos ? 30 : 110; i < n; i++) this.step(1 / 120, A, B, bodies, wind, time); if (!c && !this.lejos) this.guarda(); }
     const n = this.pasos(dt), h = this.h; _A0.copy(this.A); _B0.copy(this.B); for (let s = 1; s <= n; s++) this.step(h, _A.lerpVectors(_A0, A, s / n), _B.lerpVectors(_B0, B, s / n), bodies, wind, time + s * h);
     if (n) { this.A.copy(A); this.B.copy(B); } if (!this.lejos && (this.nd = (this.nd || 0) + 1) % (this.lejos || Cloth.ahorro ? 3 : 2) === 0) this.desenreda(); this.sync();
   }
@@ -81,8 +82,11 @@ export class Cloth {
   pinPos(t, A, B, i, out) { if (this.kind === 'capote') { const s = t ? B : A; const col = i % this.nx, d = t ? col - (this.nx - 1 - GC) : col - GC; out[0] = s.x + (B.x - A.x) * 0.03 * d; out[1] = s.y + (i < this.nx ? 0.012 : -0.034); out[2] = s.z + (B.z - A.z) * 0.03 * d; } else { out[0] = A.x + (B.x - A.x) * t; out[1] = A.y + (B.y - A.y) * t; out[2] = A.z + (B.z - A.z) * t; } return out; }
   reset(A, B, bodies = []) {
     const { p, o, rest } = this, ax = new THREE.Vector3().subVectors(B, A).setY(0).normalize(), m = A.clone().add(B).multiplyScalar(0.5), C = bodies.centro, f = new THREE.Vector3(-ax.z, 0, ax.x); if (C && f.dot(_A.subVectors(m, C).setY(0)) < 0) f.negate(); const e = C ? Math.max(0, 0.3 - f.dot(_A.subVectors(m, C).setY(0))) : 0; // nace por delante del cuerpo, nunca dentro
+    const R = this.marcoR = { m, ax, f, y: (B.y - A.y) / (A.distanceTo(B) || 1), w: A.distanceTo(B) }, G = COLGADA[this.kind]; if (G && !this.lejos && Math.abs(G.y - R.y) < 0.35 && Math.abs(G.w - R.w) < 0.3) { const L = G.p, dy = R.y - G.y; for (let k = 0; k < p.length; k += 3) { const x = L[k], z = L[k + 2]; p[k] = m.x + ax.x * x + f.x * z; p[k + 1] = Math.max(0.03, m.y + L[k + 1] + x * dy); p[k + 2] = m.z + ax.z * x + f.z * z; } o.set(p); this.A.copy(A); this.B.copy(B); this.hp = 0; this.ag[0] = this.ag[0] ? 1 : 0; this.ag[1] = this.ag[1] ? 1 : 0; return true; }
     for (let k = 0; k < p.length; k += 3) { const q = e * Math.min(1, -rest[k + 1] * 1.6); p[k] = m.x + ax.x * rest[k] + f.x * q; p[k + 1] = Math.max(0.03, m.y + rest[k + 1] + (this.kind === 'capote' ? 0.35 : 0)); p[k + 2] = m.z + ax.z * rest[k] + f.z * q + Math.sin(k) * 0.002; } o.set(p); this.A.copy(A); this.B.copy(B); this.hp = 0; this.ag[0] = this.ag[0] ? 1 : 0; this.ag[1] = this.ag[1] ? 1 : 0;
   }
+  // Cómo cuelga la tela una vez asentada: al volver a tomarla se parte de aquí y no hay que simular un segundo de golpe
+  guarda() { const { m, ax, f, y, w } = this.marcoR, p = this.p, L = new Float32Array(p.length); for (let k = 0; k < p.length; k += 3) { const x = p[k] - m.x, z = p[k + 2] - m.z; L[k] = x * ax.x + z * ax.z; L[k + 1] = p[k + 1] - m.y; L[k + 2] = x * f.x + z * f.z; } COLGADA[this.kind] = { p: L, y, w }; }
   step(h, A, B, bodies, wind, t) {
     const { p, o, ci, cl, cs, w } = this, n = w.length, M = cl.length, its = this.lejos || Cloth.ahorro ? 4 : 8, tope = this.gr * 0.42; let ux = 0, uy = 0, uz = 0; for (let i = 0, k = 0; i < n; i++, k += 3) { if (!w[i]) continue; ux += p[k] - o[k]; uy += p[k + 1] - o[k + 1]; uz += p[k + 2] - o[k + 2]; } ux /= n; uy /= n; uz /= n; const g = -9.8 * h * h, dr = Math.pow(0.982, h * 90) * (this.hp ? Math.min(1.6, h / this.hp) : 1); this.hp = h; const wx = Math.sin(t * 1.3) * wind * h * h * 2, wz = Math.cos(t * 0.9 + 1) * wind * h * h * 2;
     for (let i = 0, k = 0; i < n; i++, k += 3) { if (!w[i]) continue; const f = 1 + 0.6 * Math.sin(i * 0.7 + t * 5), x = p[k], y = p[k + 1], z = p[k + 2]; let vx = x - o[k] - ux, vy = y - o[k + 1] - uy, vz = z - o[k + 2] - uz; const V = Math.sqrt(vx * vx + vy * vy + vz * vz); if (V > tope) { const q = tope / V; vx *= q; vy *= q; vz *= q; } p[k] += (vx + ux) * dr + wx * f; p[k + 1] += (vy + uy) * dr + g; p[k + 2] += (vz + uz) * dr + wz * f; o[k] = x; o[k + 1] = y; o[k + 2] = z; }

@@ -73,4 +73,4 @@ if __name__ == '__main__':
             # pañuelo: cuelga de la mano izquierda en alto; el sombreador lo esconde si no se pide
             mano = P3[L > .99]; h = mano[mano[:, 1].argmax()]; m_ = 5 if niv == 'c' else 3; u, w_ = np.meshgrid(np.linspace(0, 1, m_), np.linspace(0, 1, m_)); pq = h + np.c_[(u.ravel() - .15) * .27, .02 - w_.ravel() * .27, .03 * np.sin(u.ravel() * 5)]; o0 = len(PP); t_ = np.array([(a * m_ + b, a * m_ + b + 1, (a + 1) * m_ + b) for a in range(m_ - 1) for b in range(m_ - 1)] + [(a * m_ + b + 1, (a + 1) * m_ + b + 1, (a + 1) * m_ + b) for a in range(m_ - 1) for b in range(m_ - 1)])
             z = np.zeros((len(pq), 3)); ap = P[L > .99].mean(0); out.append(dict(name=f'{niv}{v}', P=np.vstack([PP, z + ap]), I=np.vstack([J_, t_ + o0]), N=np.vstack([n_, z + [0, 0, 1]]), col=np.vstack([np.c_[np.sqrt(np.clip(col, 0, 1)), par / 8], np.c_[z + 1, z[:, :1] + 5 / 8]]), uv=np.c_[np.r_[(l_ + 1) / 2, u.ravel()], np.r_[l_ * 0, w_.ravel()]], morfos={'palmas': np.vstack([A2, z]), 'alto': np.vstack([A3, pq - ap])}))
-    empaqueta(AQ + '/../public/models/publico.bin', out)
+    empaqueta(AQ + '/fuentes/publico.bin', out)

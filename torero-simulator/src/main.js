@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Engine, Replay, detectQuality, mideHz, esMovil, QUALITY } from './engine.js';
 import { caballoMaterials, texturasListas } from './materials.js';
 import { fotosListas } from './foto.js';
-import { setPublico } from './plaza.js';
+import { cargaGentio } from './gentio.js';
 import { loadModel, damp, clamp, smooth, lerp } from './rig.js';
 import { BullModel } from './bull.js';
 import { ToreroModel } from './torero.js';
@@ -26,7 +26,7 @@ class App {
     const cv = document.getElementById('ruedo'); try { this.engine = new Engine(cv); } catch (e) { this.progreso(0, 'Este navegador no puede iniciar WebGL. Prueba con Chrome, Edge o Firefox actualizados.'); throw e; }
     const E = this.engine, A = this.save.ajustes; const qs = new URLSearchParams(location.search); let q = qs.has('calidad') ? clamp(+qs.get('calidad') | 0, 0, 3) : A.calidad; this.detectada = detectQuality(E.r.getContext()); const libre = q === null || q === undefined, R = A.ritmo; if (libre) q = Math.min(this.detectada, A.auto && R ? R.q : 9); E.hz = await mideHz(); E.setQuality(q); E.auto = A.auto; E.ponBarrido(A.barrido !== false); if (A.auto && R && R.q === q) E.escala(clamp(R.e | 0, 0, 5)); E.onRitmo = () => { A.ritmo = { q: E.q.level, e: E.esc }; this.guarda(); }; E.modo = A.camara;
     cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.ui?.aviso('Se ha perdido el contexto gráfico. Recargando…'); guardar(this.save, true); setTimeout(() => location.reload(), 1500); });
-    this.progreso(0.12, 'Abriendo la puerta de cuadrillas'); const m = {}; let n = 0; await Promise.all(['bull', 'man', 'horse', 'publico'].map(async (k) => { m[k] = await loadModel(`/models/${k}.bin`); this.progreso(0.12 + 0.36 * (++n / 4)); })); setPublico(m.publico); this.progreso(0.5, 'Vistiendo a los toreros'); await pinta();
+    this.progreso(0.12, 'Abriendo la puerta de cuadrillas'); cargaGentio(!esMovil()); const m = {}; let n = 0; await Promise.all(['bull', 'man', 'horse'].map(async (k) => { m[k] = await loadModel(`/models/${k}.bin`); this.progreso(0.12 + 0.36 * (++n / 3)); })); this.progreso(0.5, 'Vistiendo a los toreros'); await pinta();
     this.m = m; this.bull = new BullModel(m.bull, E.scene);
     E.antes = (c) => { const B = this.bull, p = B.group.position, q = E.q.level, d = Math.hypot(c.position.x - p.x, c.position.y - 0.9, c.position.z - p.z) - 0.8, m = d * c.fov / 46, on = B.nPelo ? 3.6 : 3.2, sobra = E.auto === false || !(E.esc > 0); B.pelaje(q === 3 && sobra && B.group.visible && m < on ? 7 : 0); /* si la fluidez no llega, es lo primero que se apaga */ };
      this.tor = new ToreroModel(m.man, E.scene); this.peon = new ToreroModel(m.man, E.scene); this.peones = [this.peon, new ToreroModel(m.man, E.scene), new ToreroModel(m.man, E.scene)]; this.picador = new ToreroModel(m.man, E.scene, { cloths: false, montera: 'castoreno' }); E.onQ = (q) => { this.bull.detalle(q >= 2); this.tor.detalle(q >= 2); this.peones.forEach((x) => x.detalle(q >= 2, false)); this.picador.detalle(q >= 2, false); }; E.onQ(E.q.level); this.peon.dress({ traje: '#1f2f52', bordado: '#c9ccd2', barba: 0.5, rostro: 'recio', peinado: 'ondulado', piel: 2, capote: '#c1107a', capoteVuelta: '#d6a32a' }); this.peones[1].dress({ traje: '#5a1230', bordado: '#c9ccd2', barba: 0.2, rostro: 'afilado', piel: 1, altura: 1.78, constitucion: 'delgado', capote: '#c1107a', capoteVuelta: '#d6a32a' }); this.peones[2].dress({ traje: '#1f3d2c', bordado: '#1c1a1c', barba: 0.75, rostro: 'veterano', pelo: 'canoso', piel: 1, altura: 1.72, constitucion: 'fuerte', capote: '#c1107a', capoteVuelta: '#d6a32a' }); this.picador.dress({ traje: '#6b4a1e', bordado: '#d9a441', constitucion: 'fuerte', medias: '#c9bfa6', barba: 0.7, rostro: 'veterano', pelo: 'canoso' });
@@ -40,9 +40,11 @@ class App {
   todos() { return [...TOREROS, ...this.save.creados]; }
   guarda(ya) { guardar(this.save, ya); }
   frame(real) {
-    const dt = Math.min(real, 0.1), E = this.engine; this.fps = E.fps; if (this.cargando) return; this.contador(real); if (!this.dir && E.sobra && E.auto !== false && E.q.level > 0) { E.setQuality(E.q.level - 1); E.onRitmo(); } if (this.dir) { if (this.pausado) { if (this.repinta-- > 0) E.render(0, 0); return; } this.entrada.aplica(this.dir); this.dir.update(dt, real); this.ui.frame(this.dir); return; }
+    const E = this.engine, dt = this.compasa(Math.min(real, 0.1), E.hz || 60); this.fps = E.fps; if (this.cargando) return; this.contador(real); if (!this.dir && E.sobra && E.auto !== false && E.q.level > 0) { E.setQuality(E.q.level - 1); E.onRitmo(); } if (this.dir) { if (this.pausado) { if (this.repinta-- > 0) E.render(0, 0); return; } this.entrada.aplica(this.dir); this.dir.update(dt, real); this.ui.frame(this.dir); return; }
     if (this.cola.length && this.ui.quiereFotos) this.revela(); this.vitFrame(dt); E.render(dt, real);
   }
+  // El reloj del navegador tiembla uno o dos milisegundos aunque la pantalla no: se avanza en pasos enteros de pantalla y la diferencia se devuelve poco a poco
+  compasa(real, hz) { const k = Math.round(real * hz); let d = k >= 1 && Math.abs(real * hz - k) < 0.3 ? k / hz : real; const e = this.debe = (this.debe || 0) + real - d; if (Math.abs(e) > 0.04) this.debe = 0; else { d += e * 0.1; this.debe -= e * 0.1; } return Math.max(0.001, d); }
   // Contador opcional: fotogramas reales, frecuencia de la pantalla y resolución en uso
   contador(real) { const on = this.save.ajustes.fps; if (!on) { if (this.cF) { this.cF.remove(); this.cF = null; } return; } if (!this.cF) { this.cF = document.createElement('div'); this.cF.className = 'fps'; document.body.append(this.cF); this.cN = this.cT = 0; } this.cN++; this.cT += real; if (this.cT >= 0.5) { const E = this.engine; this.cF.textContent = `${Math.round(this.cN / this.cT)} fps de ${E.hz || 60} · ${E.q.name} ${Math.round(E.scaleDyn * 100)} %`; this.cN = this.cT = 0; } }
   // ---- Escaparate de menús ----
@@ -72,7 +74,7 @@ class App {
   // ---- Caballo de picar, vara y banderillas en la mano ----
   montura() {
     const S = this.engine.scene, g = this.cabG = new THREE.Group(), std = (c, r) => new THREE.MeshStandardMaterial({ color: c, roughness: r }), cm = caballoMaterials(), H = this.m.horse; this.cabU = cm.u;
-    for (const [k, m] of [['horse', cm.caballo], ['peto', cm.peto], ['silla', cm.cuero]]) { const o = new THREE.Mesh(H[k], m); o.castShadow = o.receiveShadow = true; g.add(o); }
+    for (const [k, m] of [['horse', cm.caballo], ['peto', cm.peto], ['silla', cm.cuero]]) { const o = new THREE.Mesh(H[k], m); o.castShadow = o.receiveShadow = true; if (k === 'horse') o.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); /* con foto propia: compartirlo obligaba a compilar a media lidia */ g.add(o); }
     S.add(g); const mg = this.m.man.montera.clone(); mg.deleteAttribute('skinIndex'); mg.deleteAttribute('skinWeight'); mg.computeBoundingBox(); const mc = mg.boundingBox.getCenter(new THREE.Vector3()); mg.translate(-mc.x, -mc.y, -mc.z); this.mont = new THREE.Mesh(mg, std('#0b0a0a', 0.95)); this.mont.castShadow = true; S.add(this.mont);
     this.vara = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.018, 1, 8), std('#c8a36a', 0.7)); this.vara.castShadow = true; S.add(this.vara); this.pal = ['L', 'R'].map((s, i) => { const x = new THREE.Group(), m = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.68, 6), std('#e8e4da', 0.9)); const f = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.02, 0.5, 7), std(i ? '#c9202c' : '#e6b32a', 1)); x.add(m, f); m.castShadow = true; S.add(x); return x; });
   }
@@ -100,11 +102,13 @@ class App {
   // Lo que sale al final se construye en un momento quieto, de uno en uno, para que no dé tirones
   prepara() { if (this.prep) return; this.prep = true; const E = this.engine, L = [() => E.calienta(this.mulillas().g), () => this.mulilleros().forEach((m) => E.calienta(m.group)), () => E.calienta(this.alguacil().group)]; const va = () => { const f = L.shift(); if (!f) return; f(); setTimeout(va, 350); }; setTimeout(va, 200); }
   premio(m, n = 0, rabo = false) { if (!m) { if (this.pre) { this.engine.scene.remove(this.pre); this.pre = null; } return; } const k = n + (rabo ? 9 : 0); if (!this.pre || this.pre.k !== k) { this.premio(null); this.pre = trofeo(n, rabo, this.dir?.o.toro.pelaje === 'negro' ? '#17110e' : '#2a1a12'); this.pre.k = k; this.engine.scene.add(this.pre); } this.pre.userData.manos.forEach((h, i) => { h.position.copy(i ? m.gL : m.gR); h.rotation.y = m.yaw; }); }
+  // Todo lo que aparecerá durante la lidia se fabrica antes de levantar el telón
+  utileria() { if (this.util) return; this.util = true; const p = v3(0, 0, 0), d = v3(0, 1, 0); this.marca(0, 0, 1, true, 0); this.mozoEspadas(); this.acero(p, d); this.ayudaMano(p, d); this.capoteTablas([0, 0]); this.cach ||= cachete(); if (!this.cach.parent) this.engine.scene.add(this.cach); this.mulillas(); this.mulilleros(); this.alguacil(); this.ocultarExtras(); }
   ocultarExtras() { this.marca(null); this.acero(null); this.ayudaMano(null); this.premio(null); this.capoteTablas(null); this.peones.forEach((x) => x.show(false)); this.mozoE?.show(false); this.puntilla(null); this.mul?.oculta(); this.muls?.forEach((x) => x.show(false)); this.alg?.show(false); this.tor.sinCabeza(false); this.picador.sinCabeza(false); this.picador.show(false); this.cabG.visible = this.vara.visible = false; this.palos(null); this.mont.visible = false; this.tor.swordOff = false; }
   // ---- Partida ----
   async jugar(o) {
     this.ui.telon(true, o.titulo || by(PLAZAS, o.plaza).nombre, o.sub || by(GANADERIAS, o.toro.ganaderia).nombre); await espera(420); this.cargando = true; await pinta(); this.cerrar(); const E = this.engine, P = by(PLAZAS, o.plaza); clearTimeout(this.tP); this.ui.velo(false); if (E.sobra && E.auto !== false && E.q.level > 0) E.setQuality(E.q.level - 1); E.setPlaza(P, o.hora, false, E.diaDe(o)); E.modo = o.ver ? 'tele' : this.save.ajustes.camara; E.orbit.yaw = E.orbit.pitch = 0; E.aBase = undefined; await pinta();
-    this.op = o; this.ui.go('ruedo', o); this.entrada.suelta(); this.dir = new DireccionLidia(this, { ...o, plaza: P, dificultad: o.dificultad || this.save.ajustes.dificultad }); this.dir.update(0.016, 0); await fotosListas(1500); this.cargando = false; this.pausado = false; await espera(60); this.ui.telon(false);
+    this.op = o; this.ui.go('ruedo', o); this.entrada.suelta(); this.utileria(); this.dir = new DireccionLidia(this, { ...o, plaza: P, dificultad: o.dificultad || this.save.ajustes.dificultad }); this.dir.update(0.016, 0); await fotosListas(1500); E.ensaya(); this.cargando = false; this.pausado = false; await espera(60); this.ui.telon(false);
   }
   cerrar() { if (!this.dir) return; this.dir.destroy(); this.dir = null; this.pausado = false; this.audio.musica(false); this.audio.pausa(false); }
   salir(a = 'menu', p) { this.cerrar(); this.vit.modo = ''; this.ui.go(a, p); }

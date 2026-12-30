@@ -6,9 +6,10 @@ from PIL import Image
 AQ = os.path.dirname(os.path.abspath(__file__)); u = 'macrodetails/universal-male-young-'; hh = 'macrodetails/height/male-young-'; pp = 'macrodetails/proportions/male-young-'; RG = BA['regions']
 LR = lambda n, w: {n.replace('*', s): w for s in 'lr'}
 CUERPO = {'macrodetails/caucasian-male-young': 1, u + 'averagemuscle-averageweight': .5, u + 'averagemuscle-minweight': .28, u + 'maxmuscle-averageweight': .22, hh + 'averagemuscle-averageweight-maxheight': .3, pp + 'averagemuscle-averageweight-idealproportions': .75}
-ROSTRO = {'head/head-oval': .12, 'head/head-square': .28, 'chin/chin-bones-incr': .35, 'eyebrows/eyebrows-trans-forward': .35, 'mouth/mouth-upperlip-volume-decr': .5, 'mouth/mouth-lowerlip-volume-decr': .35, 'mouth/mouth-scale-horiz-incr': .2, 'neck/neck-scale-depth-incr': .15, 'chin/chin-width-incr': .3, 'nose/nose-hump-incr': .18, 'hip/hip-scale-horiz-decr': .5, 'chin/chin-prominent-incr': .15, 'forehead/forehead-nubian-incr': .2, 'nose/nose-scale-depth-incr': .2, 'nose/nose-width2-decr': .2, 'eyebrows/eyebrows-trans-down': .2, 'eyebrows/eyebrows-angle-down': .25, 'neck/neck-scale-horiz-decr': .15, **LR('cheek/*-cheek-volume-decr', .35), **LR('cheek/*-cheek-bones-incr', .25), **LR('armslegs/*-hand-fingers-diameter-incr', .15)}
+ROSTRO = {'head/head-oval': .12, 'head/head-square': .28, 'chin/chin-bones-incr': .35, 'eyebrows/eyebrows-trans-forward': .35, 'mouth/mouth-upperlip-volume-decr': .5, 'mouth/mouth-lowerlip-volume-decr': .35, 'mouth/mouth-scale-horiz-incr': .2, 'neck/neck-scale-depth-incr': .15, 'chin/chin-width-incr': .3, 'nose/nose-hump-incr': .18, 'hip/hip-scale-horiz-decr': .5, 'chin/chin-prominent-incr': .15, 'forehead/forehead-nubian-incr': .2, 'nose/nose-scale-depth-incr': .2, 'nose/nose-width2-decr': .2, 'eyebrows/eyebrows-trans-down': .2, 'eyebrows/eyebrows-angle-down': .25, 'neck/neck-scale-horiz-decr': .15, **LR('cheek/*-cheek-volume-decr', .35), **LR('cheek/*-cheek-bones-incr', .25), **LR('armslegs/*-hand-fingers-diameter-incr', .15),
+          'neck/neck-scale-vert-decr': .6, 'torso/torso-scale-horiz-incr': .42, 'torso/torso-vshape-incr': .22, 'torso/torso-muscle-pectoral-incr': .2, **LR('armslegs/*-upperarm-shoulder-muscle-incr', .55)}  # cuello corto, espalda ancha y hombro cuadrado
 B0 = P0 + suma(CUERPO) + suma(ROSTRO)
-TOC = ((1.0, 1.0, 1.06, .003), 1.6435, (1.0, 1.0, 1.03, .003), 1.6455)
+TOC = ((.87, 1.0, .97, .004), 1.6165, (1.0, 1.0, 1.03, .003), 1.6455)
 usados = np.unique(FV[RG[FV].max(1) < 10]); suelo = B0[usados, 1].min(); K = 1.76 / (B0[usados, 1].max() - suelo)
 esc = lambda P: np.c_[P[:, 0] * K, (P[:, 1] - suelo) * K, P[:, 2] * K]
 dz = nudo(B0, 'upperleg01.L')[2] * K; B = esc(B0) - [0, 0, dz]
@@ -169,7 +170,7 @@ def uvchaq(Q): a, l, L = brazoT(Q); b = np.abs(Q[:, 0]) > .205; c = uvtorso(Q); 
 def ochaq(Q): _, l, L = brazoT(Q); b = np.abs(Q[:, 0]); mg = .009 + .004 * sm(L - .08, L, l); return mg + (.017 - mg) * sm(.25, .16, b)
 Q = t.Q; zj = np.where(np.abs(Q[:, 0]) > .205, 7, 6); chaq = t; cose(t, 6, ochaq, uvchaq, .008, extra=sm(.19, .215, np.abs(Q[:, 0]))); NB = len(piezas)
 # hombreras: plancha rígida y abombada que vuela sobre el hombro
-CH, DH, NH = hb['armL'] + [.030, .014, 0], np.array([.62, -.78, 0]), np.array([.78, .62, 0])
+CH, DH, NH = hb['armL'] + [.030, .016, 0], np.array([.735, -.678, 0]), np.array([.678, .735, 0])
 def fhom(Q): r = np.c_[np.abs(Q[:, 0]), Q[:, 1:]] - CH; return np.minimum(.097 - (np.abs(r @ DH * .93) ** 2.6 + np.abs(r[:, 2] * 1.08) ** 2.6) ** (1 / 2.6), r @ NH + .02)
 t = Tela(chaq.I.copy(), chaq.M.copy()); t.corta(fhom(t.Q)); t.lisa(20, None, .5, -.45); hombre = t
 def uvh(Q): r = np.c_[np.abs(Q[:, 0]), Q[:, 1:]] - CH; return np.c_[r[:, 2] + .15, .2 + r @ DH]

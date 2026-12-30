@@ -118,23 +118,29 @@ export const texturasListas = (ms) => Promise.race([Promise.all(Object.values(ll
 // Piel: mapa fotográfico CC0 teñido al tono elegido, poros, barba y labios
 export function skinMaterial() {
   const u = { pm: T(textura('piel1.jpg')), pm2: T(textura('piel2.jpg')), edad: F(0), nt: T(noiseTex()), ng: T(noiseGrad()), hairC: C('#1a110c'), beard: F(0.35), patilla: F(0.4), sudor: F(0), cr: { t: 'vec3', value: new THREE.Vector3(CRANEO.boca, CRANEO.bocaz, CRANEO.menton) } };
-  return restMat({
+  const m = restMat({
     uniforms: u, base: { color: '#b98062', roughness: 0.5 }, ao: true, uv: 1,
     frag: `vec3 a=mix(texture2D(pm,vT).rgb,texture2D(pm2,vT).rgb,edad); float l=dot(a,vec3(.3,.6,.1)); vec2 px=vec2(1./1230.,1./1424.)*1.2; float lx=dot(texture2D(pm,vT+vec2(px.x,0.)).rgb,vec3(.3,.6,.1))-dot(texture2D(pm,vT-vec2(px.x,0.)).rgb,vec3(.3,.6,.1)), ly=dot(texture2D(pm,vT+vec2(0.,px.y)).rgb,vec3(.3,.6,.1))-dot(texture2D(pm,vT-vec2(0.,px.y)).rgb,vec3(.3,.6,.1));
-      col=mix(vec3(dot(a,vec3(.33))),a,.72)/vec3(.62,.46,.365)*mix(vec3(dot(col,vec3(.33))),col,.76); vec4 n=tri(nt,P*9.,RN), f=tri(nt,P*46.,RN); col*=.93+.14*n.g; nv=tanN(vT,vec2(lx,ly)*1.6*(1.-smoothstep(.0008,.004,fwidth(vT.x)))); grd=triG(ng,P*60.,RN,0.)*.035;
+      col=mix(vec3(dot(a,vec3(.33))),a,.72)/vec3(.62,.46,.365)*mix(vec3(dot(col,vec3(.33))),col,.76); vec4 n=tri(nt,P*9.,RN), f=tri(nt,P*46.,RN); col*=.93+.14*n.g; nv=tanN(vT,vec2(lx,ly)*2.*(1.-smoothstep(.0008,.004,fwidth(vT.x)))); grd=triG(ng,P*60.,RN,0.)*.05+triG(ng,P*190.,RN,0.)*.07*(1.-smoothstep(.0004,.0016,fwidth(P.y))); col*=vec3(.985,.955,.9);
       rough=.52+.14*f.g-.1*sudor; float ax=abs(P.x);
       if(P.y>1.4){ float k=smoothstep(cr.y-.075,cr.y-.045,P.z); rough-=.07*k*smoothstep(.03,.0,ax);
         float lip=smoothstep(1.2,.7,length(vec2(ax,P.y-cr.x)/vec2(.026,.0105)))*k; col=mix(col,col*vec3(.98,.74,.72),lip); rough=mix(rough,.4,lip);
         float top=cr.x+.012+.42*max(0.,ax-.034)+.2*max(0.,cr.y-.045-P.z); float bd=smoothstep(top+.008,top-.008,P.y+(n.r-.5)*.012)*smoothstep(cr.z-.028,cr.z-.004,P.y+max(0.,P.z-cr.y+.05)*.12)*smoothstep(cr.y-.105,cr.y-.08,P.z)*(1.-lip);
         float bi=smoothstep(.0065,.003,abs(P.y-cr.x-.0145-ax*.0))*smoothstep(.029,.02,ax)*k; bd=max(bd,bi); float pe=smoothstep(.35,.75,f.a); float pt=smoothstep(.052,.058,ax)*smoothstep(cr.y-.112,cr.y-.1,P.z)*smoothstep(cr.y-.07,cr.y-.084,P.z)*smoothstep(cr.x+.002,cr.x+.022,P.y+(n.r-.5)*.02)*smoothstep(cr.x+.105,cr.x+.09,P.y)*patilla*1.5; pt=min(pt,1.);
         float bw=bd*clamp(beard*1.5,0.,1.); col=mix(col,mix(col*vec3(.5,.5,.56),hairC*1.6,.25+.65*smoothstep(.35,.85,beard)*pe),bw*(.6+.4*pe)); col=mix(col,mix(col*.45,hairC*1.6,.4+.5*pe),pt*(.45+.5*pe)); rough=mix(rough,.7,max(bw,pt));
+        float hl=smoothstep(-.006,.014,P.y-(cr.x+.125-.9*max(0.,cr.y-.045-P.z))+(n.r-.5)*.014)*smoothstep(.081,.075,ax); col=mix(col,hairC*(1.1+1.2*f.a),hl*(.55+.4*smoothstep(.3,.7,f.a))); rough=mix(rough,.6,hl); // raíz del pelo: el corte no nace de golpe
         col=mix(col,col*vec3(1.05,.86,.82),.3*smoothstep(.035,.0,distance(vec3(ax,P.yz),vec3(.044,cr.x+.035,cr.y-.03)))); }
       col*=mix(vec3(.46,.36,.34),vec3(1.),vAO);`,
   });
+  // La luz entra en la piel y sale enrojecida: el borde de la sombra nunca es un corte seco
+  const b = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { b(s, r); s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_pars_fragment>', THREE.ShaderChunk.lights_physical_pars_fragment.replace('reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );', 'vec3 wr_=vec3(.24,.085,.045), wi_=max(vec3(0.),(dot(geometryNormal,directLight.direction)+wr_)/(1.+wr_)); reflectedLight.directDiffuse += wi_*directLight.color * BRDF_Lambert( material.diffuseColor );')); };
+  return m;
 }
+// Con la montera calada solo asoma el pelo que queda por debajo de su borde
+export const calada = (m, tope) => { m.userData.tope = tope; m.onBeforeCompile = (s) => { s.uniforms.tope = tope; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPe;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPe=position;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPe; uniform float tope;').replace('#include <color_fragment>', '#include <color_fragment>\nif(vPe.y>tope-.13*abs(vPe.x)+.24*max(0.,.045-vPe.z)) discard;'); }; return m; };
 const pelo = (map, corte, extra = {}) => new THREE.MeshStandardMaterial({ map: textura(map), alphaTest: corte, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.78, envMapIntensity: 0.4, color: '#120c08', ...extra });
-export const hairMaterial = (n) => pelo(`pelo${n}.png`, 0.42, { bumpMap: textura(`pelo${n}.png`), bumpScale: 2.2 });
-export const puntasMaterial = (h) => { const m = h.clone(); m.alphaTest = 0.04; m.alphaToCoverage = false; m.transparent = true; m.depthWrite = false; m.opacity = 0.85; m.side = THREE.FrontSide; m.polygonOffset = true; m.polygonOffsetFactor = -1; return m; };
+export const hairMaterial = (n, tope = { value: 9 }) => calada(pelo(`pelo${n}.png`, 0.42, { bumpMap: textura(`pelo${n}.png`), bumpScale: 2.2 }), tope);
+export const puntasMaterial = (h) => { const m = h.clone(); m.alphaTest = 0.04; m.alphaToCoverage = false; m.transparent = true; m.depthWrite = false; m.opacity = 0.85; m.side = THREE.FrontSide; m.polygonOffset = true; m.polygonOffsetFactor = -1; return calada(m, h.userData.tope); };
 export const browMaterial = () => pelo('cejas.png', 0.02, { transparent: true, alphaTest: 0.01, alphaToCoverage: false, depthWrite: false, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2 });
 export const lashMaterial = () => pelo('pestanas.png', 0.01, { transparent: true, alphaToCoverage: false, depthWrite: false, color: '#0a0706', roughness: 0.9 });
 export const monteraMaterial = () => restMat({ uniforms: { nt: T(noiseTex()), ng: T(noiseGrad()) }, base: { color: '#0b0a0a', roughness: 0.95 }, frag: `float s=tri(nt,P*14.,RN).b; vec2 q=vec2(atan(P.x,P.z-.06)*14.,P.y*95.); q.x+=step(1.,mod(q.y,2.))*.5; vec2 k=fract(q)-.5; float b=1.-smoothstep(.2,.55,length(k)); col*=.35+1.1*b+.4*s; grd=triG(ng,P*14.,RN,0.)*.9+vec3(-k.x*P.z*8.,-k.y,k.x*P.x*8.)*.7;` });
@@ -182,11 +188,11 @@ export function suitMaterial(u = suitU()) {
 export const newSuit = () => { const u = suitU(); return { u, mat: suitMaterial(u) }; };
 
 export function eyeTexture(iris = '#3d2413') {
-  const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const x = c.getContext('2d'), cx = 512, cy = 256, R = 128;
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const x = c.getContext('2d'), cx = 512, cy = 256, R = 82; // 29° de iris, como en un ojo de verdad
   const e = x.createRadialGradient(cx, cy, R * 0.9, cx, cy, 330); e.addColorStop(0, '#d8d0c8'); e.addColorStop(0.5, '#cbb9ae'); e.addColorStop(1, '#b07a6c'); x.fillStyle = e; x.fillRect(0, 0, 1024, 512);
   x.lineWidth = 1; for (let i = 0; i < 46; i++) { const a = (i * 2.399) % 6.283; let px = cx + Math.cos(a) * 330, py = cy + Math.sin(a) * 250; x.strokeStyle = `rgba(160,50,40,${0.08 + (i % 5) * 0.03})`; x.beginPath(); x.moveTo(px, py); for (let k = 0; k < 7; k++) { px += (cx - px) * 0.12 + Math.sin(i * 7 + k * 3) * 7; py += (cy - py) * 0.12 + Math.cos(i * 5 + k * 2) * 7; x.lineTo(px, py); } x.stroke(); }
   x.save(); x.beginPath(); x.arc(cx, cy, R, 0, 7); x.clip(); x.fillStyle = iris; x.fillRect(cx - R, cy - R, R * 2, R * 2); for (let i = 0; i < 420; i++) { const a = (i / 420) * 6.283, q = Math.sin(i * 12.9898) * 43758.5, r = q - Math.floor(q); x.strokeStyle = r > 0.5 ? `rgba(190,130,70,${0.1 + r * 0.22})` : `rgba(10,5,2,${0.12 + r * 0.35})`; x.lineWidth = 1.4; x.beginPath(); x.moveTo(cx + Math.cos(a) * R * 0.34, cy + Math.sin(a) * R * 0.34); x.lineTo(cx + Math.cos(a + (r - 0.5) * 0.05) * R * (0.7 + r * 0.3), cy + Math.sin(a + (r - 0.5) * 0.05) * R * (0.7 + r * 0.3)); x.stroke(); }
-  const g = x.createRadialGradient(cx, cy, R * 0.7, cx, cy, R); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(8,4,2,.92)'); x.fillStyle = g; x.fillRect(cx - R, cy - R, R * 2, R * 2); x.restore(); const pu = x.createRadialGradient(cx, cy, R * 0.34, cx, cy, R * 0.44); pu.addColorStop(0, '#020101'); pu.addColorStop(1, 'rgba(2,1,1,0)'); x.fillStyle = pu; x.beginPath(); x.arc(cx, cy, R * 0.46, 0, 7); x.fill();
+  const g = x.createRadialGradient(cx, cy, R * 0.7, cx, cy, R); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(8,4,2,.92)'); x.fillStyle = g; x.fillRect(cx - R, cy - R, R * 2, R * 2); x.restore(); const li = x.createRadialGradient(cx, cy, R * 0.86, cx, cy, R * 1.12); li.addColorStop(0, 'rgba(20,12,8,0)'); li.addColorStop(0.5, 'rgba(20,12,8,.62)'); li.addColorStop(1, 'rgba(60,40,32,0)'); x.fillStyle = li; x.beginPath(); x.arc(cx, cy, R * 1.12, 0, 7); x.fill(); const pu = x.createRadialGradient(cx, cy, R * 0.34, cx, cy, R * 0.44); pu.addColorStop(0, '#020101'); pu.addColorStop(1, 'rgba(2,1,1,0)'); x.fillStyle = pu; x.beginPath(); x.arc(cx, cy, R * 0.46, 0, 7); x.fill();
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 // Percal y franela: trama, arrugas menudas y dobladillo con pespunte (P.xy = patrón en metros, P.z = distancia al borde)
