@@ -65,7 +65,7 @@ export class Engine {
     this.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.16, 0.7, 0.92); c.addPass(this.bloom); c.addPass(new OutputPass()); this.grade = new ShaderPass(GRADE); c.addPass(this.grade);
   }
   ponBarrido(v) { this.barre = v; if (this.barrido) this.barrido.enabled = v; }
-  resize() { const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio || 1, this.q.dpr) * this.scaleDyn; this.r.setPixelRatio(d); this.r.setSize(w, h); if (this.comp) { this.comp.setPixelRatio(d); this.comp.setSize(w, h); } this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
+  resize() { if (!this.q) return; const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio || 1, this.q.dpr) * this.scaleDyn; this.r.setPixelRatio(d); this.r.setSize(w, h); if (this.comp) { this.comp.setPixelRatio(d); this.comp.setSize(w, h); } this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
   // La tarde avanza durante la corrida: k de 0 (primer toro) a 1 (último). Se cambia en los cambios de tercio.
   diaDe(o, f = 0) { return o.reto || o.tutorial ? 0 : o.turno === undefined ? f * 0.3 : (o.turno + f) / 6; }
   avanza(k) { if (!this.plazaD || Math.abs(k - (this.dia || 0)) < 0.02) return; const h = this.hora; this.dia = k; this.hora = null; this.setPlaza(this.plazaD, h, false, k); }
