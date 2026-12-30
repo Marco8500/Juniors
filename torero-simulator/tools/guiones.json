@@ -1,0 +1,519 @@
+{
+ "capote": {
+  "plaza": "sevilla",
+  "ganaderia": "cuvillo",
+  "semilla": 21,
+  "fase": "capote",
+  "gancho": [
+   "¿Aguantas",
+   "la primera",
+   "embestida?"
+  ],
+  "cierre": "Ponte tú delante",
+  "look": {
+   "traje": "#12457f"
+  },
+  "lances": [
+   "veronica",
+   "veronica",
+   "veronica",
+   "veronica",
+   "chicuelina",
+   "chicuelina",
+   "chicuelina",
+   "media",
+   "media"
+  ],
+  "tomas": [
+   {
+    "lance": "veronica",
+    "cam": "frente",
+    "primero": true,
+    "antes": 1.5
+   },
+   {
+    "lance": "veronica",
+    "cam": "lado",
+    "lento": [
+     0.35,
+     0.8
+    ]
+   },
+   {
+    "lance": "chicuelina",
+    "cam": "toro",
+    "lento": [
+     0.4,
+     0.8
+    ]
+   },
+   {
+    "lance": "media",
+    "cam": "bajo",
+    "lento": [
+     0.45,
+     1
+    ]
+   }
+  ],
+  "pie": "Sale el toro y no hay manual que valga. Verónica, chicuelina y media, con el toro de verdad encima.\n\n¿Cuántas aguantas tú sin que te enganche el capote? Te leo.\n\nGratis en el navegador, en móvil y ordenador. Enlace en la bio.\n\n#toros #tauromaquia #videojuegos #gamedev #simulador #juegosgratis"
+ },
+ "ojos": {
+  "plaza": "ventas",
+  "ganaderia": "victorino",
+  "semilla": 8,
+  "fase": "muleta",
+  "gancho": [
+   "Así lo ve",
+   "el torero"
+  ],
+  "cierre": "Juégalo en primera persona",
+  "look": {
+   "traje": "#6d1020"
+  },
+  "lances": [
+   "natural",
+   "natural",
+   "natural",
+   "natural",
+   "derechazo",
+   "derechazo",
+   "pecho",
+   "pecho"
+  ],
+  "tomas": [
+   {
+    "lance": "natural",
+    "cam": "primera",
+    "primero": true,
+    "antes": 1.6
+   },
+   {
+    "lance": "natural",
+    "cam": "frente",
+    "lento": [
+     0.35,
+     0.8
+    ]
+   },
+   {
+    "lance": "derechazo",
+    "cam": "primera",
+    "lento": [
+     0.4,
+     0.8
+    ]
+   },
+   {
+    "lance": "pecho",
+    "cam": "toro",
+    "lento": [
+     0.4,
+     0.9
+    ]
+   }
+  ],
+  "pie": "Así se ve un natural desde los ojos del torero.\n\nTodo TORERO SIMULATOR se puede jugar en primera persona, desde el capote hasta la muleta.\n\n¿Te quedarías quieto? Enlace en la bio.\n\n#toros #tauromaquia #videojuegos #gamedev #simulador #juegosgratis"
+ },
+ "faena": {
+  "plaza": "malaga",
+  "ganaderia": "jpdomecq",
+  "semilla": 5,
+  "fase": "muleta",
+  "gancho": [
+   "Una tanda",
+   "con la música",
+   "sonando"
+  ],
+  "cierre": "22 plazas te esperan",
+  "look": {
+   "traje": "#1f5a44"
+  },
+  "musica": {
+   "pieza": "suspiros",
+   "desde": 20,
+   "vol": 0.75
+  },
+  "lances": [
+   "derechazo",
+   "derechazo",
+   "derechazo",
+   "molinete",
+   "natural",
+   "natural",
+   "natural",
+   "pecho",
+   "pecho"
+  ],
+  "tomas": [
+   {
+    "lance": "derechazo",
+    "cam": "lado",
+    "primero": true,
+    "antes": 1.3
+   },
+   {
+    "lance": "molinete",
+    "cam": "frente",
+    "lento": [
+     0.3,
+     0.8
+    ]
+   },
+   {
+    "lance": "natural",
+    "cam": "bajo",
+    "lento": [
+     0.35,
+     0.8
+    ]
+   },
+   {
+    "lance": "pecho",
+    "cam": "toro",
+    "lento": [
+     0.4,
+     0.95
+    ]
+   }
+  ],
+  "pie": "Derechazo, molinete, natural y de pecho. Y la banda, tocando «Suspiros de España».\n\nLa música arranca en la segunda tanda si te la ganas.\n\n¿Con qué pase rematas tú? Enlace en la bio.\n\n#toros #tauromaquia #videojuegos #gamedev #simulador #juegosgratis"
+ },
+ "gaonera": {
+  "plaza": "granada",
+  "ganaderia": "fuenteymbro",
+  "semilla": 31,
+  "fase": "capote",
+  "gancho": [
+   "El capote,",
+   "a la espalda"
+  ],
+  "cierre": "Atrévete tú",
+  "look": {
+   "traje": "#5b2a6e"
+  },
+  "lances": [
+   "veronica",
+   "gaonera",
+   "gaonera",
+   "gaonera",
+   "gaonera",
+   "revolera",
+   "revolera",
+   "revolera"
+  ],
+  "tomas": [
+   {
+    "lance": "gaonera",
+    "cam": "lado",
+    "primero": true,
+    "antes": 1.3
+   },
+   {
+    "lance": "gaonera",
+    "cam": "bajo",
+    "lento": [
+     0.4,
+     0.85
+    ]
+   },
+   {
+    "lance": "revolera",
+    "cam": "frente",
+    "lento": [
+     0.3,
+     0.95
+    ]
+   }
+  ],
+  "pie": "Gaonera: el capote por detrás y el cuerpo por delante. Y de remate, una revolera.\n\nCada suerte tiene su momento y su tecla. Esta es de las que castigan si llegas tarde.\n\n¿Te atreves? Enlace en la bio.\n\n#toros #tauromaquia #videojuegos #gamedev #simulador #juegosgratis"
+ },
+ "arrimarse": {
+  "plaza": "nimes",
+  "ganaderia": "garcigrande",
+  "semilla": 12,
+  "fase": "muleta",
+  "gancho": [
+   "¿Cuánto te",
+   "arrimas?"
+  ],
+  "cierre": "Cuanto más cerca, más nota",
+  "look": {
+   "traje": "#e9e3d4"
+  },
+  "lances": [
+   "estatuario",
+   "estatuario",
+   "manoletina",
+   "manoletina",
+   "manoletina",
+   "manoletina",
+   "pecho",
+   "pecho"
+  ],
+  "tomas": [
+   {
+    "lance": "estatuario",
+    "cam": "lado",
+    "primero": true,
+    "antes": 1.2
+   },
+   {
+    "lance": "manoletina",
+    "cam": "frente",
+    "lento": [
+     0.35,
+     0.85
+    ]
+   },
+   {
+    "lance": "manoletina",
+    "cam": "bajo",
+    "lento": [
+     0.35,
+     0.85
+    ]
+   },
+   {
+    "lance": "pecho",
+    "cam": "lado",
+    "lento": [
+     0.4,
+     0.95
+    ]
+   }
+  ],
+  "pie": "Estatuario, manoletinas y de pecho en un anfiteatro romano.\n\nEn el juego la cercanía puntúa. El susto, también.\n\nDel 1 al 10, ¿cuánto te arrimarías? Enlace en la bio.\n\n#toros #tauromaquia #videojuegos #gamedev #simulador #juegosgratis"
+ },
+ "mexico": {
+  "plaza": "mexico",
+  "ganaderia": "alcurrucen",
+  "semilla": 17,
+  "fase": "muleta",
+  "gancho": [
+   "La plaza",
+   "más grande",
+   "del mundo"
+  ],
+  "cierre": "22 plazas para torear",
+  "look": {
+   "traje": "#0d3b3a"
+  },
+  "musica": {
+   "pieza": "suspiros",
+   "desde": 62,
+   "vol": 0.7
+  },
+  "lances": [
+   "derechazo",
+   "derechazo",
+   "derechazo",
+   "cambio",
+   "natural",
+   "natural",
+   "trincherazo",
+   "pecho",
+   "pecho"
+  ],
+  "tomas": [
+   {
+    "lance": "derechazo",
+    "cam": "alto",
+    "primero": true,
+    "antes": 1.4
+   },
+   {
+    "lance": "natural",
+    "cam": "frente",
+    "lento": [
+     0.35,
+     0.8
+    ]
+   },
+   {
+    "lance": "trincherazo",
+    "cam": "lado",
+    "lento": [
+     0.35,
+     0.85
+    ]
+   },
+   {
+    "lance": "pecho",
+    "cam": "bajo",
+    "lento": [
+     0.4,
+     0.95
+    ]
+   }
+  ],
+  "pie": "Más de 41.000 asientos y tú solo en el centro.\n\nLa Plaza México es una de las 22 plazas del juego. ¿Cuál quieres ver en el próximo vídeo? Dímela en comentarios.\n\nEnlace en la bio.\n\n#toros #tauromaquia #videojuegos #gamedev #simulador #juegosgratis"
+ },
+ "duelo": {
+  "plaza": "malaga",
+  "ganaderia": "jandilla",
+  "semilla": 9,
+  "fase": "capote",
+  "gancho": [
+   "¿Chicuelina",
+   "o cordobesa?"
+  ],
+  "cierre": "Prueba las dos",
+  "look": {
+   "traje": "#8a1f2b"
+  },
+  "lances": [
+   "veronica",
+   "chicuelina",
+   "chicuelina",
+   "chicuelina",
+   "cordobesa",
+   "cordobesa",
+   "cordobesa",
+   "media"
+  ],
+  "tomas": [
+   {
+    "lance": "chicuelina",
+    "cam": "lado",
+    "primero": true,
+    "antes": 1.2
+   },
+   {
+    "lance": "chicuelina",
+    "cam": "frente",
+    "lento": [
+     0.35,
+     0.85
+    ]
+   },
+   {
+    "lance": "cordobesa",
+    "cam": "lado",
+    "lento": [
+     0.35,
+     0.85
+    ]
+   },
+   {
+    "lance": "cordobesa",
+    "cam": "bajo",
+    "lento": [
+     0.35,
+     0.85
+    ]
+   }
+  ],
+  "pie": "Dos quites, un toro y una pregunta: ¿chicuelina o cordobesa?\n\nVota en comentarios. La más votada, en el próximo vídeo a cámara lenta.\n\nEnlace en la bio.\n\n#toros #tauromaquia #videojuegos #gamedev #simulador #juegosgratis"
+ },
+ "veronica_ojos": {
+  "plaza": "pamplona",
+  "ganaderia": "victoriano",
+  "semilla": 14,
+  "fase": "capote",
+  "gancho": [
+   "No pestañees"
+  ],
+  "cierre": "Míralo con sus ojos",
+  "look": {
+   "traje": "#1d6a7a"
+  },
+  "lances": [
+   "veronica",
+   "veronica",
+   "veronica",
+   "veronica",
+   "veronica",
+   "media",
+   "media",
+   "media"
+  ],
+  "tomas": [
+   {
+    "lance": "veronica",
+    "cam": "primera",
+    "primero": true,
+    "antes": 1.8
+   },
+   {
+    "lance": "veronica",
+    "cam": "primera",
+    "lento": [
+     0.35,
+     0.85
+    ]
+   },
+   {
+    "lance": "media",
+    "cam": "frente",
+    "lento": [
+     0.4,
+     0.95
+    ]
+   }
+  ],
+  "pie": "La verónica, como la ve quien la da: el toro pasa a un palmo.\n\nPrimera persona, en el móvil o en el ordenador, sin instalar nada.\n\nEtiqueta a quien no aguantaría ni una. Enlace en la bio.\n\n#toros #tauromaquia #videojuegos #gamedev #simulador #juegosgratis"
+ },
+ "noche": {
+  "plaza": "logrono",
+  "ganaderia": "elpilar",
+  "semilla": 23,
+  "fase": "muleta",
+  "gancho": [
+   "Noche de toros"
+  ],
+  "cierre": "Se encienden los focos",
+  "look": {
+   "traje": "#2a2f36"
+  },
+  "musica": {
+   "pieza": "suspiros",
+   "desde": 104,
+   "vol": 0.7
+  },
+  "lances": [
+   "natural",
+   "natural",
+   "natural",
+   "afarolado",
+   "afarolado",
+   "derechazo",
+   "derechazo",
+   "pecho",
+   "pecho"
+  ],
+  "tomas": [
+   {
+    "lance": "natural",
+    "cam": "frente",
+    "primero": true,
+    "antes": 1.3
+   },
+   {
+    "lance": "afarolado",
+    "cam": "lado",
+    "lento": [
+     0.3,
+     0.85
+    ]
+   },
+   {
+    "lance": "derechazo",
+    "cam": "bajo",
+    "lento": [
+     0.35,
+     0.85
+    ]
+   },
+   {
+    "lance": "pecho",
+    "cam": "toro",
+    "lento": [
+     0.4,
+     0.95
+    ]
+   }
+  ],
+  "pie": "Focos, albero y una muleta.\n\nNaturales, un afarolado y el de pecho bajo la cubierta.\n\n¿Tarde de sol o noche de focos? Enlace en la bio.\n\n#toros #tauromaquia #videojuegos #gamedev #simulador #juegosgratis"
+ }
+}

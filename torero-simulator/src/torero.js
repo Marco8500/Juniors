@@ -15,6 +15,14 @@ const CARAS = { clasico: {}, afilado: { v_fino: 0.95 }, recio: { v_ancho: 0.95 }
 export const PEINADOS = [['corto', 'Peinado atrás'], ['ondulado', 'Flequillo'], ['rapado', 'Corto'], ['tupe', 'Tupé ondulado']], OJOS_C = [['oscuro', 'Oscuros'], ['miel', 'Miel'], ['verde', 'Verdes'], ['azul', 'Azules']];
 const IRIS = { oscuro: '#3d2413', miel: '#75481f', verde: '#5d6a3c', azul: '#54708a' }, iris = {}, irisDe = (c) => { c = IRIS[c] ? c : 'oscuro'; return iris[c] ||= eyeTexture(IRIS[c]); };
 const base = () => ({ drop: 0, hx: 0, hz: 0, lean: 0, side: 0, hip: 0, sp: 0, hy: 0, hp: 0, spin: 0, fLx: 0.1, fLz: 0.02, fLy: 0, fLr: 0.12, fRx: -0.1, fRz: -0.02, fRy: 0, fRr: -0.12, Lx: 0.3, Ly: 0.86, Lz: 0.06, Rx: -0.3, Ry: 0.86, Rz: 0.06, tilt: 0, arq: 0, bar: 0 }); // arq: riñones metidos, cadera adelante y pecho fuera; bar: barbilla al pecho
+// Al ver por los ojos del torero la cabeza no se dibuja: el cuello, que quedaría abierto, se cierra con su propia piel a la altura de la tirilla
+function cuello(g) {
+  const I = g.index, P = g.attributes.position, clave = (i) => P.getX(i).toFixed(4) + P.getY(i).toFixed(4) + P.getZ(i).toFixed(4), E = new Map(); for (let i = 0; i < I.count; i += 3) for (let j = 0; j < 3; j++) { const a = I.getX(i + j), b = I.getX(i + ((j + 1) % 3)), u = clave(a), w = clave(b); if (u === w) continue; const k = u < w ? u + '|' + w : w + '|' + u; E.set(k, E.has(k) ? null : [a, b]); }
+  const L = [...E.values()].filter((e) => e && P.getY(e[0]) < 1.56 && P.getY(e[1]) < 1.56), c = [0, 0, 0]; for (const e of L) for (const v of e) { c[0] += P.getX(v); c[1] += P.getY(v); c[2] += P.getZ(v); } for (let k = 0; k < 3; k++) c[k] /= L.length * 2 || 1; const F = [-0.16, 0, 0.35, 0.7, 1], o = new THREE.BufferGeometry(), src = [], idx = [];
+  for (const [a, b] of L) { const n = src.length; for (const t of F) src.push([a, t], [b, t]); const s = (P.getX(a) - c[0]) * (P.getZ(b) - c[2]) - (P.getZ(a) - c[2]) * (P.getX(b) - c[0]) < 0; for (let q = 0; q < F.length - 1; q++) { const i = n + q * 2; idx.push(...(s ? [i, i + 1, i + 3, i, i + 3, i + 2] : [i, i + 3, i + 1, i, i + 2, i + 3])); } }
+  for (const [n, A] of Object.entries(g.attributes)) { const z = A.itemSize, B = new A.array.constructor(src.length * z), C = new THREE.BufferAttribute(B, z, A.normalized); src.forEach(([v, t], i) => { for (let k = 0; k < z; k++) C.setComponent(i, k, A.getComponent(v, k)); if (n === 'position') { C.setXYZ(i, A.getX(v) + (c[0] - A.getX(v)) * t, A.getY(v) + (c[1] - A.getY(v)) * t + (t < 0 ? -0.022 : 0.012 * Math.sin(t * 1.571)), A.getZ(v) + (c[2] - A.getZ(v)) * t); } else if (n === 'normal') { const h = 1 - t, m = Math.hypot(h * A.getX(v), h * A.getZ(v), 1) || 1; C.setXYZ(i, h * A.getX(v) / m, 1 / m, h * A.getZ(v) / m); } }); o.setAttribute(n, C); }
+  o.setIndex(idx); return o;
+}
 const KEYS = Object.keys(base()), SOLO = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 
 export class ToreroModel {
@@ -36,6 +44,7 @@ export class ToreroModel {
   }
   // En primera persona la cámara va en los ojos: la cabeza no se pinta, pero sigue dando sombra
   sinCabeza(x) { if (!!this.sinC === x) return; this.sinC = x; for (const m of [this.mCab, this.montera]) { if (x) { m.userData.mat = m.material; m.material = SOLO; } else m.material = m.userData.mat; } for (const m of [...this.pelos, ...this.puntas, ...this.finos, ...this.eyes]) m.traverse((o) => o.layers.set(x ? 5 : 0));
+    if (x && !this.tapa) { this.gT.cuello ||= cuello(this.gT.head); this.tapa = this.pon('cuello', this.skin, false); } if (this.tapa) this.tapa.visible = x;
     const t = this.mTraje; let g = null, i0 = null; t.onBeforeRender = x ? () => { g = t.geometry; i0 = g.index; g.index = this.sinNuca(g); } : () => {}; t.onAfterRender = x ? () => { if (g) g.index = i0; g = null; } : () => {};
   }
   // El traje sin la castañeta, que va cosida a la nuca y taparía la vista al mirar atrás

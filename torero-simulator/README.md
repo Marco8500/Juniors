@@ -60,6 +60,7 @@ Parámetros de URL: `?calidad=0..3`, `?plaza=ventas`.
 | `src/ui.js`, `src/input.js`, `src/audio.js` | Interfaz, controles y sonido |
 | `tools/toro.py`, `torero.py`, `caballo.py` | Construyen `public/models/*.bin` a partir de las mallas de origen |
 | `tools/gentio.py` | Revela el público con Blender (módulo `bpy`) y monta el atlas `public/tex/gentio*.webp` |
+| `tools/video.mjs`, `tools/guiones.json` | Graba vídeos verticales (1080×1920) para redes dentro del propio juego; los guiones llevan también el texto de cada publicación |
 | `tools/sonido.py` | Recorta, limpia y normaliza las grabaciones de `public/sonido/` |
 | `tools/publico.py`, `tools/fuentes/publico.bin` | Público anterior, de pocos polígonos. Ya no se usa ni se publica |
 
@@ -132,3 +133,17 @@ Primera ronda:
 - El eje de cada pitón se comprueba contra los triángulos del paño: el asta empuja la tela en lugar de ensartarla.
 - Medido en tres corridas (cuvillo, miura y victorino) sobre el paño visible: contra las propias piernas, de unos 5 cm a 1-3 mm, con algún punto suelto de 1-2 cm en el zapato; contra el cuerpo del toro, de unos 10 cm a menos de 1 cm; el pitón asoma por la tela en dos o tres fotogramas sueltos de algún lance (algo más en la arrucina) cuando antes se quedaba ensartado durante el remate.
 - Al revolverse, el toro cuenta el giro de su cuello en el contacto con el torero; en una cogida, el cuerpo rodea la cara y el cuello (de unos 10 cm a 2).
+- Primera persona: al mirar hacia abajo se veía el torso hueco por la tirilla de la camisa (sobre todo en vertical). El cuello se cierra ahora con su propia piel.
+
+## Vídeos para redes
+
+```
+npx vite --port 5173
+node tools/video.mjs ojos --prueba     # hoja de fotogramas para revisar el guion
+node tools/video.mjs ojos ojos.mp4     # vídeo final, con sonido
+```
+
+- Hace falta Playwright con Chromium y ffmpeg. Sin tarjeta gráfica tarda unos 3 s por fotograma (unos 20 minutos por vídeo).
+- El juego corre dos veces con la misma semilla: la primera elige los mejores lances sin dibujar y la segunda los graba. La cámara lenta avanza la simulación más despacio; no repite fotogramas.
+- El torero es inventado, no hay sangre ni muerte y no se nombra a nadie real. Sonidos CC0 y «Suspiros de España» en versión propia.
+- Netlify, plan gratuito: 300 créditos al mes; cada publicación gasta 15 y cada GB servido, 20. El 30-12-2026 se agotaron y la última versión quedó sin publicar.
