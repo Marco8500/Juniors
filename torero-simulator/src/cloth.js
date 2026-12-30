@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { clothMaterial } from './materials.js';
+import { radio } from './perfil.js';
 // Tela con integración de Verlet: capote (abanico sujeto con dos manos) y muleta (sujeta al estaquillador).
 const COLGADA = {}; // forma ya asentada de cada engaño
 const GC = 8; // columna por la que se agarra el capote
@@ -72,12 +73,14 @@ export class Cloth {
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = (j * nx + i) * 3, o = (j * X + i * 2) * 3; t[o] = p[a]; t[o + 1] = p[a + 1]; t[o + 2] = p[a + 2]; if (i === nx - 1) continue; const l = i ? a - 3 : a, b = a + 3, r = i < nx - 2 ? a + 6 : b; for (let d = 0; d < 3; d++) t[o + 3 + d] = (p[a + d] + p[b + d]) * 0.5625 - (p[l + d] + p[r + d]) * 0.0625; }
     const W = X * 3; for (let j = 0; j < ny; j++) { const a = j * W, l = j ? a - W : a, b = a + W, r = j < ny - 2 ? b + W : b, o = j * 2 * W; for (let d = 0; d < W; d++) q[o + d] = t[a + d]; if (j < ny - 1) for (let d = 0; d < W; d++) q[o + W + d] = (t[a + d] + t[b + d]) * 0.5625 - (t[l + d] + t[r + d]) * 0.0625; }
   }
+  // Entre dos pasos de simulación (capotes lejanos) la tela entera va con quien la lleva y sigue respetando sus piernas y al toro
+  acompana(bodies) { if (this.first || !this.marco) return; this.arrastra(bodies, 0); if (this.first) return; this.activos(bodies); this.sync(); }
   sync() { // normales por diferencias en la rejilla: diez veces más barato que recorrer triángulos
-    const f = this.lejos || Cloth.ahorro ? 1 : 2; if (this.fino !== f) this.teje(f); const { fx: X, fy: Y, pp: P, pn: N, gru, pa, pd } = this, n3 = X * Y * 3; let q = this.p; if (f > 1) { this.afina(this.p, this.q); q = this.q; }
-    for (let j = 0, k = 0, m = 0; j < Y; j++) for (let i = 0; i < X; i++, k += 3, m++) { const l = i ? k - 3 : k, r = i < X - 1 ? k + 3 : k, u = j ? k - X * 3 : k, d = j < Y - 1 ? k + X * 3 : k, ax = q[r] - q[l], ay = q[r + 1] - q[l + 1], az = q[r + 2] - q[l + 2], bx = q[d] - q[u], by = q[d + 1] - q[u + 1], bz = q[d + 2] - q[u + 2]; let x = by * az - bz * ay, y = bz * ax - bx * az, z = bx * ay - by * ax; const w = 1 / (Math.sqrt(x * x + y * y + z * z) || 1), g = gru[m]; x *= w; y *= w; z *= w; const px = q[k] + x * pa[m], py = q[k + 1] + y * pa[m], pz = q[k + 2] + z * pa[m]; { const e = pd[m] / (ax * ax + ay * ay + az * az || 1); x -= ax * e; y -= ay * e; z -= az * e; const e1 = 1 / Math.sqrt(x * x + y * y + z * z); x *= e1; y *= e1; z *= e1; } N[k] = x; N[k + 1] = y; N[k + 2] = z; N[n3 + k] = -x; N[n3 + k + 1] = -y; N[n3 + k + 2] = -z; P[k] = px + x * g; P[k + 1] = py + y * g; P[k + 2] = pz + z * g; P[n3 + k] = px - x * g; P[n3 + k + 1] = py - y * g; P[n3 + k + 2] = pz - z * g; }
+    const f = this.lejos || Cloth.ahorro ? 1 : 2; if (this.fino !== f) this.teje(f); const { fx: X, fy: Y, pp: P, pn: N, gru, pa, pd } = this, n3 = X * Y * 3; let q = this.p; if (f > 1) { this.afina(this.p, this.q); q = this.q; } const na = this.act?.length || 0, aire = f > 1 ? 0.004 : 0.009;
+    for (let j = 0, k = 0, m = 0; j < Y; j++) for (let i = 0; i < X; i++, k += 3, m++) { const l = i ? k - 3 : k, r = i < X - 1 ? k + 3 : k, u = j ? k - X * 3 : k, d = j < Y - 1 ? k + X * 3 : k, ax = q[r] - q[l], ay = q[r + 1] - q[l + 1], az = q[r + 2] - q[l + 2], bx = q[d] - q[u], by = q[d + 1] - q[u + 1], bz = q[d + 2] - q[u + 2]; let x = by * az - bz * ay, y = bz * ax - bx * az, z = bx * ay - by * ax; const w = 1 / (Math.sqrt(x * x + y * y + z * z) || 1), g = gru[m]; x *= w; y *= w; z *= w; _t[0] = q[k] + x * pa[m]; _t[1] = q[k + 1] + y * pa[m]; _t[2] = q[k + 2] + z * pa[m]; if (na) this.saca(_t, 0, g + aire); const px = _t[0], py = _t[1], pz = _t[2]; { const e = pd[m] / (ax * ax + ay * ay + az * az || 1); x -= ax * e; y -= ay * e; z -= az * e; const e1 = 1 / Math.sqrt(x * x + y * y + z * z); x *= e1; y *= e1; z *= e1; } N[k] = x; N[k + 1] = y; N[k + 2] = z; N[n3 + k] = -x; N[n3 + k + 1] = -y; N[n3 + k + 2] = -z; P[k] = px + x * g; P[k + 1] = py + y * g; P[k + 2] = pz + z * g; P[n3 + k] = px - x * g; P[n3 + k + 1] = py - y * g; P[n3 + k + 2] = pz - z * g; }
     this.at.position.needsUpdate = this.at.normal.needsUpdate = true; if (!this.mE) return;
     const S = this.es, a = this.mE.geometry.attributes, E = a.position.array, F = a.normal.array, X3 = X * 3; this.tE = (this.tE || 0) + (this.h || 0.008);
-    for (let o = 0, k = 0; o < S.ix.length; o++, k += 3) { const b = S.ix[o] * 3, u = S.w[o * 2], v = S.w[o * 2 + 1], w0 = (1 - u) * (1 - v), w1 = u * (1 - v), w2 = (1 - u) * v, w3 = u * v, c = S.q[o], g = 0.007 + c * (0.042 + 0.012 * Math.sin(this.tE * 5 + (o % S.M) * 0.9)); for (let d = 0; d < 3; d++) { const e = b + d, nn = N[e] * w0 + N[e + 3] * w1 + N[e + X3] * w2 + N[e + X3 + 3] * w3; F[k + d] = nn; E[k + d] = q[e] * w0 + q[e + 3] * w1 + q[e + X3] * w2 + q[e + X3 + 3] * w3 + nn * g; } } a.position.needsUpdate = a.normal.needsUpdate = true;
+    for (let o = 0, k = 0; o < S.ix.length; o++, k += 3) { const b = S.ix[o] * 3, u = S.w[o * 2], v = S.w[o * 2 + 1], w0 = (1 - u) * (1 - v), w1 = u * (1 - v), w2 = (1 - u) * v, w3 = u * v, c = S.q[o], g = 0.007 + c * (0.042 + 0.012 * Math.sin(this.tE * 5 + (o % S.M) * 0.9)); for (let d = 0; d < 3; d++) { const e = b + d, nn = N[e] * w0 + N[e + 3] * w1 + N[e + X3] * w2 + N[e + X3 + 3] * w3; F[k + d] = nn; E[k + d] = q[e] * w0 + q[e + 3] * w1 + q[e + X3] * w2 + q[e + X3 + 3] * w3 + nn * g; } if (na) this.saca(E, k, 0.004); } a.position.needsUpdate = a.normal.needsUpdate = true;
   }
   pinPos(t, A, B, i, out) { if (this.kind === 'capote') { const s = t ? B : A; const col = i % this.nx, d = t ? col - (this.nx - 1 - GC) : col - GC; out[0] = s.x + (B.x - A.x) * 0.03 * d; out[1] = s.y + (i < this.nx ? 0.012 : -0.034); out[2] = s.z + (B.z - A.z) * 0.03 * d; } else { out[0] = A.x + (B.x - A.x) * t; out[1] = A.y + (B.y - A.y) * t; out[2] = A.z + (B.z - A.z) * t; } return out; }
   reset(A, B, bodies = []) {
@@ -100,7 +103,7 @@ export class Cloth {
     if (this.lejos || (this.nv = (this.nv | 0) ^ 1)) this.vecinos(); if (this.wt !== w) { this.wt = w; const W = this.cw = new Float32Array(M * 2); for (let q = 0; q < M; q++) { const a = w[ci[q * 2] / 3], b = w[ci[q * 2 + 1] / 3], t = a + b; W[q * 2] = t ? a / t * cs[q] : 0; W[q * 2 + 1] = t ? b / t * cs[q] : 0; } } const cw = this.cw;
     for (let it = 0; it < its; it++) {
       for (let q = 0; q < M; q++) { const i = ci[q * 2], j = ci[q * 2 + 1], dx = p[j] - p[i], dy = p[j + 1] - p[i + 1], dz = p[j + 2] - p[i + 2], L = cl[q], l2 = dx * dx + dy * dy + dz * dz; if (cs[q] < 0.2 && l2 > L * L) continue; const l = Math.sqrt(l2) || 1e-6, f = (l - L) / l, a = f * cw[q * 2], b = f * cw[q * 2 + 1]; p[i] += dx * a; p[i + 1] += dy * a; p[i + 2] += dz * a; p[j] -= dx * b; p[j + 1] -= dy * b; p[j + 2] -= dz * b; }
-      this.propia(); if (it > its - 4) this.choca(bodies);
+      this.propia(); if (it > its - 4) { this.choca(it === its - 3 ? this.activos(bodies) : this.act); this.astas(); }
     }
     for (let i = 0, k = 0; i < n; i++, k += 3) if (w[i] && p[k + 1] < 0.015) { p[k + 1] = 0.015; o[k] += (p[k] - o[k]) * 0.25; o[k + 2] += (p[k + 2] - o[k + 2]) * 0.25; }
   }
@@ -129,20 +132,48 @@ export class Cloth {
           const mx = (p[B] - p[I]) * lado * 0.55, my = (p[B + 1] - p[I + 1]) * lado * 0.55, mz = (p[B + 2] - p[I + 2]) * lado * 0.55; if (w[s]) { p[S] += mx; p[S + 1] += my; p[S + 2] += mz; o[S] += mx; o[S + 1] += my; o[S + 2] += mz; } for (const z of [a0, a1, a2]) if (w[z]) { const Z = z * 3; p[Z] -= mx * 0.4; p[Z + 1] -= my * 0.4; p[Z + 2] -= mz * 0.4; o[Z] -= mx * 0.4; o[Z + 1] -= my * 0.4; o[Z + 2] -= mz * 0.4; } } }
     }
   }
-  // Cápsulas de radio variable (r en a, r2 en b). Si un nudo entra a fondo, sale por el lado por el que venía.
+  // Solo cuentan los cuerpos que tocan la caja que ocupa la tela
+  activos(bodies, aire = 0.12) {
+    const { p } = this, L = this.act ||= []; L.length = 0; let x0 = 9e9, y0 = 9e9, z0 = 9e9, x1 = -9e9, y1 = -9e9, z1 = -9e9; for (let k = 0; k < p.length; k += 3) { const x = p[k], y = p[k + 1], z = p[k + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+    for (const b of bodies) { const R = b.R = b.t ? b.mx : Math.max(b.r, b.r2 ?? b.r), a = b.a, c = b.b; b.x0 = Math.min(a.x, c.x) - R; b.x1 = Math.max(a.x, c.x) + R; b.y0 = Math.min(a.y, c.y) - R; b.y1 = Math.max(a.y, c.y) + R; b.z0 = Math.min(a.z, c.z) - R; b.z1 = Math.max(a.z, c.z) + R; if (b.x0 < x1 + aire && b.x1 > x0 - aire && b.y0 < y1 + aire && b.y1 > y0 - aire && b.z0 < z1 + aire && b.z1 > z0 - aire) L.push(b); } return L;
+  }
+  // Volumen medido (b.t) o cápsula de radio variable (r en a, r2 en b). Si un nudo entra a fondo, sale por el lado por el que venía.
   choca(bodies) {
     const { p, o, w } = this, n = w.length;
     for (const b of bodies) {
-      const ax = b.a.x, ay = b.a.y, az = b.a.z, ex = b.b.x - ax, ey = b.b.y - ay, ez = b.b.z - az, L = 1 / (ex * ex + ey * ey + ez * ez || 1), r1 = b.r, dr = (b.r2 ?? b.r) - r1, R = Math.max(r1, r1 + dr);
-      const x0 = Math.min(ax, b.b.x) - R, x1 = Math.max(ax, b.b.x) + R, z0 = Math.min(az, b.b.z) - R, z1 = Math.max(az, b.b.z) + R, y0 = Math.min(ay, b.b.y) - R, y1 = Math.max(ay, b.b.y) + R;
+      const ax = b.a.x, ay = b.a.y, az = b.a.z, ex = b.b.x - ax, ey = b.b.y - ay, ez = b.b.z - az, L2 = ex * ex + ey * ey + ez * ez || 1, L = 1 / L2, r1 = b.r, dr = (b.r2 ?? b.r) - r1, { x0, x1, y0, y1, z0, z1, R, t } = b, R2 = R * R;
       for (let i = 0, k = 0; i < n; i++, k += 3) {
         const x = p[k], y = p[k + 1], z = p[k + 2]; if (x < x0 || x > x1 || z < z0 || z > z1 || y < y0 || y > y1 || !w[i]) continue;
-        let s = ((x - ax) * ex + (y - ay) * ey + (z - az) * ez) * L; s = s < 0 ? 0 : s > 1 ? 1 : s; const r = r1 + dr * s; let dx = x - ax - ex * s, dy = y - ay - ey * s, dz = z - az - ez * s, d = Math.sqrt(dx * dx + dy * dy + dz * dz); if (d >= r) continue;
-        if (b.f && d < r * 0.8) { const g = (r - d) * 1.3; dx += b.f.x * g; dz += b.f.z * g; d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-4; p[k] = ax + ex * s + dx / d * r; p[k + 1] = ay + ey * s + dy / d * r; p[k + 2] = az + ez * s + dz / d * r; o[k] += (p[k] - x) * 0.9; o[k + 1] += (p[k + 1] - y) * 0.9; o[k + 2] += (p[k + 2] - z) * 0.9; continue; } // cuerpo del propio torero: siempre sale hacia el lado del engaño
-        if (d < r * 0.55) { const qx = o[k] - ax - ex * s, qy = o[k + 1] - ay - ey * s, qz = o[k + 2] - az - ez * s, q = Math.sqrt(qx * qx + qy * qy + qz * qz); if (q > d && q > 1e-4) { dx = qx; dy = qy; dz = qz; d = q; p[k] = ax + ex * s + dx / d * r; p[k + 1] = ay + ey * s + dy / d * r; p[k + 2] = az + ez * s + dz / d * r; continue; } if (d < 1e-5) continue; }
-        const f = (r - d) / d; p[k] += dx * f; p[k + 1] += dy * f; p[k + 2] += dz * f; const m = 0.35; o[k] += (p[k] - o[k]) * m; o[k + 2] += (p[k + 2] - o[k + 2]) * m;
+        const h = ((x - ax) * ex + (y - ay) * ey + (z - az) * ez) * L, s = h < 0 ? 0 : h > 1 ? 1 : h; let dx = x - ax - ex * s, dy = y - ay - ey * s, dz = z - az - ez * s; const d2 = dx * dx + dy * dy + dz * dz; if (d2 >= R2) continue; let d = Math.sqrt(d2); let r = t ? radio(b, h * b.L, dx, dy, dz) : r1 + dr * s; if (d >= r) continue;
+        if (b.f && d < r * 0.8) { const g = (r - d) * 1.3; dx += b.f.x * g; dz += b.f.z * g; d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-4; if (t) r = radio(b, h * b.L, dx, dy, dz); p[k] = ax + ex * s + dx / d * r; p[k + 1] = ay + ey * s + dy / d * r; p[k + 2] = az + ez * s + dz / d * r; o[k] += (p[k] - x) * 0.9; o[k + 1] += (p[k + 1] - y) * 0.9; o[k + 2] += (p[k + 2] - z) * 0.9; continue; } // cuerpo del propio torero: siempre sale hacia el lado del engaño
+        if (d < r * 0.55) { const qx = o[k] - ax - ex * s, qy = o[k + 1] - ay - ey * s, qz = o[k + 2] - az - ez * s, q = Math.sqrt(qx * qx + qy * qy + qz * qz); if (q > d && q > 1e-4) { dx = qx; dy = qy; dz = qz; d = q; if (t) r = radio(b, h * b.L, dx, dy, dz); p[k] = ax + ex * s + dx / d * r; p[k + 1] = ay + ey * s + dy / d * r; p[k + 2] = az + ez * s + dz / d * r; continue; } if (d < 1e-5) continue; }
+        if (dy < 0 && y < 0.16) { const c = Math.sqrt(dx * dx + dz * dz), g = c > 1e-4 ? Math.sqrt(Math.max(0, r * r - dy * dy)) / c - 1 : 0; p[k] += dx * g; p[k + 2] += dz * g; } // junto al suelo no hay sitio debajo del zapato: sale de lado
+        else { const f = (r - d) / d; p[k] += dx * f; p[k + 1] += dy * f; p[k + 2] += dz * f; } const m = 0.35; o[k] += (p[k] - o[k]) * m; o[k + 2] += (p[k + 2] - o[k + 2]) * m;
       }
     }
+  }
+  // Un pitón es más fino que la rejilla y podría pasar entre dos nudos: si el eje corta un triángulo, el paño se quita de la punta
+  // (o, si está más cerca, se retira por la orilla). El asta empuja la tela, nunca la ensarta.
+  astas() {
+    const L = this.la ||= []; L.length = 0; for (const b of this.act) if (b.punta) L.push(b); if (!L.length) return; const { p, o, w, rest, nx, ny } = this, W = nx * 3, capa = this.kind === 'capote'; let x0 = 9e9, y0 = 9e9, z0 = 9e9, x1 = -9e9, y1 = -9e9, z1 = -9e9; for (const b of L) { if (b.x0 < x0) x0 = b.x0; if (b.x1 > x1) x1 = b.x1; if (b.y0 < y0) y0 = b.y0; if (b.y1 > y1) y1 = b.y1; if (b.z0 < z0) z0 = b.z0; if (b.z1 > z1) z1 = b.z1; }
+    const du = Math.abs(rest[3 * (nx >> 1) + 3] - rest[3 * (nx >> 1)]), dv = Math.abs(rest[W * 2 + 3 * (nx >> 1) + 1] - rest[W + 3 * (nx >> 1) + 1]);
+    for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+      const a = j * W + i * 3, b = a + 3, c = a + W, d = c + 3; if (Math.min(p[a], p[b], p[c], p[d]) > x1 || Math.max(p[a], p[b], p[c], p[d]) < x0 || Math.min(p[a + 2], p[b + 2], p[c + 2], p[d + 2]) > z1 || Math.max(p[a + 2], p[b + 2], p[c + 2], p[d + 2]) < z0 || Math.min(p[a + 1], p[b + 1], p[c + 1], p[d + 1]) > y1 || Math.max(p[a + 1], p[b + 1], p[c + 1], p[d + 1]) < y0) continue;
+      for (const s of L) for (let t = 0; t < 2; t++) {
+        const e = t ? b : a, f = t ? d : b, g = c, ax = p[e], ay = p[e + 1], az = p[e + 2], ux = p[f] - ax, uy = p[f + 1] - ay, uz = p[f + 2] - az, vx = p[g] - ax, vy = p[g + 1] - ay, vz = p[g + 2] - az, qx = s.b.x - s.a.x, qy = s.b.y - s.a.y, qz = s.b.z - s.a.z, hx = qy * vz - qz * vy, hy = qz * vx - qx * vz, hz = qx * vy - qy * vx, D = ux * hx + uy * hy + uz * hz; if (D < 1e-9 && D > -1e-9) continue;
+        const k = 1 / D, sx = s.a.x - ax, sy = s.a.y - ay, sz = s.a.z - az, B1 = k * (sx * hx + sy * hy + sz * hz); if (B1 < 0 || B1 > 1) continue; const mx = sy * uz - sz * uy, my = sz * ux - sx * uz, mz = sx * uy - sy * ux, B2 = k * (qx * mx + qy * my + qz * mz); if (B2 < 0 || B1 + B2 > 1) continue; const l = k * (vx * mx + vy * my + vz * mz); if (l < 0 || l > 1) continue;
+        const X = s.a.x + qx * l, Y = s.a.y + qy * l, Z = s.a.z + qz * l, B0 = 1 - B1 - B2, S = w[e / 3] * B0 * B0 + w[f / 3] * B1 * B1 + w[g / 3] * B2 * B2; if (S < 0.04) continue;
+        let Dx = s.punta.x - X, Dy = s.punta.y - Y, Dz = s.punta.z - Z, P = Math.sqrt(Dx * Dx + Dy * Dy + Dz * Dz); const ql = 0.03 / Math.sqrt(qx * qx + qy * qy + qz * qz), gi = i + (t ? 1 - B2 : B1), gj = j + (t ? B1 + B2 : B2), izq = gi * du, der = (nx - 1 - gi) * du, baj = (ny - 1 - gj) * dv, alt = capa ? gj * dv : 9, or = Math.min(izq, der, baj, alt); Dx += qx * ql; Dy += qy * ql; Dz += qz * ql;
+        if (or < P && or < 0.22) { const A = or === baj ? c : or === der ? b : a, C = or === baj ? a : or === izq ? b : or === der ? a : c; Dx = p[C] - p[A]; Dy = p[C + 1] - p[A + 1]; Dz = p[C + 2] - p[A + 2]; const m = (or + 0.03) / (Math.sqrt(Dx * Dx + Dy * Dy + Dz * Dz) || 1); Dx *= m; Dy *= m; Dz *= m; P = or; }
+        P += 0.03; const m = Math.min(1, 0.09 / P) / S; for (let v = 0; v < 3; v++) { const n = v ? (v > 1 ? g : f) : e, q = (v ? (v > 1 ? B2 : B1) : B0) * w[n / 3] * m; p[n] += Dx * q; p[n + 1] += Dy * q; p[n + 2] += Dz * q; o[n] += Dx * q * 0.85; o[n + 1] += Dy * q * 0.85; o[n + 2] += Dz * q * 0.85; }
+      }
+    }
+  }
+  // El paño que se ve es más fino que la rejilla que se simula: cada punto suyo respeta también la piel. g: medio grueso de la tela
+  saca(q, k, g) {
+    for (let v = 0; v < 2; v++) { let toca = false; for (const b of this.act) { const x = q[k], y = q[k + 1], z = q[k + 2]; if (!b.t || x < b.x0 || x > b.x1 || z < b.z0 || z > b.z1 || y < b.y0 || y > b.y1) continue;
+      const ex = b.b.x - b.a.x, ey = b.b.y - b.a.y, ez = b.b.z - b.a.z, h = ((x - b.a.x) * ex + (y - b.a.y) * ey + (z - b.a.z) * ez) / (b.L * b.L), s = h < 0 ? 0 : h > 1 ? 1 : h, dx = x - b.a.x - ex * s, dy = y - b.a.y - ey * s, dz = z - b.a.z - ez * s, d2 = dx * dx + dy * dy + dz * dz; if (d2 >= b.R * b.R || d2 < 1e-9) continue; const d = Math.sqrt(d2), r = radio(b, h * b.L, dx, dy, dz) - b.m + g; if (d >= r) continue; toca = true;
+      if (dy < 0 && y < 0.16) { const c = Math.sqrt(dx * dx + dz * dz); if (c > 1e-4) { const f = Math.sqrt(Math.max(0, r * r - dy * dy)) / c - 1; q[k] += dx * f; q[k + 2] += dz * f; } } else { const f = (r - d) / d; q[k] += dx * f; q[k + 1] += dy * f; q[k + 2] += dz * f; } } if (!toca) return; }
   }
 }
 // Fracción de la arista i-b en la que corta al triángulo u-v-t, o -1

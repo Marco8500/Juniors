@@ -12,12 +12,12 @@ function cerca(px, pz, s) { const ex = s[2] - s[0], ez = s[3] - s[1], L = ex * e
 export const Contacto = {
   // Volúmenes del toro en planta: [ax, az, bx, bz, radio, tipo, lado]
   volumenes() {
-    const B = this.B, k = B.esc, s = sin(B.h), c = cos(B.h), P = (x, z) => [B.x + (s * z + c * x) * k, B.z + (c * z - s * x) * k], low = clamp(B.low), y = clamp(B.yaw, -0.9, 0.9);
-    const giro = (x, z) => { const a = y, dz = z - 0.72; return P(x * cos(a) + dz * sin(a), 0.72 + dz * cos(a) - x * sin(a)); }, cap = (a, b, r, tipo, lado = 0) => [...a, ...b, r * k, tipo, lado], punta = lerp(1.36, 1.24, low), hocico = lerp(1.27, 1.06, low);
+    const B = this.B, k = B.esc, s = sin(B.h), c = cos(B.h), P = (x, z) => [B.x + (s * z + c * x) * k, B.z + (c * z - s * x) * k], low = clamp(B.low), gi = B.gi || 0, g1 = gi * 0.19, y = clamp(B.yaw, -0.9, 0.9) + gi * 0.05, cg = cos(g1), sg = sin(g1), D = (x, z) => P(x * cg + z * sg, z * cg - x * sg); // al revolverse, el tercio delantero se dobla hacia dentro igual que en el modelo
+    const giro = (x, z) => { const a = y, dz = z - 0.72; return D(x * cos(a) + dz * sin(a), 0.72 + dz * cos(a) - x * sin(a)); }, cap = (a, b, r, tipo, lado = 0) => [...a, ...b, r * k, tipo, lado], punta = lerp(1.36, 1.24, low), hocico = lerp(1.27, 1.06, low);
     if (B.down) return [cap(P(0, -0.7), P(0, 0.9), 0.78, 'cuerpo')];
-    if (!B.m) return [cap(P(0, -0.5), P(0, 0.42), 0.37, 'cuerpo'), cap(P(0, 0.42), giro(0, 0.86), 0.29, 'cuerpo'), cap(giro(0, 0.86), giro(0, hocico - 0.12), 0.15, 'cabeza'), cap(giro(0.16, 1.0), giro(0.4, punta), 0.05, 'asta', 1), cap(giro(-0.16, 1.0), giro(-0.4, punta), 0.05, 'asta', -1)];
+    if (!B.m) return [cap(P(0, -0.5), P(0, 0.42), 0.37, 'cuerpo'), cap(D(0, 0.42), giro(0, 0.86), 0.29, 'cuerpo'), cap(giro(0, 0.86), giro(0, hocico - 0.12), 0.15, 'cabeza'), cap(giro(0.16, 1.0), giro(0.4, punta), 0.05, 'asta', 1), cap(giro(-0.16, 1.0), giro(-0.4, punta), 0.05, 'asta', -1)];
     // Con la lámina del toro: ancho de la caja, largo del cuello y hasta dónde llegan sus pitones (medido sobre el modelo con la cara a cada altura)
-    const m = B.m, l2 = low * low, nk = 0.86 + m.cu * 0.7, zb = 1 + m.cu * 0.9 - 0.12 * l2, zx = m.zx + 0.1 - 0.21 * l2 + m.sx * low * 0.5, zt = m.az + 0.13 - 0.22 * l2 + max(0, m.sz - 0.2) * (0.5 + low), o = [cap(P(0, -0.5 - m.la), P(0, 0.42), 0.37 * m.an, 'cuerpo'), cap(P(0, 0.42), giro(0, nk), 0.28, 'cuerpo'), cap(giro(0, nk), giro(0, 1.12 + m.n - 0.42 * l2), 0.15, 'cabeza')];
+    const m = B.m, l2 = low * low, nk = 0.86 + m.cu * 0.7, zb = 1 + m.cu * 0.9 - 0.12 * l2, zx = m.zx + 0.1 - 0.21 * l2 + m.sx * low * 0.5, zt = m.az + 0.13 - 0.22 * l2 + max(0, m.sz - 0.2) * (0.5 + low), o = [cap(P(0, -0.5 - m.la), P(0, 0.42), 0.37 * m.an, 'cuerpo'), cap(D(0, 0.42), giro(0, nk), 0.28, 'cuerpo'), cap(giro(0, nk), giro(0, 1.12 + m.n - 0.42 * l2), 0.15, 'cabeza')];
     for (const s of [1, -1]) { o.push(cap(giro(0.16 * s, zb), giro(m.ax * s, zx), 0.045, 'asta', s)); if (zt > zx + 0.03) o.push(cap(giro(m.ax * s, zx), giro(m.xz * s, zt), 0.03, 'asta', s)); } return o;
   },
   // Contacto más profundo de un círculo con el toro; d<0 es solape y (nx,nz) la salida

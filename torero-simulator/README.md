@@ -56,6 +56,7 @@ Parámetros de URL: `?calidad=0..3`, `?plaza=ventas`.
 | `src/huellas.js` | Huellas en la arena, pintadas en la gráfica |
 | `src/contacto.js` | Contacto físico toro-torero: susto, cogida, volteo y cuadrilla al quite |
 | `src/torero.js`, `src/bull.js`, `src/cloth.js` | Personajes, animación y telas |
+| `src/perfil.js` | Volumen real de toreros y toro medido sobre su malla: es lo que rodea la tela y lo que separa los cuerpos en una cogida |
 | `src/ui.js`, `src/input.js`, `src/audio.js` | Interfaz, controles y sonido |
 | `tools/toro.py`, `torero.py`, `caballo.py` | Construyen `public/models/*.bin` a partir de las mallas de origen |
 | `tools/gentio.py` | Revela el público con Blender (módulo `bpy`) y monta el atlas `public/tex/gentio*.webp` |
@@ -123,4 +124,11 @@ Segunda ronda:
 Primera ronda:
 
 - Corregido: zapatilla (boca limpia, suela plana, lazada negra), medias lisas, chaleco, castañeta, fajín; toro sin surco en el pecho, con ollares, boca, párpados y borlón; apoyo de las pezuñas al galope y al girar; pliegues de capote y muleta; corte de cámara al salir del callejón.
-- Sin resolver del todo: roces momentáneos de tela con las astas de unos 5 cm en algunos lances; las caras no son retratos de los toreros.
+- Las caras no son retratos de los toreros.
+
+## Tela, cuerpos y astas (30-12-2026)
+
+- La tela choca con el volumen medido de cada torero (constitución incluida) y de cada toro, patas, orejas y rabo incluidos, y no con cilindros aproximados. También se corrige el paño que se dibuja, más fino que la rejilla que se simula.
+- El eje de cada pitón se comprueba contra los triángulos del paño: el asta empuja la tela en lugar de ensartarla.
+- Medido en tres corridas (cuvillo, miura y victorino) sobre el paño visible: contra las propias piernas, de unos 5 cm a 1-3 mm, con algún punto suelto de 1-2 cm en el zapato; contra el cuerpo del toro, de unos 10 cm a menos de 1 cm; el pitón asoma por la tela en dos o tres fotogramas sueltos de algún lance (algo más en la arrucina) cuando antes se quedaba ensartado durante el remate.
+- Al revolverse, el toro cuenta el giro de su cuello en el contacto con el torero; en una cogida, el cuerpo rodea la cara y el cuello (de unos 10 cm a 2).

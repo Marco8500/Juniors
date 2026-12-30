@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Cuerpo } from './perfil.js';
 import { Rig, damp, lerp, clamp, smooth } from './rig.js';
 import { BULL } from './skeletons.js';
 import { bullMaterial, astaMaterial, COATS, eyeTexture } from './materials.js';
@@ -56,7 +57,7 @@ export class BullModel {
   // El esqueleto, los ojos y los arponcillos van al mismo sitio que la piel
   forma(b) {
     const L = this.lam = lamina(b), o = [0, 0, 0], W = (p, q = p) => { L.W(p.x, p.y, p.z, o); return q.set(o[0], o[1], o[2]); }; this.W = W; this.rig.remide(W); olvida(); this.viste(this.geos.bodyLo); if (this.mesh.geometry !== this.geos.bodyLo) this.viste(this.mesh.geometry); for (const s of [...this.fijos, ...this.sticks]) W(s.userData.p0 ||= s.position.clone(), s.position);
-    this.porte = 0.07 + L.L.por; // cuánto baja la cara humillando: el hocico llega a la misma altura con cualquier cuello
+    this.cuerpo ||= new Cuerpo(this.rig, VOLUMEN); this.cuerpo.ajusta([{ g: this.geos.bodyLo }], W); this.porte = 0.07 + L.L.por; // cuánto baja la cara humillando: el hocico llega a la misma altura con cualquier cuello
     const r = this.rig; if (!r.des) { r.des = Object.entries(DES).map(([k, d]) => { r.b[k].desl = v(...d); return r.b[k]; }); r.corre = 0; } const y = (l) => { r.desliza(l); r.rootOff.set(0, -l * 0.05, 0); r.fk(r.b.root); r.fk(r.b.spine, l * 0.03); r.fk(r.b.chest, l * 0.05); r.fk(r.b.neck, 0.1 + this.porte + l * HU[0]); r.fk(r.b.neck2, 0.08 + l * HU[1]); r.fk(r.b.head, 0.05 + l * HU[2]); return Math.min(r.modelPoint(r.b.head, W(_n.set(0, 1.09, 1.25)), _t).y, r.modelPoint(r.b.head, W(_n.set(0, 1.08, 1.15)), _t).y); }; let a = 0.4, c = 1.5; for (let i = 0; i < 14; i++) { const m = (a + c) / 2; if (y(m) * this.scale > 0.17) a = m; else c = m; } this.baja = a;
   }
   setLook(b) {
@@ -98,12 +99,17 @@ export class BullModel {
   }
   // Cápsulas del toro en el mundo para que ninguna tela lo atraviese
   solidos() {
-    const k = this.scale, L = this.lam, b = this.sol ||= Array.from({ length: 10 }, () => ({ a: v(0, 0, 0), b: v(0, 0, 0), r: 0 })), g = 0.86 + 0.14 * L.L.gro, S = [['chest', [0, 0.93, 0.46], 'root', [0, 0.88, -0.38], 0.36 * L.dim.an], ['chest', [0, 0.78, 0.4], 'root', [0, 0.72, -0.3], 0.3 * L.dim.an], ['neck2', [0, 1.2, 0.78], 'chest', [0, 1.0, 0.45], 0.27 * g], ['head', [0, 1.06, 1.2], 'head', [0, 1.26, 0.95], 0.14]];
-    S.forEach(([p, x, q, y, r], i) => { this.point(p, _t.set(...x), b[i].a); this.point(q, _t.set(...y), b[i].b); b[i].r = r * k + (i < 3 ? 0.024 : 0.01); }); L.astas.forEach((P, s) => [[3, 13], [13, 22], [22, 30]].forEach(([m, n], i) => { const c = b[4 + s * 3 + i]; this.punto('head', _t.set(...P[m]), c.a); this.punto('head', _t.set(...P[n]), c.b); c.r = P[m][3] * k + 0.016; })); return b;
+    const k = this.scale, L = this.lam, H = this.astS ||= Array.from({ length: 6 }, () => ({ a: v(0, 0, 0), b: v(0, 0, 0), r: 0 })), b = this.cuerpo.pon(k);
+    L.astas.forEach((P, s) => [[3, 13], [13, 22], [22, 30]].forEach(([m, n], i) => { const c = H[s * 3 + i]; this.punto('head', _t.set(...P[m]), c.a); this.punto('head', _t.set(...P[n]), c.b); c.r = P[m][3] * k + 0.016; c.punta = H[s * 3 + 2].b; })); this.sol ||= [...b, ...H]; return this.sol;
   }
   nosePoint(out) { return this.point('head', _n.set(0, 1.14, 1.27), out); }
   point(bone, rest, out) { return this.punto(bone, this.W(rest, _w), out); } // rest: sitio en la malla base
   punto(bone, rest, out) { this.rig.modelPoint(this.rig.b[bone], rest, out); return this.group.localToWorld(out); } // rest: ya con la forma de este toro
 }
 Object.assign(BullModel.prototype, Caida);
+// Volumen del toro para la tela: [hueso, punto, hueso, punto, huesos cuya piel mide, aire]
+const VOLUMEN = [['root', v(0, 0.9, -0.58), 'root', v(0, 0.91, -0.22), ['root'], 0.014], ['spine', v(0, 0.91, -0.2), 'chest', v(0, 0.92, 0.16), ['spine'], 0.014, undefined, 0.035], ['chest', v(0, 0.92, 0.16), 'chest', v(0, 0.95, 0.5), ['chest'], 0.014], ['neck', v(0, 1.05, 0.5), 'neck2', v(0, 1.18, 0.72), ['neck'], 0.014], ['neck2', v(0, 1.18, 0.72), 'head', v(0, 1.27, 0.92), ['neck2'], 0.014], ['head', v(0, 1.25, 0.97), 'head', v(0, 1.12, 1.22), ['head'], 0.012],
+  ['tail1', v(0, 0.97, -0.71), 'tail2', v(0, 0.79, -0.75), ['tail1'], 0.01], ['tail2', v(0, 0.79, -0.75), 'tail4', v(0, 0.47, -0.755), ['tail2', 'tail3'], 0.01], ...[1, -1].flatMap((s) => { const l = s > 0 ? 'L' : 'R', p = (x, y, z) => v(s * x, y, z); return [['ear' + l, p(0.15, 1.31, 0.9), 'ear' + l, p(0.26, 1.32, 0.9), ['ear' + l], 0.008],
+    ['shoulder' + l, p(0.17, 0.86, 0.42), 'forearm' + l, p(0.2, 0.57, 0.375), ['shoulder' + l], 0.012], ['forearm' + l, p(0.2, 0.57, 0.375), 'cannonF' + l, p(0.2, 0.3, 0.41), ['forearm' + l], 0.012], ['cannonF' + l, p(0.2, 0.3, 0.41), 'hoofF' + l, p(0.2, 0.105, 0.4), ['cannonF' + l], 0.012], ['hoofF' + l, p(0.2, 0.09, 0.42), 'hoofF' + l, p(0.2, 0.03, 0.45), ['hoofF' + l], 0.012],
+    ['thigh' + l, p(0.15, 0.88, -0.43), 'shin' + l, p(0.19, 0.6, -0.36), ['thigh' + l], 0.012], ['shin' + l, p(0.19, 0.6, -0.36), 'cannonH' + l, p(0.19, 0.4, -0.63), ['shin' + l], 0.012], ['cannonH' + l, p(0.19, 0.4, -0.63), 'hoofH' + l, p(0.19, 0.105, -0.615), ['cannonH' + l], 0.012], ['hoofH' + l, p(0.19, 0.09, -0.6), 'hoofH' + l, p(0.19, 0.03, -0.56), ['hoofH' + l], 0.012]]; })];
 const ARRIBA = v(0, 1, 0), _w = v(0, 0, 0), _t = v(0, 0, 0), _n = v(0, 0, 0), _q = new THREE.Quaternion(), _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), X = v(1, 0, 0), FWD = v(0, 0, 1), BACK = v(0, 0, -1);
