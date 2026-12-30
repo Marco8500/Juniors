@@ -20,7 +20,7 @@ const v3 = (x, y, z) => new THREE.Vector3(x, y, z), espera = (ms) => new Promise
 const CAMS = ['tercera', 'primera', 'tele'];
 
 class App {
-  constructor() { this.save = cargar(); this.audio = new Audio(); this.audio.setVol(this.save.ajustes.vol); this.dir = null; this.vit = { modo: 'menu', t: 0, yaw: 0, pitch: 0 }; this.cola = []; this.fotos = new Map(); this.pausado = false; }
+  constructor() { this.save = cargar(); this.audio = new Audio(); this.audio.setVol(this.save.ajustes.vol); this.audio.elec = this.save.ajustes.pasodobles; this.dir = null; this.vit = { modo: 'menu', t: 0, yaw: 0, pitch: 0 }; this.cola = []; this.fotos = new Map(); this.pausado = false; }
   progreso(k, t) { const c = document.getElementById('carga'); if (!c) return; c.querySelector('i').style.transform = `scaleX(${k})`; if (t) c.querySelector('p').textContent = t; }
   async init() { if (document.querySelector('script[data-nf-variant]')) document.body.classList.add('insignia');
     const cv = document.getElementById('ruedo'); try { this.engine = new Engine(cv); } catch (e) { this.progreso(0, 'Este navegador no puede iniciar WebGL. Prueba con Chrome, Edge o Firefox actualizados.'); throw e; }
@@ -33,7 +33,7 @@ class App {
     this.montura(); this.ocultarExtras(); this.replay = new Replay(this.bull, this.tor); this.progreso(0.62, 'Regando el albero'); await pinta();
     this.toroMenu = crearToro('victorino', semilla(12)); this.bull.setLook(this.toroMenu); const u = this.save.ultimo; const p0 = by(PLAZAS, qs.get('plaza') || u.plaza) || by(PLAZAS, 'sevilla'); E.setPlaza(p0, E.q.level === 0 ? 'tarde' : 'ocaso'); this.progreso(0.85, 'Abriendo los tendidos'); await pinta();
     this.ui = new UI(this); this.entrada = new Entrada(this); this.ui.modoTactil(this.entrada.tactil); this.vitrina({ modo: 'menu', torero: this.miTorero() }); E.camera(0, { x: 0, z: 0 }, { x: 0, z: 5, h: 0 }, { ...this.camVit(0), corte: true }); await Promise.all([texturasListas(5000), fotosListas(5000)]); E.r.compile(E.scene, E.cam); E.render(0.016, 0); this.progreso(1); await espera(120); const c = document.getElementById('carga'); c.classList.add('fuera'); setTimeout(() => c.remove(), 900); this.ui.go('inicio');
-    addEventListener('visibilitychange', () => { if (document.hidden) { guardar(this.save, true); if (this.dir && !this.pausado && !this.dir.auto) this.pausa(true); this.audio.ctx?.suspend(); } else this.audio.ctx?.resume(); }); addEventListener('pagehide', () => guardar(this.save, true));
+    addEventListener('visibilitychange', () => { if (document.hidden) { guardar(this.save, true); if (this.dir && !this.pausado && !this.dir.auto) this.pausa(true); this.audio.pausa(true); } else if (!this.pausado) this.audio.pausa(false); }); addEventListener('pagehide', () => guardar(this.save, true));
     let last = performance.now(); const bucle = (t) => { requestAnimationFrame(bucle); const real = Math.min(0.25, (t - last) / 1000); last = t; try { this.frame(real); } catch (e) { if (!this.err) { this.err = true; console.error(e); this.ui.aviso('Ha ocurrido un error y se ha parado la escena. Vuelve al menú para continuar.'); } } }; requestAnimationFrame(bucle);
   }
   miTorero() { const u = this.save.ultimo.torero; return this.todos().find((t) => t.id === u) || TOREROS[0]; }
@@ -106,9 +106,9 @@ class App {
     this.ui.telon(true, o.titulo || by(PLAZAS, o.plaza).nombre, o.sub || by(GANADERIAS, o.toro.ganaderia).nombre); await espera(420); this.cargando = true; await pinta(); this.cerrar(); const E = this.engine, P = by(PLAZAS, o.plaza); clearTimeout(this.tP); this.ui.velo(false); if (E.sobra && E.auto !== false && E.q.level > 0) E.setQuality(E.q.level - 1); E.setPlaza(P, o.hora, false, E.diaDe(o)); E.modo = o.ver ? 'tele' : this.save.ajustes.camara; E.orbit.yaw = E.orbit.pitch = 0; E.aBase = undefined; await pinta();
     this.op = o; this.ui.go('ruedo', o); this.entrada.suelta(); this.dir = new DireccionLidia(this, { ...o, plaza: P, dificultad: o.dificultad || this.save.ajustes.dificultad }); this.dir.update(0.016, 0); await fotosListas(1500); this.cargando = false; this.pausado = false; await espera(60); this.ui.telon(false);
   }
-  cerrar() { if (!this.dir) return; this.dir.destroy(); this.dir = null; this.pausado = false; this.audio.musica(false); }
+  cerrar() { if (!this.dir) return; this.dir.destroy(); this.dir = null; this.pausado = false; this.audio.musica(false); this.audio.pausa(false); }
   salir(a = 'menu', p) { this.cerrar(); this.vit.modo = ''; this.ui.go(a, p); }
-  pausa(on = !this.pausado) { if (!this.dir) return; if (this.dir.res && on) return; this.pausado = on; this.entrada.suelta(); this.repinta = 2; this.ui.pausa(on); if (this.audio.ctx) on ? this.audio.ctx.suspend() : this.audio.ctx.resume(); }
+  pausa(on = !this.pausado) { if (!this.dir) return; if (this.dir.res && on) return; this.pausado = on; this.entrada.suelta(); this.repinta = 2; this.ui.pausa(on); this.audio.pausa(on); }
   camara() { const D = this.dir, k = D?.k; if (D?.fase === 'matar' && k && ((k.paso > 0 && k.paso < 3) || k.paso === 5) && !D.auto) return D.cambiaVista(); const E = this.engine; this.ponCamara(CAMS[(CAMS.indexOf(E.modo) + 1) % CAMS.length]); this.ui.lidia('camara', E.modo); }
   ponCamara(m) { const E = this.engine; E.modo = m; E.orbit.yaw = E.orbit.pitch = 0; if (this.dir) { this.dir.corte = true; this.dir.vM = undefined; } if (!this.dir?.auto) { this.save.ajustes.camara = m; this.guarda(); } }
 }

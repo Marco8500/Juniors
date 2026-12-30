@@ -10,6 +10,7 @@ import { Suprema } from './suprema.js';
 import { Remate } from './remate.js';
 import { Arrastre } from './arrastre.js';
 import { Indulto } from './indulto.js';
+import { segundaTanda } from './pasodobles.js';
 const v3 = (x, y, z) => new THREE.Vector3(x, y, z), { sin, cos, atan2, hypot, PI } = Math, _e = v3(0, 0, 0), _m = v3(0, 0, 0);
 const wrap = (a) => { a = (a + PI) % (2 * PI); return (a < 0 ? a + 2 * PI : a) - PI; };
 export const TERCIOS = { presentacion: 'Salida del toro', capote: 'Primer tercio, capote', varas: 'Tercio de varas', banderillas: 'Tercio de banderillas', brindis: 'Brindis', muleta: 'Último tercio, muleta', estoque: 'Cambio de espada', matar: 'Suerte suprema', indulto: 'Indulto', fin: 'Resultado' };
@@ -31,14 +32,14 @@ export class DireccionLidia {
     if (f === 'varas') { S.B.puj = 0.96; if (S.T.st === 'burladero') { S.T.st = 'libre'; S.T.ruta = null; } A.tor.setTool('capote'); this.a.clarines(); S.setTool('capote'); S.T.act = null; this.iniVaras(); }
     if (f === 'banderillas') this.iniBanderillas();
     if (f === 'brindis') { A.tor.setTool('none'); A.tor.montera.visible = false; S.psFijo = false; S.B.sig = null; S.T.p = 0; S.T.x = 0; S.T.z = 2; S.T.act = 'brindis'; S.T.st = 'fijo'; this.guiar(sin(2.6) * (S.R - 4), cos(2.6) * (S.R - 4), 4); this.ap = 0.75; }
-    if (f === 'muleta') { S.B.puj = 0.93; S.setTool('muleta'); A.tor.setTool('muleta'); S.T.act = null; S.T.st = 'libre'; if (this.aceroOn) { this.ui('modo', { ter: 'Entrar a matar' }); this.di('Vuelve a la cara: una última tanda y a cuadrarlo', 'oro'); } else this.tiempo = 0; this.lista = LISTA.muleta; S.tandas = !this.o.reto && !this.o.tutorial; if (this.o.reto) { S.T.x = S.T.z = 0; Object.assign(S.B, { x: 0, z: -8, h: 0, tS: 0, fijeza: 0.85 }); this.corte = true; } S.B.st = 'mira'; S.B.tS = 0; }
+    if (f === 'muleta') { S.B.puj = 0.93; S.setTool('muleta'); A.tor.setTool('muleta'); S.T.act = null; S.T.st = 'libre'; if (this.aceroOn) { this.ui('modo', { ter: 'Entrar a matar' }); this.di('Vuelve a la cara: una última tanda y a cuadrarlo', 'oro'); } else { this.tiempo = 0; this.ser0 = S.series.length; this.calle = -1; this.a.afina(); } this.lista = LISTA.muleta; S.tandas = !this.o.reto && !this.o.tutorial; if (this.o.reto) { S.T.x = S.T.z = 0; Object.assign(S.B, { x: 0, z: -8, h: 0, tS: 0, fijeza: 0.85 }); this.corte = true; } S.B.st = 'mira'; S.B.tS = 0; }
     if (f === 'estoque') this.iniEstoque();
     if (f === 'matar') this.iniMatar();
     if (f === 'indulto') this.iniIndulto();
     if (f === 'fin') this.final();
   }
   guiar(x, z, v, h) { Object.assign(this.sim.B, { st: 'guiado', gx: x, gz: z, gv: v, gh: h, lleg: false, glow: 0.15 }); }
-  musicaOn() { if (!this.mus && !this.o.sinMusica) { this.mus = true; this.a.musica(true); this.di('Suena la música en honor a tu faena', 'oro'); } }
+  musicaOn() { if (!this.mus) { this.mus = true; this.a.musica(true, (p) => this.di(`Suena «${p.n}»`, 'oro')); } }
   musicaOff() { this.mus = false; this.a.musica(false); }
 
   final() {
@@ -78,7 +79,7 @@ export class DireccionLidia {
     if (f === 'capote' && !this.o.reto && !this.o.tutorial && ((this.auto && (S.pases.length > 6 || this.tF > 55)) || this.tF > 130)) { if (!S.P && !S.T.f) this.trasCapote(); }
     if (f === 'muleta' && this.vuelve) { S.calma = S.t + 0.5; if (B.st === 'anda') B.st = 'mira'; if (S.dist < 7 || T.st === 'cite') this.vuelve = false; } // el toro se queda donde estaba mientras el torero vuelve de tablas
     if (f === 'muleta') this.peticion(d);
-    if (f === 'muleta' && this.fase === f && !this.o.reto) { if (!this.ind?.on) this.tiempo += d; const L = [190, 235, 270]; if (this.avisos < 3 && !T.f && this.tiempo > L[this.avisos]) { this.avisos++; this.a.clarines(); this.di(['Primer aviso', 'Segundo aviso', 'Tercer aviso'][this.avisos - 1], 'mal'); if (this.avisos >= 3 && !T.f) this.ir('fin'); } if (!this.mus && S.emocion > 62 && S.series.length >= 2) this.musicaOn(); if (this.auto && !S.P && !T.f && ['mira', 'parado'].includes(B.st)) { if (this.aceroOn) { if (S.series.length > this.ultima || this.tF > 24) this.ir('matar'); } else if (!this.ind?.on && (this.tiempo > (this.o.tVer || 75) + (this.indultable() && !this.ind?.no ? 75 : 0) || B.energia < 0.08)) this.ir('estoque'); } }
+    if (f === 'muleta' && this.fase === f && !this.o.reto) { if (!this.ind?.on) this.tiempo += d; const L = [190, 235, 270]; if (this.avisos < 3 && !T.f && this.tiempo > L[this.avisos]) { this.avisos++; this.a.clarines(); this.di(['Primer aviso', 'Segundo aviso', 'Tercer aviso'][this.avisos - 1], 'mal'); if (this.avisos >= 3 && !T.f) this.ir('fin'); } if (!this.mus && !this.aceroOn && !T.f && S.pases.length > this.calle && segundaTanda(S, this.ser0)) this.musicaOn(); if (this.auto && !S.P && !T.f && ['mira', 'parado'].includes(B.st)) { if (this.aceroOn) { if (S.series.length > this.ultima || this.tF > 24) this.ir('matar'); } else if (!this.ind?.on && (this.tiempo > (this.o.tVer || 75) + (this.indultable() && !this.ind?.no ? 75 : 0) || B.energia < 0.08)) this.ir('estoque'); } }
     if (this.o.reto && f !== 'fin') { this.tiempo += d; const ok = this.evalReto().ok; if (ok || this.tiempo > this.o.reto.tiempo) { if (!S.P) { this.estoc = 8; this.ir('fin'); } } this.ui('reto', this.progresoReto(), this.o.reto.tiempo - this.tiempo); }
     if (T.salud <= 0 && f !== 'fin' && ((T.f === 'carga' && T.fT > 3) || (!S.ps && T.st === 'levantar'))) { this.musicaOff(); this.ir('fin'); }
     this.visual(d, dt); // ambiente
@@ -93,7 +94,7 @@ export class DireccionLidia {
       case 'valor': { const q = e.pz.q; this.ui('valor', e.pz, e.serie); if (q >= 5.2) { A.ole(clamp((q - 3.5) / 6)); this.oleT = clamp((q - 4) / 5); } if (e.serie >= 3 || q > 8.4) this.ap = Math.max(this.ap, 0.35); if (e.pz.id === 'desplante' && q > 6) this.ap = 0.8; break; }
       case 'serie': if (e.n >= 3 && e.q > (this.mejorQ || 4)) { this.mejorQ = e.q; this.clip = this.app.replay.fr.slice(-Math.round((S.t - e.t0 + 2) * 30)); } this.ui('serie', e); if (e.n >= 3 && e.q > 5.5) { this.ap = clamp(0.4 + (e.q - 5) * 0.14 + (e.rem ? 0.2 : 0)); if (e.q > 7.1 && e.rem && e.n >= 4 && this.app.save.ajustes.repAuto && !this.auto && !this.o.tutorial && !this.o.reto && this.t - (this.tRep || -60) > 45) { this.tRep = this.t; this.pend = { s0: Math.min(9, S.t - e.t0 + 2), t: 1.1 }; } } break;
       case 'respiro': this.di(e.rem ? `Tanda de ${e.n} rematada` : 'Tanda larga: el toro pide aire', 'oro'); break;
-      case 'cogida': A.golpe(); A.uy(); E.shake = 1.6; E.puff(S.T.x, S.T.z, 1.5, 16); this.ui('cogida', e); this.musicaOff(); break; case 'susto': A.uy(); if (e.asta) A.golpe(); E.shake = e.asta ? 0.7 : 0.35; this.ui('flash', e.asta ? '¡Le ha tocado el pitón!' : 'Empujón'); break; case 'voltea': A.uy(); break; case 'cae': A.golpe(); E.shake = 1; E.puff(S.T.x, S.T.z, 1.3, 14); break; case 'quite': this.di('¡La cuadrilla al quite!', 'oro'); A.voz(); break; case 'carga': this.di('Lo llevan a la enfermería', 'mal'); break; } }
+      case 'cogida': A.golpe(); A.uy(); E.shake = 1.6; E.puff(S.T.x, S.T.z, 1.5, 16); this.ui('cogida', e); this.musicaOff(); this.calle = S.pases.length; break; case 'susto': A.uy(); if (e.asta) A.golpe(); E.shake = e.asta ? 0.7 : 0.35; this.ui('flash', e.asta ? '¡Le ha tocado el pitón!' : 'Empujón'); break; case 'voltea': A.uy(); break; case 'cae': A.golpe(); E.shake = 1; E.puff(S.T.x, S.T.z, 1.3, 14); break; case 'quite': this.di('¡La cuadrilla al quite!', 'oro'); A.voz(); break; case 'carga': this.di('Lo llevan a la enfermería', 'mal'); break; } }
     if (this.pend) { this.pend.t -= 1 / 60; if (this.pend.t <= 0) { const p = this.pend; this.pend = null; if (!S.P && this.fase === 'muleta') this.verRep(p.s0, 0.6); } }
   }
   visual(d, dt) {

@@ -1,6 +1,6 @@
 # Torero Simulator
 
-Simulador taurino 3D para navegador (ordenador y móvil). Trajes, telas, plazas, música y sonidos son originales; las mallas anatómicas de partida son de dominio público (ver Créditos). Los toreros reales son representaciones ilustrativas con un rostro genérico, sin vínculo con sus titulares.
+Simulador taurino 3D para navegador (ordenador y móvil). Trajes, telas, plazas y sonidos son originales; la música es un pasodoble de dominio público tocado por una banda de instrumentos muestreados; las mallas anatómicas de partida son de dominio público (ver Créditos). Los toreros reales son representaciones ilustrativas con un rostro genérico, sin vínculo con sus titulares.
 
 ## Uso
 
@@ -62,11 +62,20 @@ Parámetros de URL: `?calidad=0..3`, `?plaza=ventas`.
 
 `npm run models` los reconstruye. Necesita Python 3 con numpy, scipy, scikit-image, pillow y fast-simplification. Toro y caballo parten de `tools/fuentes/`. Torero y público necesitan además la variable `DATOS_HUMANOS` apuntando a la carpeta `assets` del paquete npm `ara3d-data` (datos de MakeHuman). Los `.bin` ya van incluidos: solo hace falta para modificarlos.
 
+## La banda
+
+Arranca con el primer pase de la segunda tanda de muleta, en todas las faenas. Calla en el cambio de espada y si hay cogida (vuelve cuando el torero se levanta y da otro pase), y toca también en la vuelta al ruedo y en el indulto.
+
+- «Suspiros de España» viene incluido: `public/musica/suspiros.mp3`. La obra (Antonio Álvarez Alonso, 1902) es de dominio público. Está transcrita nota a nota en `tools/fuentes/suspiros.txt` desde la edición de piano de 1906 y repartida para banda por `python3 tools/pasodoble.py suspiros public/musica/suspiros.mp3` (necesita fluidsynth, ffmpeg, numpy, scipy y el SoundFont MuseScore_General).
+- «La Concha Flamenca» (Perfecto Artola, fallecido en 1992), «España Cañí» (Pascual Marquina, fallecido en 1948; libre en España desde el 1 de enero de 2029) y «Puerta Grande» (Elvira Checa) tienen derechos vigentes y no se incluyen. En Ajustes → Pasodobles de la faena cada cual puede poner su grabación: se guarda en IndexedDB, en ese navegador, y no se envía a ningún servidor. Para incluirlas en la web hace falta licencia (en España, SGAE) y añadir el archivo con su `src` en `src/pasodobles.js`.
+- «Albero y Oro», original y sintetizado, queda como reserva si la grabación no puede cargarse.
+
 ## Créditos
 
 - Figuras humanas, ropa del público y peinados: MakeHuman (Data Collection AB, Joel Palmius, Jonas Hauquier) y paquetes de la comunidad de Margaret Toigo, Elvaerwyn, culturalibre, RehmanPolanski, aethelraed, mindfront y wdg. CC0 1.0.
 - Toro y caballo: mint.gg, [bull](https://mint.gg/free-3d-models/bull) y [percheron-horse](https://mint.gg/free-3d-models/percheron-horse). CC0 1.0.
 - Arena, muros, madera, teja y cielos: fotografías de [Poly Haven](https://polyhaven.com) (Dimitrios Savva, Rob Tuytel, Amal Kumar, Rico Cilliers, Dario Barresi, Greg Zaal, Jarod Guest). CC0 1.0. Se empaquetan con `tools/foto.py`.
+- «Suspiros de España»: partitura de la Sociedad de Autores Españoles, 1906 (dominio público), a través de [IMSLP](https://imslp.org/wiki/Suspiros_de_Espa%C3%B1a_(%C3%81lvarez_Alonso,_Antonio)). Instrumentos: SoundFont MuseScore_General de S. Christian Collins, basado en FluidR3 de Frank Wen (MIT).
 - Tipografías: Bodoni Moda y Barlow Condensed (OFL).
 
 ## Pendiente de comprobar

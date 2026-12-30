@@ -1,4 +1,6 @@
-// Sonido generado íntegramente con WebAudio: público, efectos, clarines y un pasodoble original.
+// Sonido con WebAudio: público, efectos, clarines y la banda, que toca pasodobles grabados o, si no hay otra cosa, «Albero y Oro».
+import { PASODOBLES, carga, disponibles, siguiente } from './pasodobles.js';
+const MUDO = 'data:audio/wav;base64,UklGRkQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSAAAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
 const N = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const hz = (n) => { const m = /^([A-G])(#|b)?(\d)$/.exec(n); return 440 * 2 ** ((N[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) + (+m[3] + 1) * 12 - 69) / 12); };
 // «Albero y Oro», pasodoble original (La menor frigio con trío en La mayor). [nota, corcheas]
@@ -7,7 +9,7 @@ const MEL_B = 'E5:3 C#5:1|A4:2 C#5:2|E5:1 F#5:1 E5:1 C#5:1|B4:4|D5:3 B4:1|G#4:2 
 const ACO_A = 'Am Am Dm E E E Am Am C C Dm Dm F Am E E'.split(' '), ACO_B = 'A A A E E E E A A E D A Bm A E A'.split(' ');
 const TRI = { Am: ['A2', 'A3', 'C4', 'E4'], Dm: ['D3', 'A3', 'D4', 'F4'], E: ['E2', 'G#3', 'B3', 'E4'], C: ['C3', 'G3', 'C4', 'E4'], F: ['F2', 'A3', 'C4', 'F4'], A: ['A2', 'A3', 'C#4', 'E4'], D: ['D3', 'A3', 'D4', 'F#4'], Bm: ['B2', 'B3', 'D4', 'F#4'] };
 export class Audio {
-  constructor() { this.vol = { general: 0.8, musica: 0.55, publico: 0.75, efectos: 0.85 }; this.ctx = null; this.play = false; }
+  constructor() { this.vol = { general: 0.8, musica: 0.55, publico: 0.75, efectos: 0.85 }; this.ctx = null; this.play = false; this.elec = null; this.ult = null; this.pieza = null; this.mios = new Map(); if (globalThis.indexedDB) carga(this.mios); }
   init() {
     if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; } const AC = globalThis.AudioContext || globalThis.webkitAudioContext; if (!AC) return; const c = this.ctx = new AC(); const g = (to) => { const x = c.createGain(); x.connect(to); return x; };
     const cp = c.createDynamicsCompressor(); cp.threshold.value = -14; cp.connect(c.destination); this.master = g(cp); this.bus = { musica: g(this.master), publico: g(this.master), efectos: g(this.master) }; const L = c.sampleRate * 3, nb = this.nb = c.createBuffer(1, L, c.sampleRate), d = nb.getChannelData(0); for (let i = 0; i < L; i++) d[i] = Math.random() * 2 - 1;
@@ -20,7 +22,13 @@ export class Audio {
     this.anillo = c.createGain(); for (const [r, p, a] of [[0, -0.75, 0.62], [0.045, 0.12, 0.6], [0.09, 0.8, 0.55]]) { const d = c.createDelay(0.2), s = c.createStereoPanner(), v = c.createGain(); d.delayTime.value = r; s.pan.value = p; v.gain.value = a; this.anillo.connect(d); d.connect(v); v.connect(s); s.connect(this.bus.publico); } // el olé corre por el tendido
     const lazo = (f, q, tipo, to) => { const s = c.createBufferSource(), b = c.createBiquadFilter(), v = c.createGain(); s.buffer = nb; s.loop = true; b.type = tipo; b.frequency.value = f; b.Q.value = q; v.gain.value = 0; s.connect(b); b.connect(v); v.connect(to); s.start(0, Math.random() * 2); return { v, b }; };
     this.trapo = lazo(620, 0.7, 'bandpass', this.sitios.torero); this.aire = lazo(260, 0.6, 'lowpass', this.bus.efectos); this.roce = lazo(1500, 0.6, 'bandpass', this.sitios.toro);
-    this.setVol();
+    this.setVol(); this.banda();
+  }
+  // La banda: un solo reproductor, puesto en marcha con el primer toque porque el móvil no deja arrancarlo después
+  banda() {
+    const el = this.el = document.createElement('audio'), t = this.t; el.preload = 'auto'; this.bg = this.ctx.createGain(); this.bg.gain.setValueAtTime(0, t); this.ctx.createMediaElementSource(el).connect(this.bg); this.bg.connect(this.bus.musica);
+    el.onended = () => { if (this.play && this.pieza && !this.pieza.sint) this.toca((!this.solo && siguiente(disponibles(this.elec, this.mios), this.ult)) || this.pieza); }; el.onerror = () => { if (this.play && this.pieza && !this.pieza.sint) this.reserva(); };
+    el.src = MUDO; el.play().then(() => { if (!this.play) el.pause(); }).catch(() => {});
   }
   // Cada fotograma: oído en la cámara, fuentes en su sitio, y sonidos continuos según lo que se mueve
   oye(cam, P, { trapo = 0, viento = 0.3, frena = 0 } = {}) {
@@ -61,8 +69,25 @@ export class Audio {
   caja(t, v) { this.noise(t, 0.09, 2600, 1700, 0.6, 0.1 * v, 'musica'); }
   bombo(t, v) { const c = this.ctx, o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.14); this.env(g, t, 0.004, 0, 0.2, 0.32 * v); o.connect(g); g.connect(this.bus.musica); o.start(t); o.stop(t + 0.26); }
   clarines() { if (!this.ctx) return; let t = this.t + 0.05; for (const [n, d] of [['E4', 0.17], ['E4', 0.17], ['A4', 0.36], ['A4', 0.17], ['C5', 0.17], ['E5', 0.62], ['C5', 0.18], ['A4', 0.18], ['E5', 0.95]]) { this.metal(n, t, d, 0.17); this.metal(n, t + 0.012, d, 0.09); t += d + 0.025; } for (let i = 0; i < 16; i++) this.bombo(this.t + i * 0.19, i % 4 ? 0.5 : 0.95); }
-  musica(on) { if (!this.ctx || on === this.play) return; this.play = on; if (on) { this.mi = 0; this.mt = this.t + 0.15; this.tick(); } else clearTimeout(this.mtO); }
-  tick() { if (!this.play) return; const e = 60 / 118 / 2; while (this.mt < this.t + 0.6) { const c = this.mi % 48, A = c < 32, src = A ? this._a : this._b, i = c % 16, ac = TRI[(A ? ACO_A : ACO_B)[i]], T = this.mt; let q = T; for (const [n, d] of src[i]) { this.metal(n, q, d * e * 0.93, 0.105, A ? 'trompeta' : 'clarinete'); if (c >= 16 && c < 32) this.metal(n.replace(/\d/, (x) => x - 1), q, d * e * 0.9, 0.05, 'clarinete'); q += d * e; } this.metal(ac[0], T, e * 0.9, 0.2, 'tuba'); this.metal(i % 2 ? ac[0] : ac[1].replace(/\d/, (x) => x - 1), T + 2 * e, e * 0.9, 0.16, 'tuba'); for (const k of [1, 3]) for (const n of ac.slice(1)) this.metal(n, T + k * e, e * 0.5, 0.034, 'clarinete'); this.bombo(T, 0.8); for (const [k, v] of [[1, 1], [2, 0.4], [2.5, 0.5], [3, 1], [3.5, 0.55]]) this.caja(T + k * e, v); this.mt += 4 * e; this.mi++; } this.mtO = setTimeout(() => this.tick(), 160); }
+  fuente(p) { const u = this.mios.get(p.id)?.url || p.src; if (u && this.puesta !== u) { this.el.src = this.puesta = u; this.el.load(); return true; } return false; }
+  // Se va cargando la partitura que toca mientras se brinda
+  afina() { if (!this.ctx || this.play) return; const p = siguiente(disponibles(this.elec, this.mios), this.ult); if (p && !p.sint) this.fuente(p); }
+  // alSonar(pieza) se llama cuando la banda ya está sonando de verdad
+  musica(on, alSonar, id) {
+    if (!this.ctx || on === this.play) return; clearTimeout(this.mtO); clearTimeout(this.mtF); this.play = on; const t = this.t, g = this.bg.gain;
+    if (!on) { this.pieza = this.avisa = null; g.cancelScheduledValues(t); g.setTargetAtTime(0, t, 0.3); this.mtF = setTimeout(() => { if (!this.play) this.el.pause(); }, 1400); return; }
+    const p = id ? PASODOBLES.find((x) => x.id === id) : siguiente(disponibles(this.elec, this.mios), this.ult); if (!p) { this.play = false; return; } this.solo = !!id; this.toca(p, alSonar);
+  }
+  ya(p) { this.avisa?.(p); this.avisa = null; }
+  async toca(p, alSonar) {
+    if (alSonar) this.avisa = alSonar; this.pieza = p; this.ult = p.id; const el = this.el, t = this.t, g = this.bg.gain; if (p.sint) { el.pause(); this.mi = 0; this.mt = t + 0.15; this.tick(); this.ya(p); return; }
+    if (!this.fuente(p)) try { el.currentTime = 0; } catch { /* aún sin cabecera */ } g.cancelScheduledValues(t); g.setTargetAtTime(0.9, t, 0.03);
+    try { await el.play(); if (this.play && this.pieza === p) this.ya(p); } catch (e) { if (e.name !== 'AbortError' && this.play && this.pieza === p) this.reserva(); }
+  }
+  reserva() { this.puesta = null; const u = this.ult; this.toca(PASODOBLES.find((p) => p.sint)); this.ult = u; } // sin conexión o archivo ilegible
+  // Pausa del juego: se para la mesa y también el reproductor, que si no seguiría corriendo mudo
+  pausa(on) { if (!this.ctx) return; if (on) { this.ctx.suspend(); this.el.pause(); } else { this.ctx.resume(); if (this.play && this.pieza && !this.pieza.sint) this.el.play().catch(() => {}); } }
+  tick() { if (!this.play || !this.pieza?.sint) return; const e = 60 / 118 / 2; while (this.mt < this.t + 0.6) { const c = this.mi % 48, A = c < 32, src = A ? this._a : this._b, i = c % 16, ac = TRI[(A ? ACO_A : ACO_B)[i]], T = this.mt; let q = T; for (const [n, d] of src[i]) { this.metal(n, q, d * e * 0.93, 0.105, A ? 'trompeta' : 'clarinete'); if (c >= 16 && c < 32) this.metal(n.replace(/\d/, (x) => x - 1), q, d * e * 0.9, 0.05, 'clarinete'); q += d * e; } this.metal(ac[0], T, e * 0.9, 0.2, 'tuba'); this.metal(i % 2 ? ac[0] : ac[1].replace(/\d/, (x) => x - 1), T + 2 * e, e * 0.9, 0.16, 'tuba'); for (const k of [1, 3]) for (const n of ac.slice(1)) this.metal(n, T + k * e, e * 0.5, 0.034, 'clarinete'); this.bombo(T, 0.8); for (const [k, v] of [[1, 1], [2, 0.4], [2.5, 0.5], [3, 1], [3.5, 0.55]]) this.caja(T + k * e, v); this.mt += 4 * e; this.mi++; } this.mtO = setTimeout(() => this.tick(), 160); }
 }
 const parse = (s) => s.split('|').map((b) => b.trim().split(' ').map((x) => { const [n, d] = x.split(':'); return [n, +d]; }));
 Audio.prototype._a = parse(MEL_A); Audio.prototype._b = parse(MEL_B);

@@ -1,0 +1,216 @@
+# «Suspiros de España», pasodoble. Antonio Álvarez Alonso (1867-1903), Cartagena, 1902. Dominio público.
+# Transcrito nota a nota de la edición para piano de 1906 (Sociedad de Autores Españoles, plancha S.A.E. 619, Biblioteca Nacional de España).
+# compás: melodía | voz interior | mano izquierda      + acorde   ~ ligada   > acento   . picado   - silencio
+# h blanca, d negra con puntillo, q negra, e corchea, z corchea con puntillo, s semicorchea; t tresillo de semicorcheas, k quintillo, T tresillo de negras; g apoyatura
+# Tres erratas de imprenta corregidas por la armonía (y contrastadas): bajos de los compases 145, 146, 154 y 155.
+@din p
+1: A3+A4:h> | | A1+A2:e -:e C#3:e. E3:e.
+2: ~A3+A4:q Bb3+D4+E4:q> | | D3:e. F3:e. -:e G3:e>
+3: A3+A4:h> | | A1+A2:e -:e C#3:e. E3:e.
+4: ~A3+A4:q Bb3+D4+E4:q> | | D3:e. F3:e. -:e G3:e>
+5: C4+C5:h> | | -:e C3:e. E3:e. G3:e.
+6: Bb3+Bb4:h | | -:e Bb2:e. D3:e. F3:e.
+@repite 1 6
+7: A3+A4:h> | | -:e F2:e. A2:e. C3:e.
+8: ~A3+A4:h | | F3:e. C3:e. A2:e. F2:e.
+9: A3+A4:h> | | -:e E2:e. A2:e. C#3:e.
+10: ~A3+A4:h | | E3:e. C#3:e. A2:e. E2:e.
+@din ff
+11: -:e A3+D4+F4:s A3+D4+F4:s D4+F4+A4:e A3+D4+F4:e | | D2+D3:e -:e -:q
+12: -:e A3+C#4+G4+A4:e -:e A3+C#4+G4+A4:e. | | D#2+D#3:q> E2+E3:e. A2:e.
+13: -:e A3+D4+F4:s A3+D4+F4:s D4+F4+A4:e A3+D4+F4:e | | D2+D3:e -:e -:q
+14: -:e A3+C#4+G4+A4:e -:e A3+C#4+G4+A4:e. | | D#2+D#3:q> E2+E3:e. A2:e.
+@din p
+15: A4+A5:d Bb5:t C6:t Bb5:t | | D3:e F3+A3+D4:e F3:e A3+D4:e
+16: A5:h | | E3:e G3+A3+C#4:e G3:e A3+C#4:e
+17: ~A5:h | | F3:e A3+D4:e E3:e. D3:e.
+18: ~A5:q -:q | | C#3:e G3+A3:e A2:e G3+A3:e
+19: A4+A5:T C5+C6:T Bb4+Bb5:T | | D3:e F3+A3+D4:e F3:e A3+D4:e
+20: A4+A5:h | | E3:e G3+A3+C#4:e G3:e A3+C#4:e
+21: ~A4+A5:h | | F3:e A3+D4:e E3:e. D3:e.
+22: ~A4+A5:q -:q | | C#3:e G3+A3:e A2:e G3+A3:e
+@din mf
+23: A4+A5:q D5+D6:q | | D3:e F3+A3+D4:e F3:e A3+D4:e
+24: ~D5+D6:e E6:e F6:e E6:e | | Bb2:e F3+Bb3+D4:e F3+Bb3+D4:e F3+Bb3+D4:e
+25: D6:t E6:t D6:t C6:s D6:s E6:q | | C3:e E3+G3+C4:e E3+G3+C4:e G3:e.
+26: ~E6:h | | C4:e. G3:e. E3:e. C3:e.
+@din p
+27: F5:q Bb5:q | | Bb2:e F3+Bb3+D4:e D3:e F3+Bb3+D4:e
+28: ~Bb5:e C6:e D6:e C6:e | | F3:e Bb3+D4:e Bb3+D4:e Bb3+D4:e
+29: Bb5:t C6:t Bb5:t A5:s G#5:s A5:q | | E3:e A3+C#4:q> A3:e.
+30: ~A5:d -:e | G4:e. F4:e. E4:e. G4:e. | G3:e. F3:e. E3:e. G3:e.
+31: -:h | F4:e. E4:e. D4:e. F4:e. | F3:e. E3:e. D3:e. F3:e.
+32: -:h | E4:e. C#4:e. A3:e. A4:e. | E3:e. C#3:e. A2:e. A3:e.
+@copia 15 18
+@din mf
+37: A4+A5:T C#5+C#6:T B4+B5:T | | D3:e F#3+A3+D4:e F#3:e A3+D4:e
+38: A4+A5:h | | E3:e G3+A3+C#4:e G3:e A3+C#4:e
+39: ~A4+A5:h | | F#3:e A3+D4:e E3:e. D3:e.
+40: ~A4+A5:q -:q | | C#3:e G3+A3:e A2:e G3+A3:e
+@din f
+41: A4+A5:q D5+D6:q | | D3:e F#3+A3+D4:e F#3:e A3+D4:e
+42: ~D5+D6:e E6:e F#6:e E6:e | | B2:e F#3+B3+D4:e F#3+B3+D4:e F#3+B3+D4:e
+43: D6:t> E6:t D6:t C#6:s B#5:s C#6:q | | C#3:e E#3+G#3+C#4:q> G#3:e.
+44: ~C#6:h | -:e C#4+E#4+G#4:e. C#4+E#4+G#4:e. C#4+E#4+G#4:e. | C#4:e. G#3:e. E#3:e. C#3:e.
+@din p
+45: C6:t> D6:t C6:t B5:s A#5:s B5:q | | D3:e. F#3+G#3+B3:q> F#3:e.
+46: ~B5:h | -:e D4+F#4+B4:e. D4+F#4+B4:e. D4+F#4+B4:e. | B3:e. F#3:e. D3:e. B2:e.
+47: A5:k B5:k A5:k G#5:k F#5:k E#5:q | | C#3:e E#3+G#3+C#4:q> G#3:e.
+48: ~E#5:h | -:e C#4+E#4+G#4:e. C#4+E#4+G#4:e. C#4+E#4+G#4:e. | C#4:e. G#3:e. E#3:e. C#3:e.
+@din f
+49: F#4+F#5:q G#4+G#5:e A4+A5:e | | F#2+F#3:e F#3+A3+C#4:q> F#3+A3+C#4:e
+50: B4+B5:q C#5+C#6:q | | F#2+F#3:e E#3+B3+D4:q> E#3+B3+D4:e
+51: B5:k C#6:k B5:k A5:k B5:k C#6:q | | F#2+F#3:e F#3+A3+C#4:q> F#3:e.
+52: ~C#6:d -:e | -:e C#4+E#4+G#4:e. C#4+E#4+G#4:e. C#4+E#4+G#4:e. | E#3:e. G#3:e. C#3:e. E#3:e.
+53: F#4+F#5:q G#4+G#5:e A4+A5:e | | F#2+F#3:e F#3+A3+C#4:q> F#3+A3+C#4:e
+54: B4+B5:e C#5+C#6:e D5+D6:e C#5+C#6:e | | E#2+E#3:e G#3+B3+D4:q> G#3+B3+D4:e
+55: B5:k C#6:k B5:k A5:k B5:k C#6:q | | F#2+F#3:e F#3+A3+C#4:q> F#3:e.
+56: ~C#6:d -:s C#6:s | -:e C#4+F#4+A4:e. C#4+F#4+A4:e. C#4+F#4+A4:e. | E#3:e. F#3:e. C#3:e. A2:e.
+@din ff
+57: E5+E6:h> | | B2:e F#3+G#3:e B2:e F#3+G#3:e
+@din mf
+58: ~E5+E6:e D5+D6:e C#5+C#6:e B4+B5:e | | B2:e F#3+G#3:e D3:e F#3+G#3+B3:e
+59: A5:k B5:k A5:k G#5:k F#5:k G#4+G#5:q | | C#3:e E#3+G#3+C#4:e C#3:e C#3:e
+60: ~G#4+G#5:d -:s G#5:s | | E#3:e. G#3:e. E#3:e. C#3:e.
+61: B4+B5:h> | | D3:e F#3+G#3+B3:e D3:e F#3+G#3+B3:e
+62: ~B4+B5:e A4+A5:e G#4+G#5:e F#4+F#5:e | | D3:e F#3+G#3+B3:e B2:e D3+F#3+G#3:e
+@din f
+63: F#5:k G#5:k F#5:k E5:k D5:k C#5:q | -:q -:e C#4+E#4:e> | C#3:e E#3+G#3:e B1+B2:q>
+64: ~C#5:d -:e | -:e C#4+F#4:e -:e B3+C#4+E#4:e | A1+A2:q> G#1+G#2:q>
+65: F#4+F#5:q G#4+G#5:e A4+A5:e | | F#2+F#3:e> F#3+A3+C#4:q> F#3+A3+C#4:e
+66: B4+B5:q C#5+C#6:q | | F#2+F#3:e E#3+B3+D4:q> E#3+B3+D4:e
+67: B5:k C#6:k B5:k A5:k B5:k C#6:q | | F#2+F#3:e F#3+A3+C#4:q> F#3:e.
+68: ~C#6:d -:e | -:e C#4+E#4+G#4:e. C#4+E#4+G#4:e. C#4+E#4+G#4:e. | E#3:e. G#3:e. C#3:e. E#3:e.
+69: F#4+F#5:q G#4+G#5:e A4+A5:e | | F#2+F#3:e F#3+A3+C#4:q> F#3+A3+C#4:e
+70: B4+B5:e C#5+C#6:e D5+D6:e C#5+C#6:e | | E#2+E#3:e G#3+B3+D4:q> G#3+B3+D4:e
+71: B5:k C#6:k B5:k A#5:k B5:k C#6:q | | E2+E3:e G3+A#3+C#4:q> E2+E3:e.
+72: ~C#6:d -:s C#6:s | | C#2+C#3:e. E2+E3:e. C#2+C#3:e. A1+A2:e.
+@din p
+73: E5+E6:h> | | D2+D3:e F#3+A3:e D3:e F#3+A3:e
+74: ~E5+E6:e D6:e C#6:e B5:e | | B2:e F3+A3+D4:e B2:e F3+A3+D4:e
+75: A5:k B5:k A5:k G#5:k F#5:k E5:q | | E3:e A3+C#4:e E3:e. E3:e.
+76: ~E5:d -:s C#4:s | | C#3:e. E3:e. C#3:e. A2:e.
+@din ff
+77: E4:h> | | E2:e D3+E3+G#3:e E2:e D3+E3+G#3:e
+78: ~E4:e D4:t E4:t D4:t C#4:e> B3:e> | | E2:e D3+E3+G#3:e E2:e D3+E3+G#3:e
+@din p
+79: A3+A4:h> | | A1+A2:e -:e C#3:e. E3:e.
+80: ~A3+A4:q Bb3+D4+E4:q> | | D3:e. F3:e. -:e G3:e>
+81: A3+A4:h> | | A1+A2:e -:e C#3:e. E3:e.
+82: ~A3+A4:q Bb3+D4+E4:q> | | D3:e. F3:e. -:e G3:e>
+83: A3+C#4+A4:e Bb5:t C6:t Bb5:t A5:q | | A2:e -:e -:q
+84: ~A5:e Bb5:t C6:t Bb5:t A5:q | E4+G4:h |
+85: ~A5:e Bb5:t C6:t Bb5:t A5:e Bb5:t C6:t Bb5:t | D4+F4:h |
+86: A5:e Bb5:t C6:t Bb5:t A5:e Bb5:t C6:t Bb5:t | A3+E4:e -:e -:q |
+@copia 15 32
+@copia 15 18
+@din mf
+109: A4+A5:T C#5+C#6:T B4+B5:T | | D3:e F#3+A3+D4:e F#3:e A3+D4:e
+110: A4+A5:h | | E3:e G3+A3+C#4:e G3:e A3+C#4:e
+111: ~A4+A5:h | | F#3:e A3+D4:e E3:e. D3:e.
+112: ~A4+A5:q -:q | | C#3:e G3+A3:e A2:e G3+A3:e
+@din f
+113: A4+A5:q D5+D6:q | | D3:e F#3+A3:e D3:e F#3+A3+D4:e
+114: ~D5+D6:e Eb5+Eb6:e D5+D6:e A5:e | | F#3:e A3+C4+Eb4:e F#3:e A3+D4:e
+115: C6:t D6:t C6:t Bb5:s A5:s Bb5:q | | G3:e Bb3+D4:e> G3:e D3:e.
+@din mf
+116: ~Bb5:h | | G2+G3:e. F2+F3:e. E2+E3:e. D2+D3:e.
+117: A5:t> Bb5:t A5:t G5:s F5:s E5:q | | C#2+C#3:e G3+A3:e C#3:e G3+A3:e
+118: ~E5:d G5:e | | A2:e G3+A3+C#4:e A2:e G3+A3+C#4:e
+119: F5:s> G5:s E5:s F5:s D5:q | | D3:e F3+A3+D4:e A2+A3:e. F2+F3:e.
+120: ~D5:e -:e D5+F5+A5+D6:e> -:e | | D2+D3:e -:e D2+A2+D3:e> -:e
+@din ff
+121: -:e D4:s D4:s D4:e> D4:e> | -:e F3+Bb3:s F3+Bb3:s F3+Bb3:e F3+Bb3:e | Bb1+Bb2:d> -:e
+122: Eb4:e> Eb4:e> F4:e> F4:e> | G3+Bb3:e G3+Bb3:e A3+C4:e A3+C4:e | Bb1+Bb2:q> Bb1+Bb2:q>
+123: -:e D4:s D4:s D4:e> D4:e> | -:e F3+Bb3:s F3+Bb3:s F3+Bb3:e F3+Bb3:e | Bb1+Bb2:d> -:e
+124: -:e Eb4:e> -:e F4:e> | -:e G3+Bb3:e -:e A3+C4:e | Bb1+Bb2:q> Bb1+Bb2:q>
+@din f
+125: Ab4+D5+Ab5:h> | | Bb1+Bb2:e F3+Ab3+D4:s F3+Ab3+D4:s F3+Ab3+D4:e F3+Ab3+D4:e
+126: G4+D5+G5:q F4+D5+F5:q | | B1+B2:e F3+Ab3+D4:s F3+Ab3+D4:s F3+Ab3+D4:e F3+Ab3+D4:e
+127: Ab4+Eb5+Ab5:e. G4+Eb5+G5:d> | | C2+C3:e F3+A3+Eb4:s F3+A3+Eb4:s F3+A3+Eb4:e D3:e.
+128: ~G4+Eb5+G5:e -:e -:q | | Eb3:e. C3:e. F3:e. F2:e.
+129: Ab4+D5+Ab5:h> | | Bb1+Bb2:e F3+Ab3+D4:s F3+Ab3+D4:s F3+Ab3+D4:e F3+Ab3+D4:e
+130: G4+D5+G5:q F4+D5+F5:q | | B1+B2:e F3+Ab3+D4:s F3+Ab3+D4:s F3+Ab3+D4:e F3+Ab3+D4:e
+131: Ab4+Eb5+Ab5:e. G4+Eb5+G5:d> | | C2+C3:e F3+A3+Eb4:s F3+A3+Eb4:s F3+A3+Eb4:e D3:e.
+132: ~G4+Eb5+G5:e -:e -:q | | Eb3:e. C3:e. F3:e. F2:e.
+@din p
+133: A4:g A5:d Bb5:s A5:s | | F3:e A3+C4:e F3:e A3+C4:e
+134: G5:q F5:q | | Eb3:e A3+C4:e Eb3:e A3+C4:e
+135: G5:g A5:g G5:e> F5:e Bb4+D5:e. C5+Eb5:e. | | D3:e F3+Bb3+D4:e D3:e F3+Bb3+D4:e
+136: D5+F5:e. Bb4+G5:e. D5+F5:e. Bb4+G5:e. | | Bb2:e F3+Bb3+D4:e Bb2:e F3+Bb3+D4:e
+137: F5:g G5:g D5+F5:e> C5+Eb5:e A4+C5:e. C5+Eb5:e. | | F2:e F3+A3+C4:e F3:e A3+C4:e
+138: C5+Eb5:e. A4+F5:e. C5+Eb5:e. A4+F5:e. | | F3:e A3+C4:e F3:e A3+C4:e
+139: C5+Eb5:t> F5:t Eb5:t Bb4+D5:e ~Bb4+D5:q | | Bb2:e. Bb3:e. F3:e. D3:e.
+@din mf
+140: ~Bb4+D5:e Bb4:s C5:s D5:s Eb5:s F5:s G5:s | | Bb2:e -:e -:q
+@din ff
+141: Ab4+D5+Ab5:h> | | Bb1+Bb2:e F3+Ab3+D4:s F3+Ab3+D4:s F3+Ab3+D4:e F3+Ab3+D4:e
+142: G4+D5+G5:q F4+D5+F5:q | | B1+B2:e F3+Ab3+D4:s F3+Ab3+D4:s F3+Ab3+D4:e F3+Ab3+D4:e
+143: Ab4+Eb5+Ab5:e. G4+Eb5+G5:d> | | C2+C3:e F3+A3+Eb4:s F3+A3+Eb4:s F3+A3+Eb4:e D3:e.
+144: ~G4+Eb5+G5:e -:e -:q | | Eb3:e. C3:e. F3:e. F2:e.
+145: Ab4+D5+Ab5:h> | | Bb1+Bb2:e F3+Ab3+D4:s F3+Ab3+D4:s F3+Ab3+D4:e F3+Ab3+D4:e
+146: G4+D5+G5:q F4+D5+F5:q | | B1+B2:e F3+Ab3+D4:s F3+Ab3+D4:s F3+Ab3+D4:e F3+Ab3+D4:e
+147: Ab4+Eb5+Ab5:e. G4+Eb5+G5:d> | | C2+C3:e F3+A3+Eb4:s F3+A3+Eb4:s F3+A3+Eb4:e D3:e.
+148: ~G4+Eb5+G5:e -:e -:q | | Eb3:e. C3:e. F3:e. F2:e.
+149: D5+D6:h> | | Bb2:e> F3+Bb3+D4:s F3+Bb3+D4:s F3+Bb3+D4:e F3+Bb3+D4:e
+150: C5+C6:q Ab4+Ab5:q | | Ab2:e> D3+F3+C4:s D3+F3+C4:s D3+F3+C4:e D3+F3+C4:e
+151: C5+C6:e Bb4+Bb5:d> | | G2:e> Eb3+G3+Bb3:s Eb3+G3+Bb3:s Eb3+G3+Bb3:e Eb3+G3+Bb3:e
+152: ~Bb4+Bb5:e -:e -:q | | G3:e Bb3+Eb4:e Gb3:e Bb3+Eb4:e
+@din pp
+153: Db5+Db6:h | | F3:e Ab3+Cb4+Db4:s Ab3+Cb4+Db4:s Ab3+Cb4+Db4:e Ab3+Cb4+Db4:e
+154: Cb5+Cb6:q Ab4+Ab5:q | | Db3:e F3+Cb4:s F3+Cb4:s F3+Cb4:e F3+Cb4:e
+155: Cb5+Cb6:e Bb4+Bb5:d> | | Gb2:e Db3+Gb3+Bb3:s Db3+Gb3+Bb3:s Db3+Gb3+Bb3:e Db3+Gb3+Bb3:e
+156: ~Bb4+Bb5:e -:e -:q | | F3:e Bb3+Db4:e E3:e Bb3+Db4:e
+@din mf
+157: A4:g A5:d Bb5:s A5:s | | Eb3:e A3+C4:s A3+C4:s A3+C4:e A3+C4:e
+158: G5:q F5:q | | C3:e F3+A3:e C#3:e F3+A3:e
+@din p
+159: G5:g A5:g G5:e> F5:e Bb4+D5:e. C5+Eb5:e. | | D3:e F3+Bb3:e Ab3:e> C4+D4:e
+160: D5+F5:e. Bb4+G5:e. D5+F5:e. Bb4+G5:e. | | G3:e Bb3+D4:e G2:e G3+B3+D4:e
+161: F5:g G5:g D5+F5:e> C5+Eb5:e C5:e. Bb4+D5:e. | | C3:e G3+C4+Eb4:e Gb3:e> Bb3+C4:e
+162: A4+Eb5:q Eb4+A4:q | | F3:e A3+C4:e F2:e F3+A3:e
+163: D4+Bb4:h | | Bb2:e. Bb3:e. F3:e. D3:e.
+164: ~D4+Bb4:e -:e -:z Bb4:s | | Bb2:e. -:e -:q
+@din ff
+165: Bb5:h> | -:e Eb4:s. Eb4:s. Gb4:e. Bb4:e. | Eb2+Eb3:e Eb3+Gb3+Bb3:e Eb3+Gb3+Bb3:e Eb3+Gb3+Bb3:e
+@din mf
+166: ~Bb5:q Ab5:e Gb5:e | Eb5:q -:q | Eb3+Gb3+Bb3+Eb4:e -:e Eb3:e Gb3+Bb3+Eb4:e
+167: F5:h | | Bb2:e Bb3+D4:e F3:e Bb3+D4:e
+168: ~F5:q -:z Bb4:s | | D3:e F3+Bb3+D4:e Bb2:e F3+Bb3+D4:e
+@din ff
+169: Bb5:h> | -:e Eb4:s. Eb4:s. Gb4:e. Bb4:e. | Eb2+Eb3:e Eb3+Gb3+Bb3:e Eb3+Gb3+Bb3:e Eb3+Gb3+Bb3:e
+@din mf
+170: ~Bb5:q Ab5:e Gb5:e | Eb5:q -:q | Eb3+Gb3+Bb3+Eb4:e -:e Eb3:e Gb3+Bb3+Eb4:e
+171: F5:h | | Bb2:e Bb3+D4:e F3:e Bb3+D4:e
+@din p
+172: ~F5:q -:z F5:s | | D3:e F3+Bb3+D4:e Bb2:e F3+Bb3+D4:e
+173: Ab5:h> | | D3:e Ab3+Bb3:e F3:e Ab3+Bb3:e
+174: ~Ab5:e Gb5:e F5:e Gb5:e | | D3:e Ab3+Bb3:e Bb2:e Ab3+Bb3+D4:e
+175: F5:t Gb5:t F5:t Eb5:e ~Eb5:q | | Cb3:e Gb3+Cb4+Eb4:e Gb3:e Cb4+Eb4:e
+176: ~Eb5:q -:z C5:s | | Cb4:e Eb4+Gb4:e Bb3:e Eb4+Gb4:e
+177: F5:h> | | A3:e C4+Eb4:e G3:e C4+Eb4:e
+178: ~F5:e Eb5:e C5:e D5:e | | F3:e A3+Eb4:e F3:e A3+Eb4:e
+179: C5:t D5:t C5:t Bb4:e ~Bb4:q | | Bb2:e F3+Bb3+D4:e D3:e F3+Bb3+D4:e
+180: ~Bb4:q -:z Bb4:s | | F3:e Bb3+D4:e Bb2:e F3+Bb3+D4:e
+@din ff
+181: Bb5:h> | -:e Eb4:s. Eb4:s. Gb4:e. Bb4:e. | Eb2+Eb3:e Eb3+Gb3+Bb3:e Eb3+Gb3+Bb3:e Eb3+Gb3+Bb3:e
+@din mf
+182: ~Bb5:q Ab5:e Gb5:e | Eb5:q -:q | Eb3+Gb3+Bb3+Eb4:e -:e Eb3:e Gb3+Bb3+Eb4:e
+183: F5:h | | Bb2:e Bb3+D4:e F3:e Bb3+D4:e
+184: ~F5:q -:z Bb4:s | | D3:e F3+Bb3+D4:e Bb2:e F3+Bb3+D4:e
+@din ff
+185: Bb5:h> | -:e Eb4:s. Eb4:s. G4:e. Bb4:e. | Eb2+Eb3:e Eb3+G3+Bb3:e Eb3+G3+Bb3:e Eb3+G3+Bb3:e
+@din f
+186: ~Bb5:q A5:e G5:e | Eb5:q -:q | Eb3+G3+Bb3+Eb4:e -:e Eb3:e G3+C#4:e
+187: G5:t A5:t G5:t F#5:e ~F#5:q | | D3:e F#3+A3+D4:e A3:e D4+F#4:e
+188: ~F#5:q -:z F#5:s | | F#3:e A3+D4:e D3:e F#3+A3+D4:e
+@din mf
+189: A4+A5:h> | | Eb3:e G3+Bb3+Eb4:e Bb2:e G3+Bb3+Eb4:e
+190: ~A4+A5:e G5:e F5:e Eb5:e | | Eb3:e G3+Bb3+Eb4:e C3:e G3+Bb3+Eb4:e
+191: D5:s C5:s D5:s Eb5:s F5:q | | F3:e Bb3+D4:e D3:e F3+Bb3+D4:e
+192: ~F5:q -:z D5:s | | Bb2:e F3+Bb3+D4:e G2:e D3+Bb3:e
+193: F4+F5:h> | | F2:e F3+A3:e C3:e F3+A3:e
+194: ~F4+F5:e Eb5:e C5:e D5:e | | A2:e Eb3+F3:e F2:e Eb3+F3+A3:e
+@din f
+195: C5:t D5:t C5:t Bb4:e ~Bb4:q | -:q D4+F4:e D4+F4:e | Bb2:e D3+F3+Bb3:e D2+D3:e. F2+F3:e.
+196: ~Bb4:e -:e Bb4+D5+F5+Bb5:e> -:e | D4+F4:e -:e -:q | Bb2+Bb3:e. -:e Bb1+Bb2:e> -:e
