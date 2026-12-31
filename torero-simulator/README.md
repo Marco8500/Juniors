@@ -133,7 +133,7 @@ Primera ronda:
 - El eje de cada pitón se comprueba contra los triángulos del paño: el asta empuja la tela en lugar de ensartarla.
 - Medido en tres corridas (cuvillo, miura y victorino) sobre el paño visible: contra las propias piernas, de unos 5 cm a 1-3 mm, con algún punto suelto de 1-2 cm en el zapato; contra el cuerpo del toro, de unos 10 cm a menos de 1 cm; el pitón asoma por la tela en dos o tres fotogramas sueltos de algún lance (algo más en la arrucina) cuando antes se quedaba ensartado durante el remate.
 - Al revolverse, el toro cuenta el giro de su cuello en el contacto con el torero; en una cogida, el cuerpo rodea la cara y el cuello (de unos 10 cm a 2).
-- Primera persona: al mirar hacia abajo se veía el torso hueco por la tirilla de la camisa (sobre todo en vertical). El cuello se cierra ahora con su propia piel.
+- Primera persona: al mirar hacia abajo se veía el torso hueco por la tirilla de la camisa (sobre todo en vertical). El cuello se cierra ahora con su propia piel. La cámara sale además de los ojos del modelo y gira con la mirada, no con el cuerpo, de modo que el cuello propio no entra en cuadro ni en los giros (molinete) ni bajando la vista del todo.
 
 ## Vídeos para redes
 
