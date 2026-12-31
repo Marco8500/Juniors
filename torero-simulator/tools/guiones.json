@@ -254,9 +254,17 @@
   "tomas": [
    {
     "lance": "estatuario",
-    "cam": "lado",
+    "cam": "cara",
     "primero": true,
     "antes": 1.2
+   },
+   {
+    "lance": "manoletina",
+    "cam": "cara",
+    "lento": [
+     0.35,
+     0.85
+    ]
    },
    {
     "lance": "manoletina",
@@ -267,16 +275,8 @@
     ]
    },
    {
-    "lance": "manoletina",
-    "cam": "bajo",
-    "lento": [
-     0.35,
-     0.85
-    ]
-   },
-   {
     "lance": "pecho",
-    "cam": "lado",
+    "cam": "cara",
     "lento": [
      0.4,
      0.95
@@ -287,8 +287,8 @@
  },
  "mexico": {
   "plaza": "mexico",
-  "ganaderia": "alcurrucen",
-  "semilla": 17,
+  "ganaderia": "jpdomecq",
+  "semilla": 6,
   "fase": "muleta",
   "gancho": [
    "La plaza",
@@ -297,7 +297,7 @@
   ],
   "cierre": "22 plazas para torear",
   "look": {
-   "traje": "#0d3b3a"
+   "traje": "#efe9da"
   },
   "musica": {
    "pieza": "suspiros",
@@ -307,10 +307,10 @@
   "lances": [
    "derechazo",
    "derechazo",
-   "derechazo",
-   "cambio",
    "natural",
    "natural",
+   "natural",
+   "trincherazo",
    "trincherazo",
    "pecho",
    "pecho"
@@ -318,13 +318,13 @@
   "tomas": [
    {
     "lance": "derechazo",
-    "cam": "alto",
+    "cam": "frente",
     "primero": true,
     "antes": 1.4
    },
    {
     "lance": "natural",
-    "cam": "frente",
+    "cam": "cara",
     "lento": [
      0.35,
      0.8
@@ -340,14 +340,15 @@
    },
    {
     "lance": "pecho",
-    "cam": "bajo",
+    "cam": "cara",
     "lento": [
      0.4,
      0.95
     ]
    }
   ],
-  "pie": "Más de 41.000 asientos y tú solo en el centro.\n\nLa Plaza México es una de las 22 plazas del juego. ¿Cuál quieres ver en el próximo vídeo? Dímela en comentarios.\n\nEnlace en la bio.\n\n#toros #tauromaquia #videojuegos #gamedev #simulador #juegosgratis"
+  "pie": "Más de 41.000 asientos y tú solo en el centro.\n\nLa Plaza México es una de las 22 plazas del juego. ¿Cuál quieres ver en el próximo vídeo? Dímela en comentarios.\n\nEnlace en la bio.\n\n#toros #tauromaquia #videojuegos #gamedev #simulador #juegosgratis",
+  "hora": "tarde"
  },
  "duelo": {
   "plaza": "malaga",
@@ -363,8 +364,6 @@
    "traje": "#8a1f2b"
   },
   "lances": [
-   "veronica",
-   "chicuelina",
    "chicuelina",
    "chicuelina",
    "cordobesa",
@@ -423,7 +422,6 @@
    "veronica",
    "veronica",
    "veronica",
-   "veronica",
    "media",
    "media",
    "media"
@@ -454,17 +452,18 @@
   ],
   "pie": "La verónica, como la ve quien la da: el toro pasa a un palmo.\n\nPrimera persona, en el móvil o en el ordenador, sin instalar nada.\n\nEtiqueta a quien no aguantaría ni una. Enlace en la bio.\n\n#toros #tauromaquia #videojuegos #gamedev #simulador #juegosgratis"
  },
- "noche": {
-  "plaza": "logrono",
+ "tarde": {
+  "plaza": "huelva",
   "ganaderia": "elpilar",
   "semilla": 23,
   "fase": "muleta",
   "gancho": [
-   "Noche de toros"
+   "La última luz",
+   "de la tarde"
   ],
-  "cierre": "Se encienden los focos",
+  "cierre": "Torea a cualquier hora",
   "look": {
-   "traje": "#2a2f36"
+   "traje": "#efe9da"
   },
   "musica": {
    "pieza": "suspiros",
@@ -514,6 +513,6 @@
     ]
    }
   ],
-  "pie": "Focos, albero y una muleta.\n\nNaturales, un afarolado y el de pecho bajo la cubierta.\n\n¿Tarde de sol o noche de focos? Enlace en la bio.\n\n#toros #tauromaquia #videojuegos #gamedev #simulador #juegosgratis"
+  "pie": "La última luz de la tarde, la banda sonando y una muleta.\n\nNaturales, un afarolado y el de pecho para cerrar.\n\n¿Sol o sombra? Enlace en la bio.\n\n#toros #tauromaquia #videojuegos #gamedev #simulador #juegosgratis"
  }
 }

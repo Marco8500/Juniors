@@ -44,7 +44,7 @@ export class ToreroModel {
   }
   // En primera persona la cámara va en los ojos: la cabeza no se pinta, pero sigue dando sombra
   sinCabeza(x) { if (!!this.sinC === x) return; this.sinC = x; for (const m of [this.mCab, this.montera]) { if (x) { m.userData.mat = m.material; m.material = SOLO; } else m.material = m.userData.mat; } for (const m of [...this.pelos, ...this.puntas, ...this.finos, ...this.eyes]) m.traverse((o) => o.layers.set(x ? 5 : 0));
-    if (x && !this.tapa) { this.gT.cuello ||= cuello(this.gT.head); this.tapa = this.pon('cuello', this.skin, false); } if (this.tapa) this.tapa.visible = x;
+    if (x && !this.tapa) { this.gT.cuello ||= cuello(this.gT.head); this.tapa = this.pon('cuello', skinMaterial(), false); } if (this.tapa) { this.tapa.visible = x; const c = this.tapa.material.color.copy(this.skin.color); c.r *= 0.3; c.g *= 0.25; c.b *= 0.23; } /* a la sombra de la propia cabeza, que no se dibuja */
     const t = this.mTraje; let g = null, i0 = null; t.onBeforeRender = x ? () => { g = t.geometry; i0 = g.index; g.index = this.sinNuca(g); } : () => {}; t.onAfterRender = x ? () => { if (g) g.index = i0; g = null; } : () => {};
   }
   // El traje sin la castañeta, que va cosida a la nuca y taparía la vista al mirar atrás
